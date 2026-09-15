@@ -4,9 +4,10 @@ import {
   StyleSheet, ActivityIndicator, ScrollView, Alert, Modal,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Ionicons } from "@expo/vector-icons";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
-import { SKILLS, DURATIONS, SKILL_INFO } from "../constants/skills";
+import { SKILLS, DURATIONS, SKILL_INFO, SKILL_ICONS } from "../constants/skills";
 import { useUser } from "../context/UserContext";
 import { fetchTaskTemplates, createTaskTemplate, deleteTaskTemplate } from "../services/api";
 
@@ -146,9 +147,12 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
         accessibilityRole="button"
         accessibilityLabel={`Skill: ${skill}. Tap to change.`}
       >
-        <Text style={[styles.skillPickerText, { color: SKILL_COLORS[skill.toUpperCase()] }]} numberOfLines={1}>
-          {skill.toUpperCase()}
-        </Text>
+        <View style={styles.skillPickerLeft}>
+          <Ionicons name={SKILL_ICONS[skill.toUpperCase()]} size={15} color={SKILL_COLORS[skill.toUpperCase()]} />
+          <Text style={[styles.skillPickerText, { color: SKILL_COLORS[skill.toUpperCase()] }]} numberOfLines={1}>
+            {skill.toUpperCase()}
+          </Text>
+        </View>
         <Text style={styles.skillPickerChevron}>▾</Text>
       </TouchableOpacity>
 
@@ -183,6 +187,12 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
                     accessibilityLabel={skillName}
                     accessibilityState={{ selected: active }}
                   >
+                    <Ionicons
+                      name={SKILL_ICONS[skillName.toUpperCase()]}
+                      size={18}
+                      color={active ? skillColor : "rgba(255,255,255,0.5)"}
+                      style={styles.chipIcon}
+                    />
                     <Text
                       style={[styles.chipText, { color: active ? skillColor : "rgba(255,255,255,0.6)" }]}
                       numberOfLines={1}
@@ -323,6 +333,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     textAlign:     "center",
   },
+  chipIcon: { marginBottom: 6 },
 
   skillPickerBtn: {
     flexDirection:     "row",
@@ -333,6 +344,11 @@ const styles = StyleSheet.create({
     borderRadius:      10,
     paddingHorizontal: 16,
     paddingVertical:   14,
+  },
+  skillPickerLeft: {
+    flexDirection: "row",
+    alignItems:    "center",
+    gap:           10,
   },
   skillPickerText: {
     fontFamily:    FONTS.bold,

@@ -28,6 +28,7 @@ const CHANGELOG = [
       { tag: "CHANGE", text: "History trimmed down to remove stats now covered by Insights" },
       { tag: "CHANGE", text: "Reorganized the More screen into clearer sections" },
       { tag: "CHANGE", text: "Adjusted how fast your overall Rank climbs relative to your individual skill levels, so it stays more in line with them" },
+      { tag: "CHANGE", text: "Skill icons now show up when choosing a skill for a session, not just on your skill cards" },
     ],
   },
   {
