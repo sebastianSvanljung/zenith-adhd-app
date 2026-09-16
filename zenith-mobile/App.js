@@ -1,13 +1,15 @@
 import "react-native-gesture-handler";
-import React, { useEffect } from "react";
-import { Platform } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { Platform, Animated } from "react-native";
 import Constants from "expo-constants";
 import Purchases from "react-native-purchases";
+import * as SplashScreen from "expo-splash-screen";
 import { requestNotificationPermissions, scheduleNotifications } from "./src/services/notifications";
 import { reportClientError } from "./src/services/api";
 import { ClerkProvider } from "@clerk/clerk-expo";
 import * as SecureStore from "expo-secure-store";
 import { StatusBar } from "expo-status-bar";
+import { useReducedMotion } from "./src/hooks/useReducedMotion";
 import { useFonts,
   Inter_400Regular,
   Inter_600SemiBold,
@@ -41,6 +43,29 @@ const tokenCache = {
 
 const CLERK_KEY        = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
 const REVENUECAT_KEY   = process.env.EXPO_PUBLIC_REVENUECAT_KEY;
+
+// Must run in global scope, not inside a component — per Expo's own docs,
+// calling this too late (e.g. inside App()) risks the native splash already
+// having auto-hidden by the time it runs. fade is iOS-only; Android just
+// hides instantly as before, same as it already does.
+SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ duration: 400, fade: true });
+
+// Fades in once mounted, rather than the real app hard-cutting in the instant
+// fonts finish loading. Separate component (not inline in App()) so its
+// useEffect fires fresh exactly when this content first replaces LoadingScreen.
+function AppContent({ children }) {
+  const opacity = useRef(new Animated.Value(0)).current;
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    SplashScreen.hideAsync();
+    if (reduceMotion) { opacity.setValue(1); return; }
+    Animated.timing(opacity, { toValue: 1, duration: 400, useNativeDriver: true }).start();
+  }, []);
+
+  return <Animated.View style={{ flex: 1, opacity }}>{children}</Animated.View>;
+}
 
 function Overlays() {
   const { loot, setLoot, levelUpData, dismissLevelUp, prestigeData, setPrestigeData } = useTasks();
@@ -105,18 +130,20 @@ export default function App() {
   if (!fontsLoaded && !fontError) return <LoadingScreen />;
 
   return (
-    <ErrorBoundary>
-      <ClerkProvider publishableKey={CLERK_KEY} tokenCache={tokenCache}>
-        <StatusBar style="light" />
-        <ThemeProvider>
-          <UserProvider>
-            <TaskProvider>
-              <AppNavigator />
-              <Overlays />
-            </TaskProvider>
-          </UserProvider>
-        </ThemeProvider>
-      </ClerkProvider>
-    </ErrorBoundary>
+    <AppContent>
+      <ErrorBoundary>
+        <ClerkProvider publishableKey={CLERK_KEY} tokenCache={tokenCache}>
+          <StatusBar style="light" />
+          <ThemeProvider>
+            <UserProvider>
+              <TaskProvider>
+                <AppNavigator />
+                <Overlays />
+              </TaskProvider>
+            </UserProvider>
+          </ThemeProvider>
+        </ClerkProvider>
+      </ErrorBoundary>
+    </AppContent>
   );
 }

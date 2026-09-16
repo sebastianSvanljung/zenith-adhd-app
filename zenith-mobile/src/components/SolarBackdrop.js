@@ -30,7 +30,7 @@ function lerpColor(hexA, hexB, progress) {
   return `#${red.toString(16).padStart(2, "0")}${green.toString(16).padStart(2, "0")}${blue.toString(16).padStart(2, "0")}`;
 }
 
-// ── Phase for cloud/star visibility (discrete) ────────────────────────────────
+// ── Phase for star visibility (discrete) ──────────────────────────────────────
 function getSolarPhase(hour) {
   if (hour >= 6  && hour < 9)  return "morning";
   if (hour >= 9  && hour < 12) return "day";
@@ -128,94 +128,102 @@ const SKY_DEFAULT = {
 };
 
 // ── Theme sky overrides ───────────────────────────────────────────────────────
+// Every theme's 6 phases are derived from that theme's own accent hue, mapped
+// onto the exact lightness/saturation curve measured from SKY_DEFAULT above
+// (top stop: low-saturation, always dark; bottom stop: the real day/night
+// swing). Previously each theme was hand-picked independently, which left
+// most of them far flatter across the day/night cycle than the free default
+// theme — a paid theme looked less alive than what everyone gets for free.
+// This gives every theme identical day/night contrast to default, just in
+// its own color.
 const THEME_SKY_OVERRIDES = {
   cobalt: {
-    morning: ["#0d1e30", "#2a4870"],
-    day:     ["#0e2240", "#305888"],
-    noon:    ["#102848", "#3a6898"],
-    evening: ["#0a1828", "#203858"],
-    sunset:  ["#060e1c", "#142440"],
-    night:   ["#020810", "#061830"],
+    morning: ["#272f3b", "#9fc2fa"],
+    day:     ["#28303c", "#0d64f2"],
+    noon:    ["#191e26", "#0b55ce"],
+    evening: ["#090c11", "#3176e8"],
+    sunset:  ["#050609", "#2f7af4"],
+    night:   ["#050609", "#101929"],
   },
   amber: {
-    morning: ["#1c0e00", "#784010"],
-    day:     ["#221000", "#885018"],
-    noon:    ["#281200", "#986020"],
-    evening: ["#180a00", "#602800"],
-    sunset:  ["#100800", "#401800"],
-    night:   ["#0a0600", "#1c0e00"],
+    morning: ["#3b3327", "#fad89f"],
+    day:     ["#3c3528", "#f29d0d"],
+    noon:    ["#262119", "#ce850b"],
+    evening: ["#110e09", "#e8a431"],
+    sunset:  ["#090705", "#f4ab2f"],
+    night:   ["#090705", "#292010"],
   },
   crimson: {
-    morning: ["#160005", "#601020"],
-    day:     ["#1a0008", "#701828"],
-    noon:    ["#200008", "#802030"],
-    evening: ["#120005", "#50080c"],
-    sunset:  ["#0e0003", "#380408"],
-    night:   ["#080003", "#180508"],
+    morning: ["#3b2727", "#fa9f9f"],
+    day:     ["#3c2828", "#f20d0d"],
+    noon:    ["#261919", "#ce0b0b"],
+    evening: ["#110909", "#e83131"],
+    sunset:  ["#090505", "#f42f2f"],
+    night:   ["#090505", "#291010"],
   },
   violet: {
-    morning: ["#0e0018", "#401868"],
-    day:     ["#100020", "#502078"],
-    noon:    ["#140025", "#602888"],
-    evening: ["#0c0018", "#381060"],
-    sunset:  ["#080010", "#240840"],
-    night:   ["#050008", "#100018"],
+    morning: ["#31273b", "#ce9ffa"],
+    day:     ["#32283c", "#820df2"],
+    noon:    ["#201926", "#6f0bce"],
+    evening: ["#0d0911", "#8f31e8"],
+    sunset:  ["#070509", "#942ff4"],
+    night:   ["#070509", "#1d1029"],
   },
   jade: {
-    morning: ["#001408", "#185838"],
-    day:     ["#001808", "#206840"],
-    noon:    ["#001e0a", "#287848"],
-    evening: ["#001005", "#104828"],
-    sunset:  ["#000c04", "#083018"],
-    night:   ["#000804", "#021408"],
+    morning: ["#273b34", "#9ffad9"],
+    day:     ["#283c35", "#0df29f"],
+    noon:    ["#192621", "#0bce87"],
+    evening: ["#09110e", "#31e8a5"],
+    sunset:  ["#050907", "#2ff4ac"],
+    night:   ["#050907", "#102920"],
   },
   neon: {
-    morning: ["#200018", "#c02880"],
-    day:     ["#280020", "#d83090"],
-    noon:    ["#340028", "#ff40a8"],
-    evening: ["#1e0020", "#8a1068"],
-    sunset:  ["#160018", "#6a0850"],
-    night:   ["#050108", "#1d0015"],
+    morning: ["#3b2730", "#fa9fc9"],
+    day:     ["#3c2831", "#f20d76"],
+    noon:    ["#26191f", "#ce0b64"],
+    evening: ["#11090d", "#e83185"],
+    sunset:  ["#090507", "#f42f89"],
+    night:   ["#090507", "#29101b"],
   },
   arctic: {
-    morning: ["#0a2038", "#60c8e8"],
-    day:     ["#0c2c50", "#70d8f8"],
-    noon:    ["#104070", "#90eeff"],
-    evening: ["#082040", "#2888a8"],
-    sunset:  ["#061830", "#185878"],
-    night:   ["#060e1e", "#0a1a3d"],
+    morning: ["#27353b", "#9fdefa"],
+    day:     ["#28363c", "#0dacf2"],
+    noon:    ["#192226", "#0b92ce"],
+    evening: ["#090f11", "#31b0e8"],
+    sunset:  ["#050809", "#2fb8f4"],
+    night:   ["#050809", "#102229"],
   },
   solar: {
-    morning: ["#301000", "#e07000"],
-    day:     ["#3c1400", "#f08000"],
-    noon:    ["#501800", "#ff9a00"],
-    evening: ["#2c1000", "#b04800"],
-    sunset:  ["#200c00", "#803000"],
-    night:   ["#1a0900", "#2a1400"],
+    morning: ["#3b2f27", "#fac49f"],
+    day:     ["#3c3028", "#f26b0d"],
+    noon:    ["#261e19", "#ce5b0b"],
+    evening: ["#110c09", "#e87c31"],
+    sunset:  ["#090705", "#f4802f"],
+    night:   ["#090705", "#291a10"],
   },
   nebula: {
-    morning: ["#0c0028", "#7808b8"],
-    day:     ["#100030", "#9010d0"],
-    noon:    ["#160040", "#b018f0"],
-    evening: ["#0c0028", "#500090"],
-    sunset:  ["#080018", "#380070"],
-    night:   ["#04000e", "#0d0030"],
+    morning: ["#38273b", "#ee9ffa"],
+    day:     ["#39283c", "#d40df2"],
+    noon:    ["#241926", "#b50bce"],
+    evening: ["#100911", "#d031e8"],
+    sunset:  ["#080509", "#da2ff4"],
+    night:   ["#080509", "#261029"],
   },
   obsidian: {
-    morning: ["#0a0018", "#5020a8"],
-    day:     ["#0e0020", "#6028c0"],
-    noon:    ["#140028", "#7838e0"],
-    evening: ["#0a0018", "#3c1088"],
-    sunset:  ["#070012", "#2a0870"],
-    night:   ["#000000", "#0a0020"],
+    morning: ["#27293b", "#9fa7fa"],
+    day:     ["#282a3c", "#0d22f2"],
+    noon:    ["#191a26", "#0b1dce"],
+    evening: ["#090a11", "#3142e8"],
+    sunset:  ["#050509", "#2f41f4"],
+    night:   ["#050509", "#101229"],
   },
   ember: {
-    morning: ["#1a0d05", "#8a4520"],
-    day:     ["#1e1005", "#9a5228"],
-    noon:    ["#221205", "#aa6030"],
-    evening: ["#160c04", "#7a3818"],
-    sunset:  ["#100804", "#5a2510"],
-    night:   ["#0d0906", "#1c1008"],
+    morning: ["#3b3027", "#fac89f"],
+    day:     ["#3c3128", "#f2740d"],
+    noon:    ["#261f19", "#ce630b"],
+    evening: ["#110d09", "#e88331"],
+    sunset:  ["#090705", "#f4882f"],
+    night:   ["#090705", "#291b10"],
   },
 };
 
@@ -285,20 +293,6 @@ const SUN_CONFIG = {
 // Moon disc size, also a fraction of screen width (84px / 390pt reference).
 const MOON_SIZE_FRACTION = 0.2154;
 
-// ── Cloud shapes ─────────────────────────────────────────────────────────────
-// widthFraction is relative to screen width, same as before — clouds already
-// scaled horizontally correctly. aspectRatio is new: height used to be a fixed
-// pixel value that never scaled, so on an iPad's much wider screen a cloud kept
-// its iPhone-sized height while stretching far wider, turning a soft puff into a
-// thin, disproportionate smear. Deriving height from the cloud's own computed
-// width via a fixed aspect ratio keeps the same proportions on every device.
-const CLOUDS = [
-  { widthFraction: 0.65, aspectRatio: 4.61, topFraction: 0.08, leftFraction: 0.05, opacity: 0.60, duration: 18000 },
-  { widthFraction: 0.48, aspectRatio: 4.46, topFraction: 0.18, leftFraction: 0.32, opacity: 0.45, duration: 24000 },
-  { widthFraction: 0.55, aspectRatio: 3.46, topFraction: 0.30, leftFraction: 0.38, opacity: 0.35, duration: 30000 },
-  { widthFraction: 0.38, aspectRatio: 3.90, topFraction: 0.12, leftFraction: 0.52, opacity: 0.50, duration: 20000 },
-];
-
 // ── Star positions ───────────────────────────────────────────────────────────
 // Fractional (0–1) rather than pre-multiplied by a screen size captured once at
 // module load — on a much larger iPad screen, pre-multiplied positions would
@@ -311,52 +305,6 @@ const STARS = Array.from({ length: 80 }, (_, index) => ({
   size:      1 + ((index * 7) % 3),
   delay:     (index * 0.37) % 4,
 }));
-
-// ── Animated cloud ────────────────────────────────────────────────────────────
-const Cloud = React.memo(function Cloud({
-  widthFraction, aspectRatio, topFraction, leftFraction, opacity, duration,
-  windowWidth, windowHeight,
-}) {
-  const drift = useRef(new Animated.Value(0)).current;
-  const reduceMotion = useReducedMotion();
-  const width  = widthFraction * windowWidth;
-  const height = width / aspectRatio;
-
-  useEffect(() => {
-    // Reduce Motion: leave the cloud at its resting position instead of drifting.
-    // useReducedMotion() resolves asynchronously, so the loop below may already
-    // be running by the time reduceMotion flips to true — the cleanup function
-    // is what actually stops it, not the early return on its own.
-    if (reduceMotion) {
-      drift.stopAnimation();
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(drift, { toValue: 60, duration, useNativeDriver: true, isInteraction: false }),
-        Animated.timing(drift, { toValue: 0,  duration, useNativeDriver: true, isInteraction: false }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [reduceMotion]);
-
-  return (
-    <Animated.View
-      style={{
-        position:        "absolute",
-        top:             topFraction  * windowHeight,
-        left:            leftFraction * windowWidth,
-        width,
-        height,
-        borderRadius:    height / 2,
-        backgroundColor: "rgba(255,255,255,0.55)",
-        opacity,
-        transform:       [{ translateX: drift }],
-      }}
-    />
-  );
-});
 
 // ── Twinkling star ────────────────────────────────────────────────────────────
 const Star = React.memo(function Star({ x, y, size, delay, color }) {
@@ -425,7 +373,6 @@ export default function SolarBackdrop({ children }) {
   const hour        = new Date().getHours();
   const phase       = getSolarPhase(hour);
   const isNight     = phase === "night";
-  const showClouds  = phase === "morning" || phase === "day" || phase === "noon";
   const sunOpacity  = getSunOpacity();
   const moonOpacity = getMoonOpacity();
 
@@ -443,22 +390,6 @@ export default function SolarBackdrop({ children }) {
   const sunSize  = sunCfg ? Math.min(sunCfg.sizeFraction * windowWidth, 100) : 0;
   const moonSize = Math.min(MOON_SIZE_FRACTION * windowWidth, 90);
 
-  // Cloud group fades in/out when phase crosses into/out of cloudy hours
-  const cloudGroupOpacity = useRef(new Animated.Value(showClouds ? 1 : 0)).current;
-  useEffect(() => {
-    Animated.timing(cloudGroupOpacity, {
-      toValue:         showClouds ? 1 : 0,
-      duration:        3000,
-      useNativeDriver: true,
-    }).start();
-  }, [showClouds]);
-
-  const cloudElements = useMemo(
-    () => CLOUDS.map((cloud, index) => (
-      <Cloud key={index} {...cloud} windowWidth={windowWidth} windowHeight={windowHeight} />
-    )),
-    [windowWidth, windowHeight]
-  );
   const starElements = useMemo(
     () => isNight
       ? STARS.map(star => (
@@ -485,17 +416,6 @@ export default function SolarBackdrop({ children }) {
         end={{ x: 0, y: 1 }}
         pointerEvents="none"
       />
-
-      {/* Clouds */}
-      <Animated.View
-        style={{
-          position: "absolute", top: 0, left: 0, width: windowWidth, height: windowHeight,
-          opacity:  cloudGroupOpacity,
-        }}
-        pointerEvents="none"
-      >
-        {cloudElements}
-      </Animated.View>
 
       {/* Sun — position and size also interpolate, so it arcs across the sky */}
       {sunCfg && sunOpacity > 0 && (
