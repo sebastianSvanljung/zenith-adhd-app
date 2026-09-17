@@ -38,6 +38,34 @@ function formatMilestoneHours(minutes) {
   return `${Math.round(minutes / 60)}h`;
 }
 
+function formatFocusDuration(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const mins  = minutes % 60;
+  if (hours === 0) return `${mins} min`;
+  if (mins === 0)  return `${hours}h`;
+  return `${hours}h ${mins} min`;
+}
+
+// This week vs last week, computed entirely from the heatmap array already
+// fetched for the grid below — no separate query. Returns null when there's
+// nothing meaningful to compare yet (under 2 weeks of history, or both weeks
+// genuinely at zero), rather than showing a comparison against nothing.
+function computeWeekTrend(heatmap) {
+  if (!heatmap || heatmap.length < 14) return null;
+
+  const thisWeek = heatmap.slice(-7).reduce((sum, day) => sum + day.focus_minutes, 0);
+  const lastWeek = heatmap.slice(-14, -7).reduce((sum, day) => sum + day.focus_minutes, 0);
+
+  if (thisWeek === 0 && lastWeek === 0) return null;
+  // A jump from zero is a real, positive thing worth celebrating — but as a
+  // percentage it's mathematically undefined (division by zero), so it gets
+  // its own "New this week!" framing instead of a nonsensical "+Infinity%".
+  if (lastWeek === 0) return { thisWeek, lastWeek, isNew: true };
+
+  const percentChange = Math.round(((thisWeek - lastWeek) / lastWeek) * 100);
+  return { thisWeek, lastWeek, percentChange, isNew: false };
+}
+
 // Visibility into the focus-time milestones system (backend/lib/economy.js),
 // not the reward itself — the credits/loot are granted for free on every
 // tier when a session crosses a threshold. This is just a record of when,
@@ -69,6 +97,29 @@ function FocusMilestones({ thresholds, claimed, totalFocusMinutes, accentColor }
           </View>
         );
       })}
+    </View>
+  );
+}
+
+// The first stat on this screen that's a comparison rather than a snapshot
+// or a list — everything else here (best hour, top skill, the heatmap
+// itself) shows what happened, not whether it's trending up or down.
+function WeekTrend({ trend, accentColor }) {
+  if (!trend) return null;
+
+  return (
+    <View style={styles.trendRow}>
+      <Text style={styles.trendLabel}>THIS WEEK</Text>
+      <View style={styles.trendValueRow}>
+        <Text style={[styles.trendValue, { color: accentColor }]}>{formatFocusDuration(trend.thisWeek)}</Text>
+        {trend.isNew ? (
+          <Text style={styles.trendChangeNew}>New this week!</Text>
+        ) : (
+          <Text style={[styles.trendChange, trend.percentChange >= 0 ? styles.trendUp : styles.trendDown]}>
+            {trend.percentChange >= 0 ? "▲" : "▼"} {Math.abs(trend.percentChange)}% vs last week
+          </Text>
+        )}
+      </View>
     </View>
   );
 }
@@ -149,6 +200,8 @@ export default function InsightsScreen({ navigation }) {
     load();
   };
 
+  const weekTrend = computeWeekTrend(insights?.heatmap);
+
   if (!isProPlus) {
     return (
       <SafeAreaView style={styles.root}>
@@ -202,7 +255,7 @@ export default function InsightsScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.root}>
-      <ScreenHeader title="Insights" subtitle="Last 90 days" onBack={() => navigation.goBack()} />
+      <ScreenHeader title="Insights" subtitle={isElite ? "Last 365 days" : "Last 90 days"} onBack={() => navigation.goBack()} />
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={activeAccentColor} />}
@@ -221,6 +274,8 @@ export default function InsightsScreen({ navigation }) {
             </Text>
           </View>
         </View>
+
+        {isElite && <WeekTrend trend={weekTrend} accentColor={activeAccentColor} />}
 
         {isElite ? (
           insights?.skill_breakdown?.length > 0 && (
@@ -286,6 +341,27 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   tileValue: { fontSize: 18, fontFamily: FONTS.bold },
+
+  trendRow: {
+    backgroundColor:  SURFACE.card,
+    borderWidth:      1,
+    borderColor:      SURFACE.cardBorder,
+    borderRadius:     RADIUS.medium,
+    padding:          14,
+    gap:              6,
+  },
+  trendLabel: {
+    color:         "rgba(255,255,255,0.4)",
+    fontSize:      10,
+    fontFamily:    FONTS.monoBold,
+    letterSpacing: 1,
+  },
+  trendValueRow: { flexDirection: "row", alignItems: "baseline", gap: 10, flexWrap: "wrap" },
+  trendValue:    { fontSize: 18, fontFamily: FONTS.bold },
+  trendChange:   { fontSize: 13, fontFamily: FONTS.semiBold },
+  trendUp:       { color: COLORS.green },
+  trendDown:     { color: "rgba(255,255,255,0.5)" },
+  trendChangeNew: { fontSize: 13, fontFamily: FONTS.semiBold, color: COLORS.green },
 
   breakdownSection: { gap: 10 },
   breakdownList:    { gap: 12 },

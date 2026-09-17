@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import SolarBackdrop from '../components/SolarBackdrop.jsx'
 import Nav from '../components/Nav.jsx'
 import Footer from '../components/Footer.jsx'
@@ -16,7 +16,7 @@ const TIERS = [
     id:      'free',
     name:    'FREE',
     period:  '',
-    price:  '$0',
+    price:  '€0',
     perks: [
       'Unlimited focus sessions',
       'All 12 skills, full progression to level 99',
@@ -32,7 +32,7 @@ const TIERS = [
     id:      'pro',
     name:    'PRO',
     badge:   'MOST POPULAR',
-    price:   '$3.99',
+    price:   '€4.99',
     period:  '/mo',
     perks: [
       'Everything in Free',
@@ -46,7 +46,7 @@ const TIERS = [
   {
     id:      'elite',
     name:    'ELITE',
-    price:   '$8.99',
+    price:   '€9.99',
     period:  '/mo',
     perks: [
       'Everything in PRO',
@@ -136,6 +136,26 @@ export default function HomePage() {
     description: 'Turn daily tasks into XP, loot drops, and real momentum. The gamified productivity system built for how your brain actually works.',
     path:        '/',
   })
+
+  const [email, setEmail]             = useState('')
+  const [subscribeStatus, setStatus]  = useState('idle') // idle | loading | success | error
+
+  async function handleSubscribe(e) {
+    e.preventDefault()
+    setStatus('loading')
+    try {
+      const res = await fetch(`${import.meta.env.VITE_BACKEND_URL}/email-subscribe`, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ email }),
+      })
+      if (!res.ok) throw new Error('Failed')
+      setStatus('success')
+      setEmail('')
+    } catch {
+      setStatus('error')
+    }
+  }
 
   return (
     <>
@@ -257,6 +277,38 @@ export default function HomePage() {
               </details>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ── Subscribe ── */}
+      <section className="section subscribe-section">
+        <div className="section-inner">
+          <span className="eyebrow" data-reveal>◈ STAY IN THE LOOP</span>
+          <h2 className="section-headline" data-reveal data-delay="1">Subscribe to our email</h2>
+          <p className="section-sub" data-reveal data-delay="2">
+            Occasional updates on new features and releases. Unsubscribe anytime.
+          </p>
+          <form className="subscribe-form" data-reveal data-delay="3" onSubmit={handleSubscribe}>
+            {subscribeStatus === 'success' ? (
+              <span className="subscribe-success">You're on the list.</span>
+            ) : (
+              <>
+                <input
+                  type="email"
+                  required
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  className="subscribe-input"
+                  aria-label="Email address"
+                />
+                <button type="submit" className="btn btn--primary subscribe-btn" disabled={subscribeStatus === 'loading'}>
+                  {subscribeStatus === 'loading' ? 'Sending…' : 'Subscribe!'}
+                </button>
+              </>
+            )}
+            {subscribeStatus === 'error' && <span className="subscribe-error">Something went wrong. Try again.</span>}
+          </form>
         </div>
       </section>
 

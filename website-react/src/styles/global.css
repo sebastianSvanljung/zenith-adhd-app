@@ -756,6 +756,54 @@ body::after {
   font-family: "Inter", sans-serif;
 }
 
+/* ── Subscribe ── */
+.subscribe-section {
+  min-height: 0;
+  align-items: flex-start;
+  padding: 40px 0 120px;
+}
+.subscribe-section .section-sub {
+  margin-bottom: 32px;
+}
+.subscribe-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.subscribe-input {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 13px 16px;
+  font-size: 0.9rem;
+  font-family: "Inter", sans-serif;
+  color: #fff;
+  outline: none;
+  transition: border-color 0.2s;
+  width: 320px;
+  max-width: 100%;
+}
+.subscribe-input::placeholder {
+  color: rgba(255, 255, 255, 0.2);
+}
+.subscribe-input:focus {
+  border-color: var(--ui-accent, #22d3ee);
+}
+.subscribe-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.subscribe-success {
+  font-size: 0.95rem;
+  color: var(--ui-accent, #22d3ee);
+}
+.subscribe-error {
+  font-size: 0.78rem;
+  color: #f87171;
+  width: 100%;
+}
+
 .pricing-section {
   min-height: 0;
   padding: 120px 0 100px;

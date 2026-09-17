@@ -106,6 +106,7 @@ app.use(require("./routes/clientError.js"));
 if (require.main === module) require("./cron").registerCronJobs();
 
 app.use(require("./routes/contact.js"));
+app.use(require("./routes/emailSubscribe.js"));
 // ─────────────────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 5000;
 if (require.main === module) {

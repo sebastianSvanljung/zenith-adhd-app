@@ -2,7 +2,16 @@ import axios from "axios";
 
 const BASE = process.env.EXPO_PUBLIC_API_BASE || "http://localhost:5000";
 
-const api = axios.create({ baseURL: BASE });
+// axios defaults to timeout: 0 (never times out). A request that stalls —
+// a dropped connection during a network transition, a brief backend hiccup —
+// then hangs forever: the promise never resolves or rejects, so the
+// try/catch/finally blocks every screen already has never get a chance to
+// run, and setLoading(false) never fires. The screen shows a spinner
+// permanently, with no retry path, since the hung request itself is the only
+// thing keeping it stuck — only killing the JS process (an app restart)
+// clears it. A timeout guarantees every request eventually settles one way
+// or another, so the error states screens already have can actually engage.
+const api = axios.create({ baseURL: BASE, timeout: 15000 });
 
 let _token = null;
 

@@ -1,7 +1,12 @@
 import React, { createContext, useState, useEffect, useContext, useCallback } from "react";
+import { AppState } from "react-native";
 import { useUser } from "./UserContext";
 import { fetchTasks, createTask, completeTask, failTask, pauseTask, resumeTask } from "../services/api";
-import { beginSessionActivity, endSessionActivity } from "../services/liveActivity";
+import {
+  beginSessionActivity, endSessionActivity,
+  pauseSessionActivity, resumeSessionActivity,
+  getPendingWidgetAction, clearPendingWidgetAction,
+} from "../services/liveActivity";
 import { scheduleSessionCompleteNotification, cancelSessionCompleteNotification } from "../services/notifications";
 import { CREDITS_ICON } from "../constants/currency";
 
@@ -10,6 +15,7 @@ const TaskContext = createContext(null);
 export function TaskProvider({ children }) {
   const { user, fetchUser, refreshToken, userId, markAchievementsUnseen } = useUser();
   const [contracts,     setContracts]     = useState([]);
+  const [contractsLoaded, setContractsLoaded] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [loot,          setLoot]          = useState(null);
   const [levelUpData,   setLevelUpData]   = useState(null);
@@ -27,6 +33,7 @@ export function TaskProvider({ children }) {
       const res = await fetchTasks(user?.external_id || userId);
       const freshContracts = res.data || [];
       setContracts(freshContracts);
+      setContractsLoaded(true);
       return freshContracts;
     } catch (err) {
       console.error("[TaskContext] loadContracts failed:", err.message);
@@ -35,8 +42,12 @@ export function TaskProvider({ children }) {
   }, [refreshToken, user?.external_id, userId]);
 
   useEffect(() => {
-    if (user) loadContracts();
-    else setContracts([]);
+    if (user) {
+      loadContracts();
+    } else {
+      setContracts([]);
+      setContractsLoaded(false);
+    }
   }, [user?.id]);
 
   // Optimistic, local-only removal for a contract already confirmed complete —
@@ -58,7 +69,7 @@ export function TaskProvider({ children }) {
     const res = await createTask({ taskName, durationMinutes, skillName });
     await loadContracts();
     if (hadNoActiveSession) {
-      beginSessionActivity({ title: taskName, skillName, durationMinutes });
+      beginSessionActivity({ taskId: res.data.id, title: taskName, skillName, durationMinutes });
     }
     if (res.data?.deadline) {
       scheduleSessionCompleteNotification(res.data.id, res.data.deadline);
@@ -213,10 +224,17 @@ export function TaskProvider({ children }) {
           ? { ...contract, paused_at: res.data.paused_at }
           : contract
       )));
+      // Only the featured (first) contract ever has a Live Activity — same
+      // convention beginSessionActivity/endSessionActivity already follow.
+      const featured = contracts[0];
+      if (featured && String(featured.id) === String(taskId) && featured.deadline) {
+        const remainingSeconds = (Date.parse(featured.deadline) - Date.parse(res.data.paused_at)) / 1000;
+        pauseSessionActivity(remainingSeconds);
+      }
     } catch {
       addNotification({ type: "error", message: "Could not pause session" });
     }
-  }, [refreshToken, addNotification]);
+  }, [refreshToken, addNotification, contracts]);
 
   const handleResume = useCallback(async (taskId) => {
     try {
@@ -235,10 +253,87 @@ export function TaskProvider({ children }) {
             }
           : contract
       )));
+      const featured = contracts[0];
+      if (featured && String(featured.id) === String(taskId) && res.data?.deadline) {
+        const durationSeconds = (Date.parse(res.data.deadline) - Date.now()) / 1000;
+        resumeSessionActivity(durationSeconds);
+      }
     } catch {
       addNotification({ type: "error", message: "Could not resume session" });
     }
-  }, [refreshToken, addNotification]);
+  }, [refreshToken, addNotification, contracts]);
+
+  // Reconciles a pause/resume tap made from the Live Activity's own button.
+  // That button can't call the real API (the widget extension has no auth
+  // token), so it just flips the widget's own display and leaves a pending
+  // action here — this applies the real pause/resume next time the app is in
+  // the foreground, then corrects the widget if the server didn't agree (e.g.
+  // the pause allowance was already used up).
+  const reconcilePendingWidgetAction = useCallback(async () => {
+    const pending = getPendingWidgetAction();
+    if (!pending?.action || !pending.taskId) return;
+
+    // Contracts may not have loaded yet on a cold app launch (widget button
+    // tapped while the app was fully closed, then opened fresh) — wait rather
+    // than mistaking "not loaded yet" for "session no longer exists" and
+    // discarding a pending action that's still perfectly valid.
+    if (!contractsLoaded) return;
+
+    const contract = contracts.find(c => String(c.id) === String(pending.taskId));
+    if (!contract) {
+      clearPendingWidgetAction();
+      return;
+    }
+
+    try {
+      await refreshToken();
+      if (pending.action === "pause") {
+        const res = await pauseTask(String(pending.taskId));
+        cancelSessionCompleteNotification(pending.taskId);
+        setContracts(prev => prev.map(c => (
+          String(c.id) === String(pending.taskId) ? { ...c, paused_at: res.data.paused_at } : c
+        )));
+        // Corrects the widget's tap-time estimate to the server's real timestamp.
+        const remainingSeconds = (Date.parse(contract.deadline) - Date.parse(res.data.paused_at)) / 1000;
+        pauseSessionActivity(remainingSeconds);
+      } else if (pending.action === "resume") {
+        const res = await resumeTask(String(pending.taskId));
+        if (res.data?.deadline) scheduleSessionCompleteNotification(pending.taskId, res.data.deadline);
+        setContracts(prev => prev.map(c => (
+          String(c.id) === String(pending.taskId)
+            ? { ...c, paused_at: null, deadline: res.data.deadline, pause_seconds_used: res.data.pause_seconds_used }
+            : c
+        )));
+        const durationSeconds = (Date.parse(res.data.deadline) - Date.now()) / 1000;
+        resumeSessionActivity(durationSeconds);
+      }
+    } catch {
+      // The widget already toggled itself on tap; the real state never changed
+      // server-side, so put the widget back in sync with the truth instead of
+      // leaving it showing something the server never agreed to.
+      if (pending.action === "pause") {
+        const durationSeconds = (Date.parse(contract.deadline) - Date.now()) / 1000;
+        resumeSessionActivity(durationSeconds);
+      } else if (contract.paused_at) {
+        const remainingSeconds = (Date.parse(contract.deadline) - Date.parse(contract.paused_at)) / 1000;
+        pauseSessionActivity(remainingSeconds);
+      }
+      addNotification({
+        type: "error",
+        message: pending.action === "pause" ? "Could not pause session" : "Could not resume session",
+      });
+    } finally {
+      clearPendingWidgetAction();
+    }
+  }, [contracts, contractsLoaded, refreshToken, addNotification]);
+
+  useEffect(() => {
+    reconcilePendingWidgetAction();
+    const sub = AppState.addEventListener("change", state => {
+      if (state === "active") reconcilePendingWidgetAction();
+    });
+    return () => sub.remove();
+  }, [reconcilePendingWidgetAction]);
 
   const dismissLevelUp = useCallback(() => {
     // If the user manually taps to dismiss before the auto-dismiss fires, cancel

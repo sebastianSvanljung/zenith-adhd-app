@@ -174,16 +174,21 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
       ),
       // daily_stats only gets a row on days with a completed session, so a
       // plain SELECT would leave gaps. generate_series + LEFT JOIN guarantees
-      // one row per day for the full 90-day window, same fill-the-gaps
-      // pattern /api/stats/elevation already uses for its 7-day window.
+      // one row per day for the full window, same fill-the-gaps pattern
+      // /api/stats/elevation already uses for its 7-day window. Window length
+      // is tier-scaled — PRO gets 90 days, ELITE a full rolling year — same
+      // History-depth pattern (Free 7d/PRO 6mo/ELITE all-time) applied to
+      // this specific visualization; a true unbounded "all-time" heatmap
+      // doesn't fit the GitHub-style contribution-graph convention this is
+      // modeled on, which is always a rolling year, not since account creation.
       pool.query(
         `SELECT
            date_series.day::date                      AS date,
            COALESCE(daily_stats.focus_minutes, 0)::int AS focus_minutes
-         FROM generate_series(CURRENT_DATE - INTERVAL '89 days', CURRENT_DATE, INTERVAL '1 day') AS date_series(day)
+         FROM generate_series(CURRENT_DATE - ($2::int * INTERVAL '1 day'), CURRENT_DATE, INTERVAL '1 day') AS date_series(day)
          LEFT JOIN daily_stats ON daily_stats.user_id = $1::int AND daily_stats.date = date_series.day::date
          ORDER BY date_series.day ASC`,
-        [userId],
+        [userId, isElite ? 364 : 89],
       ),
       isElite
         ? pool.query(

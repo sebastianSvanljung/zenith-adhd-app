@@ -7,6 +7,35 @@ private extension Color {
     static let zenithAccent = Color(red: 0.133, green: 0.831, blue: 0.933)     // #22d3ee
     // Matches COLORS.green in the app's own colors.js — same "done" color everywhere.
     static let zenithComplete = Color(red: 0.204, green: 0.784, blue: 0.510)   // #34d399
+    // Matches the "Roadmap" gold used across the rest of Zenith's brand system.
+    static let zenithPaused = Color(red: 0.984, green: 0.749, blue: 0.141)     // #fbbf24
+}
+
+// Mirrors SKILL_ICONS in src/constants/skills.js one-for-one, translated from
+// Ionicons (the RN app's icon font) to SF Symbols, since the widget process has
+// no access to Ionicons' font asset. Keep this in sync when a skill is added
+// there — unmapped names fall back to a generic bolt rather than crashing.
+private func skillIcon(for skillName: String) -> String {
+    let icons: [String: String] = [
+        "RESOLVE":     "flame.fill",
+        "LOGIC FLOW":  "arrow.triangle.branch",
+        "CREATIVITY":  "paintpalette.fill",
+        "DISCIPLINE":  "alarm.fill",
+        "VITALITY":    "dumbbell.fill",
+        "MOMENTUM":    "gauge.high",
+        "NUTRITION":   "fork.knife",
+        "LOGISTICS":   "briefcase.fill",
+        "PRESENCE":    "leaf.fill",
+        "RECOVERY":    "bed.double.fill",
+        "LEARNING":    "book.fill",
+        "ENVIRONMENT": "trash.fill",
+    ]
+    return icons[skillName.uppercased()] ?? "bolt.fill"
+}
+
+private func formattedDuration(_ totalSeconds: Int) -> String {
+    let clamped = max(0, totalSeconds)
+    return String(format: "%d:%02d", clamped / 60, clamped % 60)
 }
 
 struct ZenithSessionLiveActivity: Widget {
@@ -16,7 +45,7 @@ struct ZenithSessionLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    skillBadge(skillName: context.attributes.skillName)
+                    skillBadge(context: context)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     expandedTrailing(context: context)
@@ -25,27 +54,27 @@ struct ZenithSessionLiveActivity: Widget {
                     expandedBottom(context: context)
                 }
             } compactLeading: {
-                statusIcon(endTime: context.state.endTime)
+                statusIcon(context: context)
             } compactTrailing: {
                 compactTrailingContent(context: context)
             } minimal: {
-                statusIcon(endTime: context.state.endTime)
+                statusIcon(context: context)
             }
         }
     }
 
     // MARK: - Lock Screen
 
-    // Deadline passing is detected entirely here, client-side, once a second —
-    // not by waiting for the app to call endActivity(). That call only ever
-    // fires when someone actually opens the app and collects the session, so
-    // relying on it left the widget frozen on a stale countdown (and iOS's own
-    // degraded "stale content" treatment) for however long the app stayed
-    // closed after time ran out.
+    // Pause is checked before the deadline comparison everywhere in this file:
+    // endTime is frozen (not advanced) while paused, so real wall-clock time can
+    // easily march past a stale endTime during a long pause and would otherwise
+    // be misread as "completed".
     @ViewBuilder
     private func lockScreenView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            if timeline.date >= context.state.endTime {
+            if context.state.isPaused {
+                pausedLockScreenView(context: context)
+            } else if timeline.date >= context.state.endTime {
                 completedLockScreenView(context: context)
             } else {
                 inProgressLockScreenView(context: context)
@@ -56,14 +85,33 @@ struct ZenithSessionLiveActivity: Widget {
     @ViewBuilder
     private func inProgressLockScreenView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 4) {
-                Image(systemName: "bolt.fill")
-                    .font(.caption2)
-                    .foregroundStyle(Color.zenithAccent)
-                Text(context.attributes.skillName)
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.7))
-                    .lineLimit(1)
+            HStack(spacing: 10) {
+                HStack(spacing: 5) {
+                    Image(systemName: skillIcon(for: context.attributes.skillName))
+                        .font(.caption)
+                        .foregroundStyle(Color.zenithAccent)
+                    Text(context.attributes.skillName)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 8)
+
+                if #available(iOS 17.0, *) {
+                    Button(intent: ToggleSessionPauseIntent(taskId: context.attributes.taskId)) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "pause.fill")
+                            Text("Pause")
+                        }
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Color.white.opacity(0.14), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
 
             Text(context.attributes.sessionName)
@@ -75,8 +123,63 @@ struct ZenithSessionLiveActivity: Widget {
             // text bundled with the bar (its CurrentValueLabel is fixed to Text
             // in the API itself — there's no way to opt out of it). A separate
             // Text(timerInterval:) alongside it just showed the same time twice.
+            // .font()/.foregroundStyle() on the ProgressView itself do reach that
+            // built-in label, which is what actually fixes its low-contrast default.
             ProgressView(timerInterval: context.attributes.startTime...context.state.endTime, countsDown: true)
+                .font(.title3.weight(.bold).monospacedDigit())
+                .foregroundStyle(Color.zenithAccent)
                 .tint(Color.zenithAccent)
+        }
+        .padding(16)
+        .activityBackgroundTint(Color.zenithBackground)
+        .activitySystemActionForegroundColor(.white)
+    }
+
+    @ViewBuilder
+    private func pausedLockScreenView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                HStack(spacing: 5) {
+                    Image(systemName: skillIcon(for: context.attributes.skillName))
+                        .font(.caption)
+                        .foregroundStyle(Color.zenithPaused)
+                    Text(context.attributes.skillName)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 8)
+
+                if #available(iOS 17.0, *) {
+                    Button(intent: ToggleSessionPauseIntent(taskId: context.attributes.taskId)) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "play.fill")
+                            Text("Resume")
+                        }
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Color.zenithPaused, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            Text(context.attributes.sessionName)
+                .font(.headline)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+
+            HStack(spacing: 8) {
+                Image(systemName: "pause.circle.fill")
+                    .foregroundStyle(Color.zenithPaused)
+                Text("Paused — \(formattedDuration(context.state.remainingSecondsAtPause)) left")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.zenithPaused)
+                    .lineLimit(1)
+            }
         }
         .padding(16)
         .activityBackgroundTint(Color.zenithBackground)
@@ -118,14 +221,17 @@ struct ZenithSessionLiveActivity: Widget {
     @ViewBuilder
     private func expandedTrailing(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            if timeline.date >= context.state.endTime {
+            if context.state.isPaused {
+                pausedTimeText(seconds: context.state.remainingSecondsAtPause, font: .title3.bold())
+                    .frame(width: 74, alignment: .center)
+            } else if timeline.date >= context.state.endTime {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.title3)
                     .foregroundStyle(Color.zenithComplete)
-                    .frame(width: 70, alignment: .center)
+                    .frame(width: 74, alignment: .center)
             } else {
                 countdownText(endTime: context.state.endTime, font: .title3.bold())
-                    .frame(width: 70, alignment: .center)
+                    .frame(width: 74, alignment: .center)
             }
         }
     }
@@ -133,16 +239,35 @@ struct ZenithSessionLiveActivity: Widget {
     @ViewBuilder
     private func expandedBottom(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            if timeline.date >= context.state.endTime {
-                Text("Session Completed!")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(Color.zenithComplete)
-                    .lineLimit(1)
-            } else {
-                Text(context.attributes.sessionName)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
+            HStack(spacing: 10) {
+                if context.state.isPaused {
+                    Text("Paused")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.zenithPaused)
+                        .lineLimit(1)
+                } else if timeline.date >= context.state.endTime {
+                    Text("Session Completed!")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Color.zenithComplete)
+                        .lineLimit(1)
+                } else {
+                    Text(context.attributes.sessionName)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 8)
+
+                if (context.state.isPaused || timeline.date < context.state.endTime), #available(iOS 17.0, *) {
+                    Button(intent: ToggleSessionPauseIntent(taskId: context.attributes.taskId)) {
+                        Image(systemName: context.state.isPaused ? "play.fill" : "pause.fill")
+                            .font(.callout.bold())
+                            .foregroundStyle(context.state.isPaused ? Color.zenithPaused : Color.zenithAccent)
+                            .frame(width: 28, height: 28)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
     }
@@ -150,9 +275,16 @@ struct ZenithSessionLiveActivity: Widget {
     @ViewBuilder
     private func compactTrailingContent(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            if timeline.date < context.state.endTime {
+            if context.state.isPaused {
+                Text("Paused")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(Color.zenithPaused)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(width: 50, alignment: .center)
+            } else if timeline.date < context.state.endTime {
                 countdownText(endTime: context.state.endTime, font: .caption.bold())
-                    .frame(width: 44, alignment: .center)
+                    .frame(width: 50, alignment: .center)
             }
         }
     }
@@ -164,33 +296,45 @@ struct ZenithSessionLiveActivity: Widget {
             .font(font)
             .monospacedDigit()
             .lineLimit(1)
-            .minimumScaleFactor(0.5)
+            .minimumScaleFactor(0.65)
             .multilineTextAlignment(.center)
             .foregroundStyle(Color.zenithAccent)
     }
 
-    // Compact-leading and minimal Dynamic Island slots — bolt while running,
-    // checkmark once the deadline passes, same self-checking pattern as the
-    // lock screen and expanded regions.
-    private func statusIcon(endTime: Date) -> some View {
+    private func pausedTimeText(seconds: Int, font: Font) -> some View {
+        Text(formattedDuration(seconds))
+            .font(font)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.65)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Color.zenithPaused)
+    }
+
+    // Compact-leading and minimal Dynamic Island slots — the running skill's own
+    // icon, a pause glyph while paused, a checkmark once the deadline passes.
+    private func statusIcon(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            if timeline.date >= endTime {
+            if context.state.isPaused {
+                Image(systemName: "pause.fill")
+                    .foregroundStyle(Color.zenithPaused)
+            } else if timeline.date >= context.state.endTime {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(Color.zenithComplete)
             } else {
-                Image(systemName: "bolt.fill")
+                Image(systemName: skillIcon(for: context.attributes.skillName))
                     .foregroundStyle(Color.zenithAccent)
             }
         }
     }
 
-    private func skillBadge(skillName: String) -> some View {
+    private func skillBadge(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: "bolt.fill")
+            Image(systemName: context.state.isPaused ? "pause.fill" : skillIcon(for: context.attributes.skillName))
                 .font(.caption)
-                .foregroundStyle(Color.zenithAccent)
-            Text(skillName)
-                .font(.caption.weight(.medium))
+                .foregroundStyle(context.state.isPaused ? Color.zenithPaused : Color.zenithAccent)
+            Text(context.attributes.skillName)
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
