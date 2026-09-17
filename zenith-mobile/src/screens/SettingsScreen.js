@@ -214,9 +214,6 @@ export default function SettingsScreen({ navigation }) {
           <Text style={styles.cardTitle}>Account</Text>
           {user?.email_address && <Row label="Email" value={user.email_address} numberOfLines={1} />}
           <Row label="Level" value={String(user?.level ?? 1)} />
-          {(user?.streak ?? 0) > 0 && (
-            <Row label="Streak" value={`${user.streak} days`} />
-          )}
         </View>
 
         {/* Subscription */}
