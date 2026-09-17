@@ -65,25 +65,24 @@ struct ZenithSessionLiveActivity: Widget {
 
     // MARK: - Lock Screen
 
-    // Pause is checked before the deadline comparison everywhere in this file:
-    // endTime is frozen (not advanced) while paused, so real wall-clock time can
-    // easily march past a stale endTime during a long pause and would otherwise
-    // be misread as "completed".
+    // isPaused is branched on directly here, outside any TimelineView — it only
+    // ever changes via an explicit activity.update() (from the app or the
+    // widget's own button), which WidgetKit already re-renders this closure for
+    // on its own. A pause/resume button placed inside a TimelineView instead
+    // (the first version of this file did exactly that) gets torn down and
+    // rebuilt every single tick, which can silently eat the tap gesture on a
+    // real device — this structure keeps the button's view identity stable.
     @ViewBuilder
     private func lockScreenView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
-        TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            if context.state.isPaused {
-                pausedLockScreenView(context: context)
-            } else if timeline.date >= context.state.endTime {
-                completedLockScreenView(context: context)
-            } else {
-                inProgressLockScreenView(context: context)
-            }
+        if context.state.isPaused {
+            pausedLockScreenView(context: context)
+        } else {
+            runningLockScreenView(context: context)
         }
     }
 
     @ViewBuilder
-    private func inProgressLockScreenView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
+    private func runningLockScreenView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 HStack(spacing: 5) {
@@ -119,16 +118,32 @@ struct ZenithSessionLiveActivity: Widget {
                 .foregroundStyle(.white)
                 .lineLimit(1)
 
-            // ProgressView(timerInterval:) ships its own self-updating countdown
-            // text bundled with the bar (its CurrentValueLabel is fixed to Text
-            // in the API itself — there's no way to opt out of it). A separate
-            // Text(timerInterval:) alongside it just showed the same time twice.
-            // .font()/.foregroundStyle() on the ProgressView itself do reach that
-            // built-in label, which is what actually fixes its low-contrast default.
-            ProgressView(timerInterval: context.attributes.startTime...context.state.endTime, countsDown: true)
-                .font(.title3.weight(.bold).monospacedDigit())
-                .foregroundStyle(Color.zenithAccent)
-                .tint(Color.zenithAccent)
+            // Only the ticking countdown/completion swap lives inside a
+            // TimelineView — deliberately narrow so the button and header above
+            // are never recreated by its per-second tick.
+            TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                if timeline.date >= context.state.endTime {
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(Color.zenithComplete)
+                        Text("Session Completed!")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.zenithComplete)
+                            .lineLimit(1)
+                    }
+                } else {
+                    // ProgressView(timerInterval:) ships its own self-updating countdown
+                    // text bundled with the bar (its CurrentValueLabel is fixed to Text
+                    // in the API itself — there's no way to opt out of it). A separate
+                    // Text(timerInterval:) alongside it just showed the same time twice.
+                    // .font()/.foregroundStyle() on the ProgressView itself do reach that
+                    // built-in label, which is what actually fixes its low-contrast default.
+                    ProgressView(timerInterval: context.attributes.startTime...context.state.endTime, countsDown: true)
+                        .font(.title3.weight(.bold).monospacedDigit())
+                        .foregroundStyle(Color.zenithAccent)
+                        .tint(Color.zenithAccent)
+                }
+            }
         }
         .padding(16)
         .activityBackgroundTint(Color.zenithBackground)
@@ -186,36 +201,6 @@ struct ZenithSessionLiveActivity: Widget {
         .activitySystemActionForegroundColor(.white)
     }
 
-    @ViewBuilder
-    private func completedLockScreenView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
-        HStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(Color.zenithComplete.opacity(0.18))
-                    .frame(width: 44, height: 44)
-                Image(systemName: "checkmark")
-                    .font(.title3.bold())
-                    .foregroundStyle(Color.zenithComplete)
-            }
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(context.attributes.sessionName)
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                Text("Session Completed!")
-                    .font(.caption)
-                    .foregroundStyle(Color.zenithComplete)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(16)
-        .activityBackgroundTint(Color.zenithBackground)
-        .activitySystemActionForegroundColor(.white)
-    }
-
     // MARK: - Dynamic Island
 
     @ViewBuilder
@@ -236,38 +221,43 @@ struct ZenithSessionLiveActivity: Widget {
         }
     }
 
+    // The pause/resume button sits directly in this HStack, outside the inner
+    // TimelineView, for the same reason as the lock screen — see
+    // runningLockScreenView's comment.
     @ViewBuilder
     private func expandedBottom(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
-        TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            HStack(spacing: 10) {
-                if context.state.isPaused {
-                    Text("Paused")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.zenithPaused)
-                        .lineLimit(1)
-                } else if timeline.date >= context.state.endTime {
-                    Text("Session Completed!")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Color.zenithComplete)
-                        .lineLimit(1)
-                } else {
-                    Text(context.attributes.sessionName)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: 8)
-
-                if (context.state.isPaused || timeline.date < context.state.endTime), #available(iOS 17.0, *) {
-                    Button(intent: ToggleSessionPauseIntent(taskId: context.attributes.taskId)) {
-                        Image(systemName: context.state.isPaused ? "play.fill" : "pause.fill")
-                            .font(.callout.bold())
-                            .foregroundStyle(context.state.isPaused ? Color.zenithPaused : Color.zenithAccent)
-                            .frame(width: 28, height: 28)
+        HStack(spacing: 10) {
+            if context.state.isPaused {
+                Text("Paused")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.zenithPaused)
+                    .lineLimit(1)
+            } else {
+                TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                    if timeline.date >= context.state.endTime {
+                        Text("Session Completed!")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(Color.zenithComplete)
+                            .lineLimit(1)
+                    } else {
+                        Text(context.attributes.sessionName)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
                     }
-                    .buttonStyle(.plain)
                 }
+            }
+
+            Spacer(minLength: 8)
+
+            if #available(iOS 17.0, *) {
+                Button(intent: ToggleSessionPauseIntent(taskId: context.attributes.taskId)) {
+                    Image(systemName: context.state.isPaused ? "play.fill" : "pause.fill")
+                        .font(.callout.bold())
+                        .foregroundStyle(context.state.isPaused ? Color.zenithPaused : Color.zenithAccent)
+                        .frame(width: 28, height: 28)
+                }
+                .buttonStyle(.plain)
             }
         }
     }
