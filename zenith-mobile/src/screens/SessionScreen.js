@@ -411,9 +411,9 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
           {prestige > 0 && (
             <>
               <Text style={styles.skillDot}>·</Text>
-              <View style={[styles.prestigeBadge, { borderColor: skillColor }]}>
-                <Text style={[styles.prestigeText, { color: skillColor }]}>
-                  PRESTIGE {prestige}
+              <View style={styles.prestigeBadge} accessible accessibilityLabel={`Prestige ${prestige}`}>
+                <Text style={styles.prestigeText} numberOfLines={1}>
+                  ✦ {prestige}
                 </Text>
               </View>
             </>
@@ -578,17 +578,21 @@ const styles = StyleSheet.create({
     color:      "rgba(255,255,255,0.25)",
     fontSize:   12,
   },
+  // Matches SkillCard's prestige badge on the Dashboard — same "✦ N" gold pill,
+  // instead of a spelled-out "PRESTIGE N" that reads as a different UI system.
   prestigeBadge: {
-    borderWidth:       1,
-    borderRadius:      4,
-    paddingHorizontal: 8,
+    backgroundColor:   "rgba(251,191,36,0.12)",
+    borderRadius:      5,
+    paddingHorizontal: 6,
     paddingVertical:   2,
+    flexShrink:        1,
   },
   prestigeText: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      10,
+    color:         "#fbbf24",
+    fontFamily:    FONTS.bold,
+    fontSize:      9,
     fontWeight:    "800",
-    letterSpacing: 2,
+    letterSpacing: 0.3,
   },
   missionTitle: {
     fontFamily:    FONTS.black,
