@@ -67,9 +67,15 @@ jobs:
       - name: Install dependencies
         working-directory: website-react
         run: npm ci
+      # Runs vite directly, not `npm run build` — that would also trigger the
+      # postbuild prerender script, which needs a real VITE_CLERK_PUBLISHABLE_KEY
+      # to render anything (Clerk has to resolve signed-in/out state before the
+      # Nav shows up) and spins up a real browser. CI only needs to prove the
+      # site compiles; the actual prerendered output only matters for what
+      # Vercel deploys, and that build already has the real key configured.
       - name: Build
         working-directory: website-react
-        run: npm run build
+        run: npx vite build
 
   mobile-typecheck:
     name: Mobile typecheck
