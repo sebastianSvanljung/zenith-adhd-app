@@ -147,67 +147,6 @@ body::after {
   z-index: 1;
 }
 
-/* ── Clouds ── */
-.backdrop-clouds {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.cloud {
-  position: absolute;
-  background: rgba(255, 255, 255, 0.55);
-  border-radius: 50px;
-  animation: cloud-drift ease-in-out infinite alternate;
-}
-.cloud-1 {
-  width: 65vw;
-  max-width: 280px;
-  height: 70px;
-  top: 8%;
-  left: 5%;
-  opacity: 0.65;
-  animation-duration: 18s;
-}
-.cloud-2 {
-  width: 48vw;
-  max-width: 200px;
-  height: 55px;
-  top: 18%;
-  left: 32%;
-  opacity: 0.5;
-  animation-duration: 24s;
-  animation-delay: -6s;
-}
-.cloud-3 {
-  width: 55vw;
-  max-width: 280px;
-  height: 60px;
-  top: 12%;
-  left: 55%;
-  opacity: 0.45;
-  animation-duration: 20s;
-  animation-delay: -12s;
-}
-.cloud-4 {
-  width: 38vw;
-  max-width: 160px;
-  height: 45px;
-  top: 24%;
-  left: 70%;
-  opacity: 0.38;
-  animation-duration: 15s;
-  animation-delay: -4s;
-}
-@keyframes cloud-drift {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(60px, 0, 0);
-  }
-}
-
 /* ── Sun ── */
 .sun {
   position: absolute;
@@ -2641,7 +2580,6 @@ body::after {
 /* ── Reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
   .solar-backdrop,
-  .cloud,
   .star,
   .moon-glow,
   .mockup-frame {

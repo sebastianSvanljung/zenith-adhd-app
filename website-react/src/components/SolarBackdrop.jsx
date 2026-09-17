@@ -26,19 +26,11 @@ export default function SolarBackdrop() {
     }
   }, [phase])
 
-  const showClouds = phase === 'morning' || phase === 'day'
-
   return (
     <div className="solar-backdrop" aria-hidden="true">
       {phase !== 'night' && (
         <div className={`sun sun-${phase}`} />
       )}
-      <div className="backdrop-clouds" style={{ display: showClouds ? 'block' : 'none' }}>
-        <div className="cloud cloud-1" />
-        <div className="cloud cloud-2" />
-        <div className="cloud cloud-3" />
-        <div className="cloud cloud-4" />
-      </div>
       <div className="backdrop-night" style={{ display: phase === 'night' ? 'block' : 'none' }}>
         <div className="moon" />
         <div className="stars" ref={starsRef} />
