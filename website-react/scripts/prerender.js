@@ -2,7 +2,6 @@ import { spawn } from 'node:child_process'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import puppeteer from 'puppeteer'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = path.resolve(__dirname, '..')
@@ -66,13 +65,36 @@ async function outputPathFor(route) {
   return path.join(dir, 'index.html')
 }
 
+// Vercel's build sandbox is missing system libraries (libnspr4.so, libnss3.so,
+// etc.) that puppeteer's own downloaded Chrome build needs, so it fails to
+// launch there even though it works fine everywhere else. @sparticuz/chromium
+// ships a Chromium binary built specifically to run in that kind of restricted
+// serverless/build environment — used only when actually running on Vercel,
+// since it doesn't support Windows and local dev is fine with plain puppeteer.
+async function launchBrowser() {
+  if (process.env.VERCEL) {
+    const [{ default: chromium }, { default: puppeteer }] = await Promise.all([
+      import('@sparticuz/chromium'),
+      import('puppeteer-core'),
+    ])
+    return puppeteer.launch({
+      args: chromium.args,
+      executablePath: await chromium.executablePath(),
+      headless: chromium.headless,
+    })
+  }
+
+  const { default: puppeteer } = await import('puppeteer')
+  // --no-sandbox: Chromium's own sandbox commonly fails to initialize under
+  // a restricted/CI shell, hanging launch() instead of erroring.
+  return puppeteer.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] })
+}
+
 async function prerender() {
   console.log('Starting vite preview server...')
   const server = await startPreviewServer()
   console.log('Preview server ready. Launching browser...')
-  // --no-sandbox: Chromium's own sandbox commonly fails to initialize under
-  // a restricted/CI shell, hanging launch() instead of erroring.
-  const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] })
+  const browser = await launchBrowser()
   console.log('Browser launched.')
 
   try {
