@@ -13,7 +13,6 @@
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
 		48B6237DCF0D348E652FC41F /* libPods-Zenith.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 116AAA8552E91EAF23E0EC96 /* libPods-Zenith.a */; };
 		79C286BC88EA4517ABE4FAC9 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 67E67D8DA8624D6A98B8A5A1 /* Assets.xcassets */; };
-		7123354C4479CB2C68276975 /* ToggleSessionPauseIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D8C0C9360A8A43159E96D6 /* ToggleSessionPauseIntent.swift */; };
 		9A0C9691C9164E45A1BCC8A6 /* Attributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBA0618FBDEA4DD79B9C4336 /* Attributes.swift */; };
 		B7ADDF09900F8D70B82C9527 /* libPods-ZenithWidgets.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 6A86905D87883845FC6EAE33 /* libPods-ZenithWidgets.a */; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
@@ -72,7 +71,6 @@
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
 		C21DD69D5A26FC7C38C6810C /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-Zenith/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
 		CF55ACC5B694438FAA616113 /* ZenithWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = undefined; name = ZenithWidgets.appex; path = ZenithWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		A8D8C0C9360A8A43159E96D6 /* ToggleSessionPauseIntent.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = ToggleSessionPauseIntent.swift; path = ToggleSessionPauseIntent.swift; sourceTree = "<group>"; };
 		DBA0618FBDEA4DD79B9C4336 /* Attributes.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = Attributes.swift; path = Attributes.swift; sourceTree = "<group>"; };
 		E6F3D798CE594C59812D3C16 /* ZenithSessionLiveActivity.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = ZenithSessionLiveActivity.swift; path = ZenithSessionLiveActivity.swift; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
@@ -159,7 +157,6 @@
 			children = (
 				DBA0618FBDEA4DD79B9C4336 /* Attributes.swift */,
 				E6F3D798CE594C59812D3C16 /* ZenithSessionLiveActivity.swift */,
-				A8D8C0C9360A8A43159E96D6 /* ToggleSessionPauseIntent.swift */,
 				24C80A7A99214416A6477A5D /* ZenithStreakWidget.swift */,
 				A601D23A906C10341A6C154C /* ZenithIconWidget.swift */,
 				246569819F104238BFEDA4B1 /* ZenithWidgetsBundle.swift */,
@@ -490,7 +487,6 @@
 			files = (
 				9A0C9691C9164E45A1BCC8A6 /* Attributes.swift in Sources */,
 				2623BDBB84F945648F52009D /* ZenithSessionLiveActivity.swift in Sources */,
-				7123354C4479CB2C68276975 /* ToggleSessionPauseIntent.swift in Sources */,
 				DBC34E4F23474AA490B3F842 /* ZenithStreakWidget.swift in Sources */,
 				4FBC7A8E03D4D0CB0E18DA21 /* ZenithIconWidget.swift in Sources */,
 				BB79BAF1C46B4A70AC97D958 /* ZenithWidgetsBundle.swift in Sources */,
