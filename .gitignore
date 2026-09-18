@@ -4,7 +4,8 @@
 .env
 .env.local
 .env.*.local
-.claude/
+.claude/settings.local.json
+.claude/scripts/
 .vscode/
 dist/
 **/dist/

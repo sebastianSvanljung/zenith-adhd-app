@@ -45,7 +45,8 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "postinstall": "node scripts/sync-widget-module.js",
-    "eas-build-post-install": "node scripts/sync-widget-module.js"
+    "eas-build-post-install": "node scripts/sync-widget-module.js",
+    "sync-widget": "node scripts/sync-widget-extension.js && node scripts/sync-widget-module.js"
   },
   "private": true,
   "devDependencies": {
