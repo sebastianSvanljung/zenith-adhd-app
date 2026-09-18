@@ -3,11 +3,36 @@ import {
   View, Text, TouchableOpacity,
   StyleSheet, Dimensions, Animated, PanResponder,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "../context/ThemeContext";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import onboardingRefs from "../utils/onboardingRefs";
+
+// The actual Zenith mark (ascending bars) redrawn as plain Views instead of
+// using the app icon PNG — that file has an opaque navy background baked in
+// (no alpha channel), so it'd show as a solid tinted square here instead of
+// the bars. Same reasoning as ZenithIconWidget.swift's own vector redraw.
+function ZenithMark({ color, size = 32 }) {
+  const heightFractions = [0.32, 0.56, 0.76, 1];
+  const barWidth = size * 0.2;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-end", height: size, gap: size * 0.12 }}>
+      {heightFractions.map((fraction, i) => (
+        <View
+          key={i}
+          style={{
+            width: barWidth,
+            height: size * fraction,
+            borderRadius: barWidth * 0.35,
+            backgroundColor: color,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
@@ -36,7 +61,6 @@ const ESTIMATED_CARD_HEIGHT = 320;
 const STEPS = [
   {
     id: "welcome",
-    icon: "⬡",
     title: "Welcome to Zenith!",
     body: "Turn what you're already doing into a game. Every session earns XP and credits. Maintain your streak to earn bonus credits and unlock milestone rewards.",
   },
@@ -44,7 +68,7 @@ const STEPS = [
     id: "missions",
     scrollTo: "mission",
     maxSpotlightHeight: Math.round(SCREEN_HEIGHT * 0.65), // full form: name, skill picker, duration, start button
-    icon: "▣",
+    icon: "flag-outline",
     title: "Start a session!",
     body: "Name what you're working on, choose a specific skill, pick a duration, and hit go! Longer sessions pay more. Quit early and your reward gets cut.",
   },
@@ -53,7 +77,7 @@ const STEPS = [
     scrollTo: "skills",
     scrollToCenter: true,  // brings skills to mid-screen so card fits above
     maxSpotlightHeight: Math.round(SCREEN_HEIGHT * 0.65), // full 12-skill grid, not just the first row
-    icon: "⬢",
+    icon: "barbell-outline", // Vitality's own icon (src/constants/skills.js) — "12 skills to grow" is literally about training
     title: "12 skills to grow!",
     body: "You pick the skill before each session — Logic Flow, Vitality, Creativity and 9 more.",
   },
@@ -63,13 +87,13 @@ const STEPS = [
     crossTabSpotlightKey: "neuralClock",
     crossTabScrollKey:  "settingsScroll", // onboardingRefs key for the ScrollView to center the target in
     crossTabScrollYKey: "neuralClockY",   // onboardingRefs key for the target's Y offset within that ScrollView
-    icon: "▲",
+    icon: "time-outline",
     title: "Neural Clock",
     body: "Rewards shift with the time of day. Red Zone (12AM–5AM) pays half. Peak window (8–11AM) gives ×1.25 XP. Hyperfocus (10PM–12AM) gives ×1.5. Your multiplier shows on the reward screen after each session.",
   },
   {
     id: "done",
-    icon: "◌",
+    icon: "checkmark-circle-outline",
     title: "You're all set!",
     body: "Pick something to work on and start your first session. The rest you'll figure out as you go. Just start.",
   },
@@ -338,9 +362,13 @@ export default function OnboardingModal({
           <Text style={styles.skipText}>Skip</Text>
         </TouchableOpacity>
 
-        <Text style={[styles.stepIcon, { color: activeAccentColor }]}>
-          {currentStep.icon}
-        </Text>
+        <View style={styles.stepIconArea}>
+          {currentStep.id === "welcome" ? (
+            <ZenithMark color={activeAccentColor} size={36} />
+          ) : (
+            <Ionicons name={currentStep.icon} size={32} color={activeAccentColor} />
+          )}
+        </View>
         <Text style={styles.stepTitle}>{currentStep.title}</Text>
         <Text style={styles.stepBody}>{currentStep.body}</Text>
 
@@ -453,7 +481,7 @@ const styles = StyleSheet.create({
   skipButton: { alignSelf: "flex-end" },
   skipText:   { color: COLORS.textMuted, fontSize: 13 },
 
-  stepIcon:  { fontSize: 32, textAlign: "center" },
+  stepIconArea: { height: 36, alignItems: "center", justifyContent: "center" },
   stepTitle: { color: COLORS.text,      fontSize: 20, fontFamily: FONTS.bold, textAlign: "center" },
   stepBody:  { color: COLORS.textMuted, fontSize: 14, lineHeight: 22,         textAlign: "center" },
 

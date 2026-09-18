@@ -532,7 +532,7 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
       }
     }
 
-    // Loot drop: guaranteed Epic on first ever session, normal RNG after that.
+    // Loot drop: guaranteed Epic on first ever session, normal RNG after that. 
     // Skipped entirely at zero credit (fully overlapped by another session) —
     // a stacked completion shouldn't also buy an extra loot roll.
     const dropChance = LOOT_DROP_CHANCE;

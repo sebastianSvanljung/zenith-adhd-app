@@ -31,6 +31,30 @@ private func skillIcon(for skillName: String) -> String {
     return icons[skillName.uppercased()] ?? "bolt.fill"
 }
 
+// Mirrors SKILL_COLORS in src/constants/colors.js one-for-one — the app
+// already colors the timer/progress bar per-skill everywhere else
+// (SessionScreen, the completion screen), so a widget that stayed one flat
+// color regardless of which skill was running was the actual inconsistency,
+// not a deviation from it. Falls back to the base accent for anything
+// unmapped, same convention as skillIcon(for:).
+private func skillColor(for skillName: String) -> Color {
+    let colors: [String: Color] = [
+        "RESOLVE":     Color(red: 0.973, green: 0.443, blue: 0.443), // #f87171
+        "LOGIC FLOW":  Color(red: 0.506, green: 0.549, blue: 0.973), // #818cf8
+        "CREATIVITY":  Color(red: 0.957, green: 0.447, blue: 0.714), // #f472b6
+        "DISCIPLINE":  Color(red: 0.984, green: 0.573, blue: 0.235), // #fb923c
+        "VITALITY":    Color(red: 0.290, green: 0.871, blue: 0.502), // #4ade80
+        "MOMENTUM":    Color(red: 0.133, green: 0.827, blue: 0.933), // #22d3ee
+        "NUTRITION":   Color(red: 0.204, green: 0.827, blue: 0.600), // #34d399
+        "LOGISTICS":   Color(red: 0.376, green: 0.647, blue: 0.980), // #60a5fa
+        "PRESENCE":    Color(red: 0.655, green: 0.545, blue: 0.980), // #a78bfa
+        "RECOVERY":    Color(red: 0.980, green: 0.800, blue: 0.082), // #facc15
+        "LEARNING":    Color(red: 0.910, green: 0.475, blue: 0.976), // #e879f9
+        "ENVIRONMENT": Color(red: 0.580, green: 0.639, blue: 0.722), // #94a3b8
+    ]
+    return colors[skillName.uppercased()] ?? .zenithAccent
+}
+
 struct ZenithSessionLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ZenithSessionAttributes.self) { context in
@@ -82,16 +106,21 @@ struct ZenithSessionLiveActivity: Widget {
         }
     }
 
+    // Hierarchy is deliberate here: the countdown is the one thing this widget
+    // exists to answer at a glance, so it's the largest, most saturated thing
+    // on the card — everything else (skill row, title) is intentionally
+    // quieter/neutral so the eye has one obvious place to land, instead of
+    // several same-weight elements competing for attention.
     @ViewBuilder
     private func inProgressLockScreenView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 4) {
                 Image(systemName: skillIcon(for: context.attributes.skillName))
                     .font(.caption2)
-                    .foregroundStyle(Color.zenithAccent)
+                    .foregroundStyle(.white.opacity(0.55))
                 Text(context.attributes.skillName)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(.white.opacity(0.55))
                     .lineLimit(1)
             }
 
@@ -100,16 +129,39 @@ struct ZenithSessionLiveActivity: Widget {
                 .foregroundStyle(.white)
                 .lineLimit(1)
 
-            // ProgressView(timerInterval:) ships its own self-updating countdown
-            // text bundled with the bar (its CurrentValueLabel is fixed to Text
-            // in the API itself — there's no way to opt out of it). A separate
-            // Text(timerInterval:) alongside it just showed the same time twice.
-            // .font()/.foregroundStyle() on the ProgressView itself do reach that
-            // built-in label, which is what actually fixes its low-contrast default.
-            ProgressView(timerInterval: context.attributes.startTime...context.state.endTime, countsDown: true)
-                .font(.title3.weight(.bold).monospacedDigit())
-                .foregroundStyle(Color.zenithAccent)
-                .tint(Color.zenithAccent)
+            // ProgressView(timerInterval:) bundles its own countdown label with
+            // the bar, but iOS renders that specific view specially on the Lock
+            // Screen — font/color modifiers reach the label, but size and
+            // position don't, so it always stays small and glued to the bar no
+            // matter what's set here. Rendering the digits as a plain
+            // Text(timerInterval:) instead — which self-updates on its own,
+            // no TimelineView needed — gives real control: it can be sized,
+            // centered, and placed above the bar, which is now driven manually
+            // (ProgressView(value:) inside its own tick) instead of the
+            // timerInterval variant.
+            VStack(spacing: 2) {
+                Text("TIME REMAINING")
+                    .font(.system(size: 10, weight: .bold))
+                    .tracking(1.4)
+                    .foregroundStyle(.white.opacity(0.4))
+
+                Text(timerInterval: context.attributes.startTime...context.state.endTime, countsDown: true)
+                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(skillColor(for: context.attributes.skillName))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.vertical, 2)
+
+            TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                let total = context.state.endTime.timeIntervalSince(context.attributes.startTime)
+                let elapsed = timeline.date.timeIntervalSince(context.attributes.startTime)
+                let fraction = total > 0 ? min(max(elapsed / total, 0), 1) : 1
+                ProgressView(value: fraction)
+                    .tint(skillColor(for: context.attributes.skillName).opacity(0.65))
+            }
         }
         .padding(16)
         .activityBackgroundTint(Color.zenithBackground)
@@ -157,7 +209,7 @@ struct ZenithSessionLiveActivity: Widget {
                     .foregroundStyle(Color.zenithComplete)
                     .frame(width: 70, alignment: .center)
             } else {
-                countdownText(endTime: context.state.endTime, font: .title3.bold())
+                countdownText(endTime: context.state.endTime, font: .title3.bold(), color: skillColor(for: context.attributes.skillName))
                     .frame(width: 70, alignment: .center)
             }
         }
@@ -184,7 +236,7 @@ struct ZenithSessionLiveActivity: Widget {
     private func compactTrailingContent(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             if timeline.date < context.state.endTime {
-                countdownText(endTime: context.state.endTime, font: .caption.bold())
+                countdownText(endTime: context.state.endTime, font: .caption.bold(), color: skillColor(for: context.attributes.skillName))
                     .frame(width: 50, alignment: .center)
             }
         }
@@ -192,14 +244,14 @@ struct ZenithSessionLiveActivity: Widget {
 
     // MARK: - Shared pieces
 
-    private func countdownText(endTime: Date, font: Font) -> some View {
+    private func countdownText(endTime: Date, font: Font, color: Color) -> some View {
         Text(timerInterval: Date()...endTime, countsDown: true)
             .font(font)
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.65)
             .multilineTextAlignment(.center)
-            .foregroundStyle(Color.zenithAccent)
+            .foregroundStyle(color)
     }
 
     // Compact-leading and minimal Dynamic Island slots — the running skill's own
@@ -212,7 +264,7 @@ struct ZenithSessionLiveActivity: Widget {
                     .foregroundStyle(Color.zenithComplete)
             } else {
                 Image(systemName: skillIcon(for: context.attributes.skillName))
-                    .foregroundStyle(Color.zenithAccent)
+                    .foregroundStyle(skillColor(for: context.attributes.skillName))
             }
         }
     }
@@ -221,7 +273,7 @@ struct ZenithSessionLiveActivity: Widget {
         HStack(spacing: 4) {
             Image(systemName: skillIcon(for: skillName))
                 .font(.caption)
-                .foregroundStyle(Color.zenithAccent)
+                .foregroundStyle(skillColor(for: skillName))
             Text(skillName)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.white)
