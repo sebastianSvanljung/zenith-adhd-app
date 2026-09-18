@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -94,6 +94,18 @@ async function prerender() {
   console.log('Starting vite preview server...')
   const server = await startPreviewServer()
   console.log('Preview server ready. Launching browser...')
+
+  // vite build's own dist/index.html is a neutral, content-free SPA shell —
+  // copy it aside before the loop below overwrites index.html with the
+  // prerendered homepage. vercel.json's catch-all rewrite (for any URL that
+  // isn't one of the routes actually prerendered below — a genuinely unknown
+  // one, or a valid-but-intentionally-unprerendered one like /login or
+  // /account) targets this copy, so those still land on a blank shell that
+  // client-side React Router then resolves correctly (NotFoundPage, LoginPage,
+  // whatever the real route is) instead of flashing homepage content first.
+  const shellHtml = await readFile(path.join(DIST_DIR, 'index.html'), 'utf-8')
+  await writeFile(path.join(DIST_DIR, 'shell.html'), shellHtml)
+
   const browser = await launchBrowser()
   console.log('Browser launched.')
 
