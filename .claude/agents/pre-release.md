@@ -53,9 +53,12 @@ same two keys. The two `CFBundleShortVersionString` values and the app.json vers
 the two `CFBundleVersion` (build number) values should match each other.
 
 ## 8. Release notes match what's shipping
-Read `zenith-mobile/src/screens/ReleaseNotesScreen.js`'s first (top) CHANGELOG entry's `version`
-and compare it to `app.json`'s version and to `zenith-mobile/src/constants/whatsNew.js`'s
-`WHATS_NEW.version`. All three should agree. Skim the entry list for anything describing a feature
+Read `zenith-mobile/src/screens/ReleaseNotesScreen.js`'s CHANGELOG. Entries for a version NEWER
+than `app.json`'s are drafts for the next release — allowed, and hidden in the app until the version
+is bumped. The newest entry at or below `app.json`'s version must be exactly that version. Compare
+it to `app.json`'s version and to `LATEST_WHATS_NEW_VERSION` in `zenith-mobile/src/constants/whatsNew.js` (the
+last entry of `WHATS_NEW_RELEASES` — a release with no entry there shows returning users nothing
+new). All three should agree. Skim the entry list for anything describing a feature
 that doesn't actually exist in the current code (e.g. a stale "NEW: X" left over from a feature
 that got cut) — spot-check anything that sounds like a specific claim, don't just trust the text.
 

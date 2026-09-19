@@ -108,15 +108,4 @@ Achievements are open to every tier. All 26 are evaluated server-side against li
 
 ---
 
-## Known limitations
-
-Kept here deliberately — these are known, not overlooked.
-
-- **Single-instance assumptions.** Scheduled jobs run via `node-cron` inside the web process, SSE clients are held in an in-memory `Map`, and rate limiting uses an in-memory store. All three are correct for one instance and break on two: duplicate notifications, dropped live updates, and per-process rate limits. Fixing them means Redis for leader election, pub/sub and a shared limiter store.
-- **Test coverage is thin.** Jest covers the reward math (`calculateStake`, `getNeuralMult`, achievement evaluation). API routes have no integration tests.
-- **Schema migrations are ad-hoc.** Tables and columns are created via `CREATE TABLE IF NOT EXISTS` / `ALTER TABLE ... IF NOT EXISTS` at boot. Idempotent and simple, but there is no migration history and no rollback path.
-- **Accessibility is partial.** Reduce Motion is respected throughout (`useReducedMotion`, used across 9 components). VoiceOver labelling covers Dashboard, Session and Settings; Shop, Achievements, Archives and onboarding are not yet labelled.
-
----
-
 © 2026 Zenith. All rights reserved.
