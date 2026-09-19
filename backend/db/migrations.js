@@ -128,6 +128,12 @@ pool.query(`
 pool.query(`ALTER TABLE tasks ADD COLUMN IF NOT EXISTS paused_at TIMESTAMPTZ`).catch(() => {});
 pool.query(`ALTER TABLE tasks ADD COLUMN IF NOT EXISTS pause_seconds_used INTEGER DEFAULT 0`).catch(() => {});
 
+// The Neural Clock multiplier in force when the session started, so it is
+// locked in alongside the stake instead of being re-read from the clock at
+// completion. NULL on sessions created before this column existed — those
+// fall back to the completion-time multiplier, exactly as they used to.
+pool.query(`ALTER TABLE tasks ADD COLUMN IF NOT EXISTS neural_mult NUMERIC(3,2)`).catch(() => {});
+
 // Running lifetime total, incremented per session on completion — same
 // pattern as total_xp, so a focus-time milestone check is an O(1) column
 // read instead of re-summing the entire tasks table every completion.
@@ -202,6 +208,42 @@ pool.query(`
     acknowledged_at TIMESTAMPTZ,
     UNIQUE (user_id, week_start)
   )
+`).catch(() => {});
+
+// Focus Together scheduling — two friends agree on a time to each run their
+// own ordinary session in parallel. Free for every tier; deliberately stores
+// no shared skill and doesn't synchronize timers — each side still starts a
+// completely normal task through the existing POST /api/tasks flow, and
+// creator_task_id/invitee_task_id just record which real `tasks` row each
+// side eventually linked once the invite was accepted. duration_minutes is
+// only the suggested default carried into that flow, never enforced.
+pool.query(`
+  CREATE TABLE IF NOT EXISTS focus_together_sessions (
+    id                 SERIAL PRIMARY KEY,
+    creator_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    invitee_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    scheduled_at       TIMESTAMPTZ NOT NULL,
+    duration_minutes   INTEGER NOT NULL,
+    status             TEXT NOT NULL DEFAULT 'PENDING',
+    creator_task_id    INTEGER REFERENCES tasks(id) ON DELETE SET NULL,
+    invitee_task_id    INTEGER REFERENCES tasks(id) ON DELETE SET NULL,
+    reminder_sent_at   TIMESTAMPTZ,
+    start_ping_sent_at TIMESTAMPTZ,
+    responded_at       TIMESTAMPTZ,
+    created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )
+`).catch(() => {});
+
+// Drives the reminder/expiry cron's scan (status+time range) and the
+// "list upcoming" queries (which pair, which status) without a table scan.
+pool.query(`
+  CREATE INDEX IF NOT EXISTS focus_together_sessions_cron_idx
+  ON focus_together_sessions (status, scheduled_at)
+`).catch(() => {});
+
+pool.query(`
+  CREATE INDEX IF NOT EXISTS focus_together_sessions_participants_idx
+  ON focus_together_sessions (creator_id, invitee_id, status)
 `).catch(() => {});
 }
 
