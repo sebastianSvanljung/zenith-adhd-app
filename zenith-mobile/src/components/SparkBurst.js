@@ -10,7 +10,7 @@ import { View, Text, StyleSheet, Animated } from "react-native";
 //
 // `glyph` is optional — plain colored dots by default (used by session-complete's
 // level-up/achievement "big moment", where a coin shape wouldn't mean anything),
-// or a specific character to fly instead (LootDisplay passes the credits glyph,
+// or a specific character to fly instead (DropReveal passes the credits glyph,
 // since that celebration is specifically about the credits just earned).
 export default function SparkBurst({ color, celebration, glyph }) {
   const anim = useRef(new Animated.Value(0)).current;
@@ -23,7 +23,7 @@ export default function SparkBurst({ color, celebration, glyph }) {
   }, []);
 
   return (
-    <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {angles.map((angle, index) => {
         const translateX = anim.interpolate({ inputRange: [0, 1], outputRange: [0, Math.cos(angle) * celebration.sparkDistance] });
         const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [0, Math.sin(angle) * celebration.sparkDistance] });

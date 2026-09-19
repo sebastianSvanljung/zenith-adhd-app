@@ -6,7 +6,8 @@ const API_BASE = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:5000';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: false,
   }),

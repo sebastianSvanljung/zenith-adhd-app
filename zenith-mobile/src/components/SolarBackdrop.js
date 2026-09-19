@@ -43,6 +43,7 @@ function getSolarPhase(hour) {
 // ── Sky keyframes: [minuteOfDay, phaseName] ───────────────────────────────────
 // Sky colors and sun position interpolate continuously between adjacent keyframes.
 // One tick per minute means each step is imperceptible — no visible jumps.
+/** @type {Array<[number, string]>} */
 const PHASE_KEYFRAMES = [
   [0,    "night"],
   [360,  "morning"],   // 6:00 AM
@@ -67,6 +68,7 @@ function getFrameProgress() {
   return { fromPhase: "night", toPhase: "night", progress: 0 };
 }
 
+/** @returns {[string, string]} */
 function getInterpolatedSky(palette) {
   const { fromPhase, toPhase, progress } = getFrameProgress();
   const fromColors = palette[fromPhase];
@@ -307,7 +309,7 @@ const STARS = Array.from({ length: 80 }, (_, index) => ({
 }));
 
 // ── Twinkling star ────────────────────────────────────────────────────────────
-const Star = React.memo(function Star({ x, y, size, delay, color }) {
+const Star = React.memo(/** @param {{ x: number, y: number, size: number, delay: number, color: string }} props */ function Star({ x, y, size, delay, color }) {
   const twinkle = useRef(new Animated.Value(0.25)).current;
   const reduceMotion = useReducedMotion();
 

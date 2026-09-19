@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     gap: 12,
     overflow: "hidden",
   },
-  glow: { ...StyleSheet.absoluteFillObject, borderRadius: 16 },
+  glow: { ...StyleSheet.absoluteFill, borderRadius: 16 },
   // Everything captured for sharing — buttons live outside this in `actionRow`
   // so a shared image never includes "SHARE"/"CONTINUE" chrome.
   shareableContent: {

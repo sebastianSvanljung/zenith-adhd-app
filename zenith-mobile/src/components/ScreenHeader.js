@@ -4,6 +4,7 @@ import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { SPACING, SURFACE } from "../constants/layout";
 
+/** @param {{ title: string, subtitle?: string, onBack?: () => void, children?: React.ReactNode }} props */
 export default function ScreenHeader({ title, subtitle, onBack, children }) {
   return (
     <View style={styles.header}>

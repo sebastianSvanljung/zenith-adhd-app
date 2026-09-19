@@ -1,3 +1,9 @@
+import type { ComponentProps } from "react";
+import type { Ionicons } from "@expo/vector-icons";
+
+// One of the Ionicons glyph names (a union of every valid name, not just a string).
+export type IoniconName = ComponentProps<typeof Ionicons>["name"];
+
 // ── Zenith shared types ───────────────────────────────────────────────────────
 
 export type Role = "FREE" | "PRO" | "ELITE";
@@ -54,6 +60,13 @@ export type LootDrop = {
   credits_earned: number;
 };
 
+export type SkillProgress = {
+  level_before: number;
+  level_after: number;
+  fraction_before: number;
+  fraction_after: number;
+};
+
 // ── Session completion response ───────────────────────────────────────────────
 export type CompleteTaskResponse = {
   success: boolean;
@@ -65,4 +78,10 @@ export type CompleteTaskResponse = {
   drop: LootDrop | null;
   leveledUp: boolean;
   newLevel: number;
+  // The Neural Clock multiplier that was actually applied to skill XP, or null
+  // when the session had no skill.
+  neural_mult: number | null;
+  // Where the skill's bar was and is now, as 0–1 fractions of its level — null
+  // when the session had no skill.
+  skill_progress: SkillProgress | null;
 };

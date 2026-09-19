@@ -19,7 +19,7 @@ const CHALLENGES = [
 ];
 
 function getTodayChallenge() {
-  const day = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86_400_000);
+  const day = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86_400_000);
   return CHALLENGES[day % CHALLENGES.length];
 }
 

@@ -65,7 +65,7 @@ function groupSessionsByDay(sessions) {
   const groupByKey = new Map();
 
   [...sessions]
-    .sort((first, second) => new Date(second.completed_at) - new Date(first.completed_at))
+    .sort((first, second) => new Date(second.completed_at).getTime() - new Date(first.completed_at).getTime())
     .forEach(session => {
       const sessionDay = startOfDay(session.completed_at ?? new Date());
       const groupKey   = sessionDay.toDateString();

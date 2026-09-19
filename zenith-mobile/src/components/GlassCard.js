@@ -11,8 +11,8 @@ export default function GlassCard({
 }) {
   return (
     <View style={[style, styles.overflow]}>
-      <BlurView intensity={intensity} tint="dark" style={StyleSheet.absoluteFillObject} />
-      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: tintColor }]} />
+      <BlurView intensity={intensity} tint="dark" style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: tintColor }]} />
       {children}
     </View>
   );

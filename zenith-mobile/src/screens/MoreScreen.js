@@ -57,7 +57,7 @@ export default function MoreScreen({ navigation }) {
                   accessibilityLabel={row.badge ? `${row.label}, new items` : row.label}
                 >
                   <View style={styles.rowLeft}>
-                    <Ionicons name={row.icon} size={20} color={accentColor || COLORS.accent} />
+                    <Ionicons name={/** @type {import("../types").IoniconName} */ (row.icon)} size={20} color={accentColor || COLORS.accent} />
                     <Text style={styles.rowLabel}>{row.label}</Text>
                     {row.proOnly && !isProPlus && (
                       <View style={[styles.proTag, { borderColor: (accentColor || COLORS.accent) + "55" }]}>
