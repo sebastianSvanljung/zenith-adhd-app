@@ -19,7 +19,7 @@ export default function TermsPage() {
         <div className="legal-section">
           <span className="legal-eyebrow">◈ Legal</span>
           <h1 className="legal-title">Terms of Service</h1>
-          <span className="legal-updated">Effective May 2026</span>
+          <span className="legal-updated">Effective September 2026</span>
           <div className="legal-body">
 
             <h2>The service</h2>
@@ -49,6 +49,7 @@ export default function TermsPage() {
               <li>Use bots or scripts to interact with the service.</li>
               <li>Try to access someone else's account or data.</li>
               <li>Use Zenith for anything illegal.</li>
+              <li>Use friend requests or session invites to spam or harass people.</li>
               <li>Try to reverse-engineer or extract the source code.</li>
             </ul>
             <p>Break these rules and your account gets suspended or permanently banned. No refund.</p>

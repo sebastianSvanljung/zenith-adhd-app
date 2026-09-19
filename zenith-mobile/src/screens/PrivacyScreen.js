@@ -14,15 +14,16 @@ export default function PrivacyScreen({ navigation }) {
           <Item label="Account info." text="Your email address and username, provided when you sign up." />
           <Item label="Task data." text="Task names, durations, timestamps, and completion status." />
           <Item label="Progress data." text="XP, skill levels, streak count, credits, and inventory items." />
-          <Item label="Notification data." text="Only stored if you opt in to push notifications." />
+          <Item label="Scheduled sessions." text="Who you invite to a Focus Together session, the time and length you pick, and whether it's accepted." />
+          <Item label="Notification data." text="Your push token and time zone, only stored if you opt in to push notifications." />
           <Text style={styles.body}>We don't collect your location, contact list, or anything unrelated to the app.</Text>
         </Section>
 
         <Section title="How we use your data">
           <BulletItem text="To run Zenith and give you your XP, loot, and skill progress." />
-          <BulletItem text="To send session reminders if you have notifications turned on." />
+          <BulletItem text="To send session reminders and Focus Together invites if you have notifications turned on." />
           <BulletItem text="To improve the app. We look at aggregate usage patterns, never individual task content." />
-          <BulletItem text="With friends — if you add someone, they can see your weekly leaderboard ranking and active-days count, and you can see theirs." />
+          <BulletItem text="With friends — if you add someone, they can see your weekly leaderboard ranking and active-days count, when you're currently focusing (PRO+ friends also see the skill and how long), and any Focus Together sessions you schedule with them, including whether you've started. You can see the same about them." />
           <Text style={styles.body}>We don't sell your data. We don't use it for ads, and we don't track you across other apps or websites.</Text>
         </Section>
 
@@ -32,6 +33,7 @@ export default function PrivacyScreen({ navigation }) {
           <Item label="Vercel." text="The frontend is served through Vercel." />
           <Item label="RevenueCat." text="Processes subscription purchases and receipts. Receives your account ID and purchase history, never your payment card details — those stay with Apple." />
           <Item label="PostHog." text="Product analytics, hosted in the EU. Receives your account ID together with events like session length, skill, and subscription tier. Task names and other text you write are never sent." />
+          <Item label="Expo." text="Delivers push notifications. Receives your device's push token and the notification text, which can include a friend's username." />
           <Text style={styles.body}>Each provider operates under its own privacy policy and processes data only on our instructions.</Text>
         </Section>
 
@@ -42,7 +44,7 @@ export default function PrivacyScreen({ navigation }) {
         </Section>
 
         <Section title="Data retention">
-          <Text style={styles.body}>Your account data is kept for as long as your account exists. Delete your account and everything goes with it — progress, credits, inventory, and session history.</Text>
+          <Text style={styles.body}>Your account data is kept for as long as your account exists. Delete your account and everything goes with it — progress, credits, and session history.</Text>
           <Text style={styles.body}>Encrypted database backups may hold deleted data for up to 30 days before they roll over. Analytics events are retained for 12 months.</Text>
         </Section>
 
@@ -52,7 +54,6 @@ export default function PrivacyScreen({ navigation }) {
           <BulletItem text="Erasure — delete your account from Settings, or ask us to do it." />
           <BulletItem text="Portability — receive your session data in a machine-readable format." />
           <BulletItem text="Objection — object to processing based on legitimate interest." />
-          <Text style={styles.body}>To exercise any of these, use Delete Account in Settings or email us. If you think we've handled your data wrongly, you can complain to your national data protection authority — in Finland, the Office of the Data Protection Ombudsman (tietosuoja.fi).</Text>
         </Section>
 
         <Section title="Security">

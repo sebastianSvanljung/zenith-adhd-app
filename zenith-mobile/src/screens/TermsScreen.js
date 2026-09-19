@@ -8,7 +8,7 @@ export default function TermsScreen({ navigation }) {
     <SafeAreaView style={styles.root}>
       <ScreenHeader title="Terms of Service" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.effective}>Effective May 2026</Text>
+        <Text style={styles.effective}>Effective September 2026</Text>
 
         <Section title="The service">
           <Text style={styles.body}>Zenith helps you build focus and momentum by turning your work into a structured game. By creating an account you're agreeing to these terms.</Text>
@@ -35,6 +35,7 @@ export default function TermsScreen({ navigation }) {
           <Bullet text="Use bots or scripts to interact with the service." />
           <Bullet text="Try to access someone else's account or data." />
           <Bullet text="Use Zenith for anything illegal." />
+          <Bullet text="Use friend requests or session invites to spam or harass people." />
           <Bullet text="Try to reverse-engineer or extract the source code." />
           <Text style={styles.body}>Break these rules and your account gets suspended or banned. No refund.</Text>
         </Section>

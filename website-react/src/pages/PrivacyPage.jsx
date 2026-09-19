@@ -28,7 +28,8 @@ export default function PrivacyPage() {
               <li><strong>Account info.</strong> Your email address and username, provided when you sign up.</li>
               <li><strong>Task data.</strong> Task names, durations, timestamps, and completion status. This is what drives your XP and skill progression.</li>
               <li><strong>Progress data.</strong> XP, skill levels, streak count, credits, and inventory items.</li>
-              <li><strong>Notification data.</strong> Only stored if you opt in to push notifications.</li>
+              <li><strong>Scheduled sessions.</strong> Who you invite to a Focus Together session, the time and length you pick, and whether it's accepted.</li>
+              <li><strong>Notification data.</strong> Your push token and time zone, only stored if you opt in to push notifications.</li>
             </ul>
             <p>We don't collect your location, your contact list, or anything unrelated to the app.</p>
 
@@ -37,9 +38,9 @@ export default function PrivacyPage() {
             <h2>How we use your data</h2>
             <ul>
               <li>To run Zenith and give you your XP, loot, and skill progress.</li>
-              <li>To send session reminders if you have notifications turned on.</li>
+              <li>To send session reminders and Focus Together invites if you have notifications turned on.</li>
               <li>To improve the app. We look at how people use Zenith in aggregate, never at what you personally typed into your tasks.</li>
-              <li>With friends — if you add someone, they can see your weekly leaderboard ranking and active-days count, and you can see theirs.</li>
+              <li>With friends — if you add someone, they can see your weekly leaderboard ranking and active-days count, when you're currently focusing (PRO+ friends also see the skill and how long), and any Focus Together sessions you schedule with them, including whether you've started. You can see the same about them.</li>
             </ul>
             <p>We don't sell your data. We don't use it for ads, and we don't track you across other apps or websites.</p>
 
@@ -52,6 +53,7 @@ export default function PrivacyPage() {
               <li><strong>Vercel.</strong> The frontend is served through Vercel.</li>
               <li><strong>RevenueCat.</strong> Processes subscription purchases and receipts. Receives your account ID and purchase history, never your payment card details — those stay with Apple.</li>
               <li><strong>PostHog.</strong> Product analytics, hosted in the EU. Receives your account ID together with events like session length, skill, and subscription tier — task names and other text you write are never sent as analytics events. PostHog is also used for error tracking: when something goes wrong, the error message and a code-level stack trace are sent, which are technical by nature and not filtered the way analytics events are.</li>
+              <li><strong>Expo.</strong> Delivers push notifications. Receives your device's push token and the notification text, which can include a friend's username.</li>
             </ul>
             <p>Each provider operates under their own privacy policy and processes data only on our instructions.</p>
 
@@ -76,12 +78,11 @@ export default function PrivacyPage() {
               <li><strong>Restriction.</strong> Ask us to pause processing while a dispute is being resolved.</li>
               <li><strong>Objection.</strong> Object to processing based on legitimate interests.</li>
             </ul>
-            <p>Use the Delete Account option in Settings, or reach out to us directly. If you think we've handled your data wrongly, you can complain to your national data protection authority — in Finland, the Office of the Data Protection Ombudsman (tietosuoja.fi).</p>
 
             <hr className="legal-divider" />
 
             <h2>Data retention</h2>
-            <p>We keep your data for as long as your account is active. Delete your account and everything goes with it: task history, XP, inventory, subscription info, all of it. Once it's gone, it's gone.</p>
+            <p>We keep your data for as long as your account is active. Delete your account and everything goes with it: task history, XP,subscription info, all of it. Once it's gone, it's gone.</p>
             <p>Encrypted database backups may hold deleted data for up to 30 days before they roll over. Analytics events are retained for 12 months.</p>
 
             <hr className="legal-divider" />
