@@ -4,12 +4,13 @@ const { requireAuth } = require("../lib/auth.js");
 const { mutationLimiter } = require("../lib/rateLimiters.js");
 const { pushUserPatch, presenceMap, broadcastPresence, setPresencePaused } = require("../lib/realtime.js");
 const {
-  calculateStake, getNeuralMult, applyPrestigeImmunity, applyRankXpMultiplier, TIER_MAX_TASKS, LOOT_DROP_CHANCE, STREAK_MILESTONES,
+  calculateStake, getNeuralMult, getLocalHour, resolveSessionNeuralMult, skillProgressFraction, applyRankXpMultiplier, TIER_MAX_TASKS, LOOT_DROP_CHANCE, STREAK_MILESTONES,
   FOCUS_TIME_MILESTONES, crossedFocusTimeMilestones,
   SKILL_LEVEL_MILESTONES, crossedSkillLevelMilestones, SESSION_CR_BY_DURATION, computeCreditableMinutes,
   TIER_MAX_PAUSE_SECONDS,
 } = require("../lib/economy.js");
 const { VALID_DURATIONS } = require("../lib/validation.js");
+const { EARLY_START_MINUTES } = require("../lib/focusTogetherRules.js");
 const { CREDIT_BY_RARITY, rollRarity } = require("../LootData.js");
 const { evaluateAchievements } = require("../achievementService.js");
 const { track: trackEvent, captureException, identify: identifyUser } = require("../analytics.js");
@@ -17,7 +18,7 @@ const { track: trackEvent, captureException, identify: identifyUser } = require(
 const router = express.Router();
 
 router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
-  const { taskName, durationMinutes, stakeAmount, skillName } = req.body;
+  const { taskName, durationMinutes, stakeAmount, skillName, focusSessionId } = req.body;
   const externalId = req.auth.userId;
 
   if (!taskName || typeof taskName !== "string" || taskName.trim().length === 0 || taskName.length > 200)
@@ -43,10 +44,10 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
     const internalUserId = taskUserRes.rows[0].id;
 
     const taskTierRow = await taskClient.query(
-      "SELECT COALESCE(account_tier,0) AS account_tier, COALESCE(role,'FREE') AS role FROM users WHERE id = $1",
+      "SELECT COALESCE(account_tier,0) AS account_tier, COALESCE(role,'FREE') AS role, COALESCE(timezone,'UTC') AS timezone FROM users WHERE id = $1",
       [internalUserId],
     );
-    const { account_tier: cTier, role: cRole } = taskTierRow.rows[0];
+    const { account_tier: cTier, role: cRole, timezone: playerTimezone } = taskTierRow.rows[0];
 
     const taskMaxLimit = cRole === "ADMIN" ? Infinity : (TIER_MAX_TASKS[cTier] ?? 5);
     if (taskMaxLimit !== Infinity) {
@@ -101,13 +102,20 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
       }
     }
 
-    // Stake is calculated server-side from duration + server time (Red Zone check).
-    // The client value is ignored — this prevents clock-spoofing to bypass Red Zone.
-    const serverStake = calculateStake(parsedDuration);
+    // Stake is calculated server-side from duration + the player's local hour (Red
+    // Zone check). The client's stakeAmount is ignored, so it can't pick its own.
+    // The Neural Clock multiplier is locked in here too, from the same hour, so
+    // a session that starts in one window earns that window's rate even if it
+    // finishes in another — what the player sees at the start is what pays out.
+    // The hour is the player's own local hour: the windows are described to them
+    // in local time (REDZONE is "12AM-5AM"), and the server's clock is UTC.
+    const startHour   = getLocalHour(playerTimezone);
+    const serverStake = calculateStake(parsedDuration, startHour);
+    const neuralMult  = getNeuralMult(startHour);
 
     const newTask = await taskClient.query(
-      `INSERT INTO tasks (user_id, title, duration_minutes, stake_amount, status, deadline, skill_id)
-        VALUES ($1, $2, $3, $4, 'ACTIVE', NOW() + ($5 || ' minutes')::interval, $6)
+      `INSERT INTO tasks (user_id, title, duration_minutes, stake_amount, status, deadline, skill_id, neural_mult)
+        VALUES ($1, $2, $3, $4, 'ACTIVE', NOW() + ($5 || ' minutes')::interval, $6, $7)
         RETURNING *, NOW() AS server_now`,
       [
         internalUserId,
@@ -116,8 +124,48 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
         serverStake,
         String(parseFloat(durationMinutes)),
         targetSkillId,
+        neuralMult,
       ],
     );
+
+    // Links this task back to a scheduled Focus Together invite, if the
+    // client started it from one. Runs in the same transaction as the
+    // INSERT above so "task created but link failed" can't happen. Requires
+    // ACCEPTED (not just PENDING) so accepting/declining an invite stays the
+    // only way its status changes on the invite side — starting a real
+    // session never implicitly accepts one. An invalid, foreign, or
+    // wrong-status focusSessionId is silently ignored rather than failing
+    // the request — starting a real session must never break because of a
+    // stale link id.
+    if (Number.isInteger(focusSessionId) && focusSessionId > 0) {
+      // Ownership and status live in the WHERE, so the row lock below can only
+      // ever be taken on a session this user actually belongs to.
+      // The time bound keeps a task started days early from being attached to
+      // a session that hasn't opened yet.
+      const linkRes = await taskClient.query(
+        `SELECT creator_id, creator_task_id, invitee_task_id FROM focus_together_sessions
+         WHERE id = $1 AND status = 'ACCEPTED' AND (creator_id = $2 OR invitee_id = $2)
+           AND scheduled_at <= NOW() + make_interval(mins => $3)
+         FOR UPDATE`,
+        [focusSessionId, internalUserId, EARLY_START_MINUTES],
+      );
+      const linkRow = linkRes.rows[0];
+      const isCreator = linkRow?.creator_id === internalUserId;
+      const alreadyLinked = isCreator ? linkRow?.creator_task_id : linkRow?.invitee_task_id;
+      // A second task started for the same invite must not overwrite the first link.
+      if (linkRow && !alreadyLinked) {
+        const column = isCreator ? "creator_task_id" : "invitee_task_id";
+        await taskClient.query(
+          `UPDATE focus_together_sessions SET ${column} = $1 WHERE id = $2`,
+          [newTask.rows[0].id, focusSessionId],
+        );
+        await taskClient.query(
+          `UPDATE focus_together_sessions SET status = 'COMPLETED'
+           WHERE id = $1 AND creator_task_id IS NOT NULL AND invitee_task_id IS NOT NULL`,
+          [focusSessionId],
+        );
+      }
+    }
 
     await taskClient.query("COMMIT");
     pushUserPatch(externalId).catch(() => {});
@@ -224,6 +272,7 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
               tasks.user_id          AS "userId",
               tasks.status,
               tasks.skill_id         AS "skillId",
+              tasks.neural_mult      AS "neuralMult",
               tasks.created_at       AS "createdAt",
               tasks.deadline,
               tasks.paused_at        AS "pausedAt",
@@ -304,6 +353,8 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
     let skillHit99                 = false;
     let returnedSkillLevel         = null;
     let skillMilestoneCreditsEarned = 0;
+    let appliedNeuralMult          = null; // stays null when no skill XP was awarded
+    let skillProgress              = null; // before/after of the skill bar, null when no skill XP was awarded
     if (task.skillId) {
       const skillRow = await completeClient.query(
         `SELECT user_skills.id, user_skills.xp, user_skills.level, user_skills.next_level_xp, user_skills.prestige_level,
@@ -323,17 +374,25 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
         // 24h post-prestige boost: doubles skill XP for the first day of the new grind
         const boostActive  = skillData.prestige_boost_until && new Date(skillData.prestige_boost_until) > new Date();
         const boostMult    = boostActive ? 2.0 : 1.0;
-        const neuralMult   = getNeuralMult();
-        const effectiveNeuralMult = applyPrestigeImmunity(neuralMult, parseInt(skillData.prestige_level || 0));
+        const effectiveNeuralMult = resolveSessionNeuralMult(task.neuralMult, parseInt(skillData.prestige_level || 0));
+        appliedNeuralMult = effectiveNeuralMult;
         const finalSkillXp = Math.round(baseSkillXp * prestigeMult * boostMult * effectiveNeuralMult);
         totalXpGained += finalSkillXp;
-        let skillXp    = parseInt(skillData.xp) + finalSkillXp;
+        const skillXpBefore = parseInt(skillData.xp);
+        let skillXp    = skillXpBefore + finalSkillXp;
         let newSkillLevel = skillLevel;
         let nextSkillLevelXpRequired   = xpRequiredForLevel(newSkillLevel);
+        const xpRequiredBefore = nextSkillLevelXpRequired;
         while (skillXp >= nextSkillLevelXpRequired && newSkillLevel < 99) { skillXp -= nextSkillLevelXpRequired; newSkillLevel++; nextSkillLevelXpRequired = xpRequiredForLevel(newSkillLevel); }
         skillLeveledUp = newSkillLevel > skillLevel;
         skillHit99     = newSkillLevel === 99 && skillLevel < 99;
         returnedSkillLevel = newSkillLevel;
+        skillProgress = {
+          level_before:    skillLevel,
+          level_after:     newSkillLevel,
+          fraction_before: skillProgressFraction(skillXpBefore, xpRequiredBefore),
+          fraction_after:  skillProgressFraction(skillXp, nextSkillLevelXpRequired),
+        };
         await completeClient.query(
           `UPDATE user_skills SET xp = $1, level = $2, next_level_xp = $3 WHERE id = $4`,
           [skillXp, newSkillLevel, nextSkillLevelXpRequired, skillData.id],
@@ -654,6 +713,8 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
       credited_minutes: creditableMinutes,
       overlap_minutes:  overlapMinutes,
       skill_milestone_credits: skillMilestoneCreditsEarned,
+      neural_mult:      appliedNeuralMult,
+      skill_progress:   skillProgress,
     });
   } catch (err) {
     await completeClient.query("ROLLBACK");

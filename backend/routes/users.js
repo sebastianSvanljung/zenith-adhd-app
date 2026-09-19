@@ -153,6 +153,24 @@ router.get("/user/:externalId", requireAuth, async (req, res) => {
   }
 });
 
+// Onboarding used to be remembered only on the phone, so a reinstall or a new
+// device replayed it. This records it on the account too, and the app checks
+// both. Idempotent: calling it again for someone who already finished is fine.
+router.post("/api/onboarding/complete", requireAuth, mutationLimiter, async (req, res) => {
+  const externalId = req.auth.userId;
+  try {
+    const updateRes = await pool.query(
+      "UPDATE users SET has_seen_onboarding = true WHERE external_id = $1 RETURNING id",
+      [externalId],
+    );
+    if (updateRes.rows.length === 0) return res.status(404).json({ error: "USER_NOT_FOUND" });
+    res.json({ success: true });
+  } catch (err) {
+    console.error("ONBOARDING_COMPLETE_ERROR:", err.message);
+    res.status(500).json({ error: "DATABASE_ERROR" });
+  }
+});
+
 // ── GDPR account deletion ─────────────────────────────────────────────────────
 // Permanently deletes all user data across every table. Irreversible.
 router.delete("/user/account", requireAuth, mutationLimiter, async (req, res) => {

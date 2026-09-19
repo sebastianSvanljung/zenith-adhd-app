@@ -7,6 +7,23 @@ const { generateInviteCode } = require("../lib/inviteCode.js");
 
 const router = express.Router();
 
+// Uniform across every tier: an anti-spam cap, not a monetization lever.
+const MAX_PENDING_REQUESTS = 50;
+
+// Friendships are stored one row per direction that was ever requested, so
+// "are they friends" has to look at both orderings of the pair. Without this,
+// redeeming the code of someone who had already accepted *your* request would
+// slip past the reverse-pending check and create a second, parallel row.
+async function areAlreadyFriends(userA, userB) {
+  const result = await pool.query(
+    `SELECT 1 FROM friendships
+     WHERE status = 'ACCEPTED'
+       AND ((requester_id = $1 AND addressee_id = $2) OR (requester_id = $2 AND addressee_id = $1))`,
+    [userA, userB],
+  );
+  return result.rows.length > 0;
+}
+
 router.patch("/api/username", requireAuth, mutationLimiter, async (req, res) => {
   const { username } = req.body;
   const externalId = req.auth.userId;
@@ -102,6 +119,10 @@ router.post("/api/friends/request", requireAuth, mutationLimiter, async (req, re
     );
     if (targetRes.rows.length === 0) return res.status(404).json({ error: "USER_NOT_FOUND" });
 
+    if (await areAlreadyFriends(selfId, targetId)) {
+      return res.status(409).json({ error: "ALREADY_FRIENDS" });
+    }
+
     const reverseRes = await pool.query(
       `UPDATE friendships SET status = 'ACCEPTED'
        WHERE requester_id = $1 AND addressee_id = $2 AND status = 'PENDING'
@@ -110,6 +131,15 @@ router.post("/api/friends/request", requireAuth, mutationLimiter, async (req, re
     );
     if (reverseRes.rows.length > 0) {
       return res.json(reverseRes.rows[0]);
+    }
+
+    const pendingCountRes = await pool.query(
+      "SELECT COUNT(*) AS count FROM friendships WHERE requester_id = $1 AND status = 'PENDING'",
+      [selfId]
+    );
+
+    if (parseInt(pendingCountRes.rows[0].count) >= MAX_PENDING_REQUESTS) {
+      return res.status(429).json({ error: "TOO_MANY_PENDING_REQUESTS" });
     }
 
     const insertRes = await pool.query(
@@ -191,6 +221,10 @@ router.post("/api/friends/redeem-invite", requireAuth, mutationLimiter, async (r
       return res.status(400).json({ error: "CANNOT_FRIEND_SELF" });
     }
 
+    if (await areAlreadyFriends(selfId, ownerId)) {
+      return res.status(409).json({ error: "ALREADY_FRIENDS" });
+    }
+
     // Same reverse-pending auto-accept as /api/friends/request — if the
     // code's owner already sent *you* a pending request, redeeming their
     // code completes it instead of creating a second parallel row.
@@ -202,6 +236,16 @@ router.post("/api/friends/redeem-invite", requireAuth, mutationLimiter, async (r
     );
     if (reverseRes.rows.length > 0) {
       return res.json({ ...reverseRes.rows[0], username: ownerRes.rows[0].username });
+    }
+
+    const pendingCountRes = await pool.query(
+      "SELECT COUNT (*) AS count FROM friendships WHERE requester_id = $1 AND status = 'PENDING'",
+      [selfId]
+    );
+
+
+    if (parseInt(pendingCountRes.rows[0].count) >= MAX_PENDING_REQUESTS) {
+      return res.status(429).json({ error: "TOO_MANY_PENDING_REQUESTS" });
     }
 
     const insertRes = await pool.query(

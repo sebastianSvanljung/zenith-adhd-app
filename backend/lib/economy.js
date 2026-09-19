@@ -1,23 +1,59 @@
 // Stake amounts per duration — mirrors client getMissionStakes but is authoritative.
-// Red Zone (0–4am server time) halves the stake so the server, not the client, decides.
+// Red Zone (0–4am in the player's local time) halves the stake so the server, not the client, decides.
 const STAKE_BY_DURATION      = { 5: 250, 15: 1200, 30: 4000, 60: 10000, 90: 15800, 120: 30000 };
 const SESSION_CR_BY_DURATION = { 5:  25, 15:   60, 30:  120, 60:   220, 90: 320, 120:   420 };
 
-function calculateStake(durationMinutes) {
+// The hour of day (0-23) it is right now for a player in the given IANA timezone
+// (e.g. "Europe/Helsinki"). The REDZONE and Neural Clock windows are described to
+// players in their own local time, so this is what decides which window applies —
+// not the server's clock, which is UTC. A missing or invalid timezone falls back
+// to UTC, so a bad stored value can never stop a session from starting.
+function getLocalHour(timezone, now = new Date()) {
+  try {
+    const hour = new Intl.DateTimeFormat("en-US", {
+      hour:      "numeric",
+      hourCycle: "h23",
+      timeZone:  timezone || "UTC",
+    }).format(now);
+    return Number(hour);
+  } catch {
+    return now.getUTCHours();
+  }
+}
+
+// Both functions take the hour as a parameter so a caller can ask them about
+// the same moment: session creation reads the clock once and passes that hour
+// to both, so the stake and the multiplier can never come from different windows.
+function calculateStake(durationMinutes, hour = new Date().getHours()) {
   const base = STAKE_BY_DURATION[durationMinutes] ?? Math.floor(Number(durationMinutes) * 10);
-  const hour = new Date().getHours();
   return (hour >= 0 && hour < 5) ? Math.floor(base / 2) : base;
 }
 
-// Returns the XP multiplier for the current time window.
-// Applied at session COMPLETION to skill XP.
-// stakeXp is already REDZONE-adjusted at creation via calculateStake — this covers the skill XP side.
-function getNeuralMult() {
-  const hour = new Date().getHours();
+// Returns the skill-XP multiplier for an hour of the day. Decided when a
+// session STARTS (stored on the task) and applied to skill XP at completion.
+// stakeXp is REDZONE-adjusted by calculateStake — this covers the skill XP side.
+function getNeuralMult(hour = new Date().getHours()) {
   if (hour >= 0  && hour < 5)  return 0.5;  // REDZONE — halves skill XP to match halved stake
   if (hour >= 8  && hour < 11) return 1.25; // Peak window
   if (hour >= 22)              return 1.5;  // Hyperfocus window — best XP of the day
   return 1.0;
+}
+
+// The multiplier a finishing session actually earns: the one locked in when it
+// started, or — for sessions created before that was stored (NULL) — whatever
+// the clock says now, as before. Prestige immunity is applied on top either
+// way, since it depends on the skill's level at completion.
+function resolveSessionNeuralMult(lockedMult, prestigeLevel) {
+  const baseMult = lockedMult == null ? getNeuralMult() : Number(lockedMult);
+  return applyPrestigeImmunity(baseMult, prestigeLevel);
+}
+
+// How far through its current level a skill is, from 0 to 1. What the reward
+// screen's progress bar shows, so the raw XP number never has to leave the
+// server (skill cards deliberately show level + bar, never XP).
+function skillProgressFraction(xp, xpRequired) {
+  if (!xpRequired || xpRequired <= 0) return 0;
+  return Math.min(1, Math.max(0, xp / xpRequired));
 }
 
 // First Prestige perk: a skill mastered enough to prestige is immune to its
@@ -205,7 +241,7 @@ function computeCreditableMinutes(taskStart, taskEnd, otherCompletedWindows) {
 }
 
 module.exports = {
-  STAKE_BY_DURATION, SESSION_CR_BY_DURATION, calculateStake, getNeuralMult, applyPrestigeImmunity, applyRankXpMultiplier,
+  STAKE_BY_DURATION, SESSION_CR_BY_DURATION, calculateStake, getNeuralMult, getLocalHour, resolveSessionNeuralMult, skillProgressFraction, applyPrestigeImmunity, applyRankXpMultiplier,
   REENGAGEMENT_THRESHOLD_DAYS, isEligibleForReengagementPush,
   TIER_MAX_TASKS, TIER_MAX_TEMPLATES, TIER_MAX_PAUSE_SECONDS, LOOT_DROP_CHANCE, COSMETICS_PRICES, CONSUMABLE_PRICES, STREAK_MILESTONES,
   calculateNeuralCost, getEffectiveAccountTier,
