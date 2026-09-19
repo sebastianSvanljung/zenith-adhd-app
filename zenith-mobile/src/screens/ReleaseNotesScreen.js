@@ -1,7 +1,10 @@
 import React from "react";
 import { View, Text, ScrollView, StyleSheet, SafeAreaView } from "react-native";
+import Constants from "expo-constants";
 import ScreenHeader from "../components/ScreenHeader";
 import { COLORS } from "../constants/colors";
+import { FONTS } from "../constants/fonts";
+import { compareVersions } from "../constants/whatsNew";
 
 const TAG_COLORS = {
   NEW:     COLORS.accent,
@@ -10,7 +13,28 @@ const TAG_COLORS = {
   REMOVED: COLORS.red,
 };
 
+// Newest first. An entry for a version newer than the installed app is a draft:
+// it is kept here so the next release's notes get written as the work happens.
+// Development builds show drafts (labelled); release builds hide them until
+// app.json is bumped to that version.
 const CHANGELOG = [
+  {
+    version: "1.4.0",
+    title:   "Scheduled Focus Together",
+    entries: [
+      { tag: "NEW",    text: "Schedule a Focus Together session with a friend — pick a time (In 30 min, This evening, Tomorrow morning) and a length, they accept or decline, and you both get a reminder before it starts" },
+      { tag: "NEW",    text: "Starting a scheduled session shows whether your friend has started too. If they haven't joined, you get a 10 minute window before it just says so — start whenever you're ready" },
+      { tag: "NEW",    text: "A new session-complete screen: your XP counts up, your skill's bar fills (with a level-up moment when it crosses one), and any loot drop is revealed on the same screen instead of a separate pop-up" },
+      { tag: "CHANGE", text: "Loot drops start as a sealed emblem and flip to the real rarity — the rarer the drop, the longer the wait. Rarity now has a big vector emblem instead of a small symbol" },
+      { tag: "CHANGE", text: "The Neural Clock multiplier is locked in when a session starts, so what you see at the beginning is what your skill XP gets, even if the session runs into another window" },
+      { tag: "CHANGE", text: "Your running session now sits at the top of the Dashboard, above the daily challenge and streak" },
+      { tag: "CHANGE", text: "What's New now shows every release you missed, not only the latest" },
+      { tag: "CHANGE", text: "Friend requests are limited to 50 pending at a time" },
+      { tag: "FIX",    text: "Fixed onboarding replaying after a reinstall or on a new device" },
+      { tag: "FIX",    text: "Adding a friend now tells you why it didn't work: already friends, your own code, a request already sent, or too many pending requests" },
+      { tag: "FIX",    text: "Streak Shield and Streak Rescue now have proper matching icons, next to your streak and in the Shop" },
+    ],
+  },
   {
     version: "1.3.0",
     title:   "Focus Together & Insights",
@@ -96,15 +120,20 @@ const CHANGELOG = [
 ];
 
 export default function ReleaseNotesScreen({ navigation }) {
+  const appVersion = Constants.expoConfig?.version;
+  const isDraft = (release) => Boolean(appVersion) && compareVersions(release.version, appVersion) > 0;
+  const releases = __DEV__ ? CHANGELOG : CHANGELOG.filter(release => !isDraft(release));
+
   return (
     <SafeAreaView style={styles.root}>
       <ScreenHeader title="Release Notes" onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={styles.content}>
-        {CHANGELOG.map((entry, i) => (
+        {releases.map((entry, i) => (
           <View key={i} style={styles.block}>
             <View style={styles.versionRow}>
               <Text style={styles.version}>v{entry.version}</Text>
+              {isDraft(entry) && <Text style={styles.draftTag}>DRAFT</Text>}
               <Text style={styles.date}>{entry.date}</Text>
             </View>
             <Text style={styles.entryTitle}>{entry.title}</Text>
@@ -149,6 +178,7 @@ const styles = StyleSheet.create({
     width: 68,
     textAlign: "center",
   },
+  draftTag: { color: COLORS.gold, fontSize: 10, fontFamily: FONTS.monoBold, letterSpacing: 2 },
   entryText:   { color: COLORS.textMuted, fontSize: 13, flex: 1, lineHeight: 18 },
   description: { color: COLORS.textMuted, fontSize: 13, lineHeight: 20, marginBottom: 4, fontStyle: "italic" },
 });

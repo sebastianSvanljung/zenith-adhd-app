@@ -4,6 +4,7 @@ import {
   StyleSheet, SafeAreaView, ActivityIndicator, RefreshControl,
 } from "react-native";
 import * as Haptics from "expo-haptics";
+import { Ionicons } from "@expo/vector-icons";
 import { useUser } from "../context/UserContext";
 import { useTheme, THEME_DATA } from "../context/ThemeContext";
 import { fetchShopState, purchaseCosmetic, purchaseConsumable } from "../services/api";
@@ -19,7 +20,7 @@ const CONSUMABLES = [
     label:       "Streak Rescue",
     description: "Revives a broken streak to 1. Complete a session within 24h or it resets.",
     price:       550,
-    icon:        "◈",
+    icon:        "medkit-outline",
   },
 ];
 
@@ -263,9 +264,12 @@ export default function ShopScreen() {
             ? { borderColor: "#3b82f655", backgroundColor: "rgba(59,130,246,0.06)" }
             : { borderColor: "rgba(255,255,255,0.07)", backgroundColor: "rgba(0,0,0,0.25)" },
         ]}>
-          <Text style={[styles.shieldIcon, user?.streak_shield && { color: "#3b82f6" }]}>
-            {user?.streak_shield ? "▣" : "▢"}
-          </Text>
+          <Ionicons
+            name={user?.streak_shield ? "shield-checkmark" : "shield-outline"}
+            size={18}
+            color={user?.streak_shield ? "#3b82f6" : "rgba(255,255,255,0.2)"}
+            style={styles.shieldIcon}
+          />
           <View style={styles.shieldInfo}>
             <Text style={[styles.shieldLabel, user?.streak_shield && { color: "#3b82f6" }]}>
               Streak Shield {user?.streak_shield ? "ACTIVE" : "INACTIVE"}
@@ -286,7 +290,7 @@ export default function ShopScreen() {
           return (
             <View key={item.id} style={styles.consumableCard}>
               <View style={styles.consumableLeft}>
-                <Text style={styles.consumableIcon}>{item.icon}</Text>
+                <Ionicons name={/** @type {import("../types").IoniconName} */ (item.icon)} size={20} color="rgba(255,255,255,0.5)" style={styles.consumableIcon} />
                 <View style={styles.consumableInfo}>
                   <Text style={styles.consumableLabel}>{item.label}</Text>
                   <Text style={styles.consumableDesc}>{item.description}</Text>
@@ -435,8 +439,6 @@ const styles = StyleSheet.create({
     gap:             12,
   },
   shieldIcon: {
-    fontSize:   18,
-    color:      "rgba(255,255,255,0.2)",
     width:      24,
     textAlign:  "center",
     marginTop:  1,
@@ -474,9 +476,6 @@ const styles = StyleSheet.create({
     flex:          1,
   },
   consumableIcon: {
-    color:      "rgba(255,255,255,0.5)",
-    fontSize:   20,
-    fontFamily: FONTS.bold,
     width:      24,
     textAlign:  "center",
   },
@@ -512,7 +511,7 @@ const styles = StyleSheet.create({
   },
   activeCheck: { color: "#030712", fontSize: 18, fontFamily: FONTS.bold },
   lockOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0,0,0,0.55)",
     alignItems: "center", justifyContent: "center",
   },

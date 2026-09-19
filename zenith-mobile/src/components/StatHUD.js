@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
 import { FONTS } from "../constants/fonts";
 import { getRankName } from "../utils/ranks";
 import { CREDITS_ICON } from "../constants/currency";
@@ -75,7 +76,7 @@ export default function StatHUD({ user, accentColor = "#22d3ee" }) {
             <Text style={styles.streakFlame}>{streakInGrace ? "⏳" : "🔥"}</Text>
             <Text style={[styles.streakCount, streakInGrace && { color: "#fb923c" }]}>{streak}</Text>
             {streakShield && (
-              <Text style={styles.shieldIcon}>▣</Text>
+              <Ionicons name="shield-checkmark" size={13} color="#3b82f6" style={styles.shieldIcon} />
             )}
           </View>
         )}
@@ -182,9 +183,6 @@ const styles = StyleSheet.create({
     lineHeight:    22,
   },
   shieldIcon: {
-    color:      "#3b82f6",
-    fontSize:   13,
-    lineHeight: 20,
     marginLeft: 1,
   },
 });

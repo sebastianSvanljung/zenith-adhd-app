@@ -1,26 +1,16 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View, Text, TouchableOpacity, StyleSheet,
-  SafeAreaView, AppState, ActivityIndicator,
+  SafeAreaView, AppState, ActivityIndicator, ScrollView,
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
-import { CREDITS_ICON } from "../constants/currency";
 import { useTheme } from "../context/ThemeContext";
 import { useTasks } from "../context/TaskContext";
 import { useUser } from "../context/UserContext";
-import { useReducedMotion } from "../hooks/useReducedMotion";
-import SparkBurst from "../components/SparkBurst";
-
-// ── Neural Clock window — mirrors server getNeuralMult() ─────────────────────
-function getNeuralWindow() {
-  const hour = new Date().getHours();
-  if (hour >= 0  && hour < 5)  return { mult: 0.5,  label: "REDZONE",    color: "#ff4444", isRedzone: true  };
-  if (hour >= 8  && hour < 11) return { mult: 1.25, label: "PEAK",       color: "#22d3ee", isRedzone: false };
-  if (hour >= 22)              return { mult: 1.5,  label: "HYPERFOCUS", color: "#a78bfa", isRedzone: false };
-  return { mult: 1.0, label: "STANDARD", color: "rgba(255,255,255,0.25)", isRedzone: false };
-}
+import RewardCard from "../components/RewardCard";
+import { getNeuralWindowForContract } from "../constants/neural";
 
 const TIER_MAX_PAUSE_SECONDS = { 0: 180, 1: 480, 2: 900 };
 
@@ -52,193 +42,25 @@ function formatTime(totalSeconds) {
   return `${m}:${s}`;
 }
 
-// Single-tier celebration for a session that earned something extra — a
-// level-up, an achievement, a comeback bonus, or an active Neural Clock
-// multiplier. Not tiered like loot rarity since there's only one real
-// distinction here: routine session, or one that earned something more.
-const CELEBRATION = { sparkCount: 10, sparkDistance: 80, glowAlpha: "20", burstDuration: 750 };
-
-// ── Done state — mirrors ContractCard DoneCard but full-screen ────────────────
+// ── Done state — the shared reward card, centered full-screen ────────────────
+// The card plays the whole reveal itself (XP, skill bar, extras, loot drop).
+// Continue hands back to TaskContext, which removes the finished contract and
+// then plays any level-up / milestone celebrations that were held for after it.
 function DoneOverlay({ contract, skillColor, onComplete }) {
-  const { loadContracts, removeContract, setLoot } = useTasks();
-  const reduceMotion = useReducedMotion();
-  const [phase,        setPhase]        = useState("idle");
-  const [displayXP,    setDisplayXP]    = useState(0);
-  const [sessionCr,    setSessionCr]    = useState(0);
-  const [comebackCr,   setComebackCr]   = useState(0);
-  const [isPending,    setIsPending]    = useState(false);
-  const [isLeaving,    setIsLeaving]    = useState(false);
-  const [neuralWindow, setNeuralWindow] = useState(() => getNeuralWindow());
-  const [unlockedAchievements, setUnlockedAchievements] = useState([]);
-  const [isBigMoment,  setIsBigMoment]  = useState(false);
-  const dropRef = useRef(null);
-
-  const runReveal = (actualReward) => {
-    setPhase("revealing");
-    const target = actualReward || 0;
-    const steps  = 28;
-    let step = 0;
-    const intervalId = setInterval(() => {
-      step++;
-      setDisplayXP(Math.round((target / steps) * step));
-      if (step >= steps) {
-        setDisplayXP(target);
-        clearInterval(intervalId);
-        setPhase("done");
-      }
-    }, 900 / steps);
-  };
-
-  const handleCollect = async () => {
-    if (isPending) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setIsPending(true);
-    setPhase("collecting");
-    try {
-      const result = await onComplete(contract.id);
-      const actualReward   = result?.reward ?? result?.xp_earned ?? contract.stake_amount ?? 0;
-      const achievements   = result?.achievements_unlocked ?? [];
-      const comebackReward = result?.comeback_bonus ?? 0;
-      // Held until Continue rather than shown now — LootDisplay is a real
-      // native Modal, and popping it up mid-reveal would cut off the XP
-      // count-up animation about to start below.
-      dropRef.current = result?.drop?.rarity ? result.drop : null;
-      setSessionCr(result?.credits_earned ?? 0);
-      setComebackCr(comebackReward);
-      setUnlockedAchievements(achievements);
-      // "Something extra happened" — not just the baseline reward every
-      // session gets. Read straight off the server response (not the state
-      // setters above, which haven't applied yet within this same function).
-      setIsBigMoment(Boolean(
-        result?.leveledUp || result?.skillLeveledUp ||
-        comebackReward > 0 || achievements.length > 0 || neuralWindow.mult > 1
-      ));
-      runReveal(actualReward);
-    } catch (collectError) {
-      console.error("[DoneOverlay] collect failed:", collectError?.message);
-      setPhase("idle");
-    } finally {
-      setIsPending(false);
-    }
-  };
-
-  // The task is already marked SUCCESS server-side by this point (onComplete
-  // already awaited it), so closing this screen doesn't need another network
-  // round trip to succeed — removeContract drops it from the list locally and
-  // instantly. loadContracts still runs after, but only to reconcile with the
-  // server in the background (e.g. other contracts that finished meanwhile);
-  // its outcome no longer gates whether this screen closes.
-  const handleContinue = () => {
-    if (isLeaving) return;
-    setIsLeaving(true);
-    if (dropRef.current) setLoot(dropRef.current);
-    removeContract(contract.id);
-    loadContracts().catch(refreshError => {
-      console.error("[DoneOverlay] background refresh after continue failed:", refreshError?.message);
-    });
-  };
+  const { finishCompletion } = useTasks();
 
   return (
-    <View style={done.overlay}>
-      <View style={[done.card, { borderColor: skillColor }]}>
-        {phase === "done" && isBigMoment && (
-          <View style={[done.glow, { backgroundColor: skillColor + CELEBRATION.glowAlpha }]} />
-        )}
-        {phase === "done" && isBigMoment && !reduceMotion && (
-          <SparkBurst color={skillColor} celebration={CELEBRATION} />
-        )}
-
-        <View style={[done.strip, { backgroundColor: skillColor }]} />
-
-        <Text style={[done.skillLabel, { color: skillColor }]}>
-          {(contract.skill_name || "GENERAL").toUpperCase()}
-        </Text>
-        <Text style={done.title}>{(contract.title || "").toUpperCase()}</Text>
-
-        {neuralWindow.isRedzone && (phase === "idle" || phase === "collecting") && (
-          <View style={done.redzoneNotice}>
-            <Text style={done.redzoneNoticeText}>REDZONE ACTIVE — REWARDS HALVED</Text>
-          </View>
-        )}
-
-        {(phase === "revealing" || phase === "done") && (
-          <>
-            <View style={done.xpRow}>
-              <Text style={[done.xpNum, { color: skillColor }]}>+{displayXP}</Text>
-              <Text style={done.xpLabel}>XP</Text>
-            </View>
-
-            {phase === "done" && sessionCr > 0 && (
-              <Text style={done.crEarned} accessibilityLabel={`${sessionCr} Credits`}>{CREDITS_ICON} +{sessionCr}</Text>
-            )}
-
-            {phase === "done" && comebackCr > 0 && (
-              <Text style={done.comebackBonus}>{CREDITS_ICON} +{comebackCr} Welcome back bonus</Text>
-            )}
-
-            {phase === "done" && unlockedAchievements.map(achievement => (
-              <View key={achievement.key} style={done.achievementRow}>
-                <Text style={[done.achievementStar, { color: skillColor }]}>★</Text>
-                <View style={done.achievementBody}>
-                  <Text style={done.achievementCaption}>ACHIEVEMENT UNLOCKED</Text>
-                  <Text style={[done.achievementName, { color: skillColor }]}>{achievement.title}</Text>
-                </View>
-                {achievement.credits > 0 && (
-                  <Text style={done.achievementCredits} accessibilityLabel={`${achievement.credits} Credits`}>
-                    {CREDITS_ICON} +{achievement.credits}
-                  </Text>
-                )}
-              </View>
-            ))}
-
-            {phase === "done" && neuralWindow.label !== "STANDARD" && (
-              <View style={[done.neuralBadge, {
-                backgroundColor: neuralWindow.color + "18",
-                borderColor:     neuralWindow.color + "45",
-              }]}>
-                <Text style={[done.neuralBadgeText, { color: neuralWindow.color }]}>
-                  {neuralWindow.label} ×{neuralWindow.mult} APPLIED
-                </Text>
-              </View>
-            )}
-          </>
-        )}
-
-        {phase === "idle" && (
-          <TouchableOpacity
-            style={[done.collectBtn, { backgroundColor: skillColor }]}
-            onPress={handleCollect}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel="Collect reward"
-          >
-            <Text style={done.collectText}>COLLECT REWARD →</Text>
-          </TouchableOpacity>
-        )}
-
-        {phase === "collecting" && (
-          <View style={[done.collectBtn, { backgroundColor: skillColor, opacity: 0.6 }]}>
-            <ActivityIndicator color="#000" />
-          </View>
-        )}
-
-        {phase === "done" && (
-          <TouchableOpacity
-            style={[done.continueBtn, { borderColor: skillColor }]}
-            onPress={handleContinue}
-            disabled={isLeaving}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel="Continue"
-          >
-            {isLeaving
-              ? <ActivityIndicator color={skillColor} />
-              : <Text style={[done.continueText, { color: skillColor }]}>CONTINUE →</Text>
-            }
-          </TouchableOpacity>
-        )}
-      </View>
-    </View>
+    <ScrollView
+      contentContainerStyle={overlay.content}
+      showsVerticalScrollIndicator={false}
+    >
+      <RewardCard
+        contract={contract}
+        skillColor={skillColor}
+        onComplete={onComplete}
+        onFinished={() => finishCompletion(contract.id)}
+      />
+    </ScrollView>
   );
 }
 
@@ -276,8 +98,8 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
 
   const [timeLeft,      setTimeLeft]      = useState(getInitial);
   const [confirmDrop,   setConfirmDrop]   = useState(false);
-  const [neural,        setNeural]        = useState(getNeuralWindow);
-  const [labelColor,    setLabelColor]    = useState(getSolarLabelColor);
+  const neural = getNeuralWindowForContract(contract);
+  const [labelColor,   setLabelColor]    = useState(getSolarLabelColor);
   const [pauseBusy,     setPauseBusy]     = useState(false);
   const [pauseTimeLeft, setPauseTimeLeft] = useState(getInitialPauseTimeLeft);
 
@@ -302,7 +124,6 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
     const sub = AppState.addEventListener("change", state => {
       if (state === "active") {
         setTimeLeft(Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000)));
-        setNeural(getNeuralWindow());
       }
     });
     return () => sub.remove();
@@ -364,10 +185,9 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
     return () => sub.remove();
   }, [isPaused, contract.paused_at]);
 
-  // Re-check neural window and solar label color every minute
+  // Re-check the solar label color every minute
   useEffect(() => {
     const id = setInterval(() => {
-      setNeural(getNeuralWindow());
       setLabelColor(getSolarLabelColor());
     }, 60_000);
     return () => clearInterval(id);
@@ -549,10 +369,10 @@ const styles = StyleSheet.create({
     gap:             24,
   },
   tint: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   rezoneTint: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(255,34,34,0.07)",
   },
 
@@ -757,178 +577,13 @@ const styles = StyleSheet.create({
 });
 
 // ── Done overlay styles ───────────────────────────────────────────────────────
-const done = StyleSheet.create({
-  overlay: {
-    flex:           1,
+const overlay = StyleSheet.create({
+  // flexGrow + centering keeps a short card in the middle of the screen, while
+  // a tall one (skill bar, achievements, and a loot drop) can still scroll.
+  content: {
+    flexGrow:       1,
     alignItems:     "center",
     justifyContent: "center",
     padding:        24,
-  },
-  card: {
-    width:           "100%",
-    maxWidth:        360,
-    backgroundColor: COLORS.surface,
-    borderWidth:     1,
-    borderRadius:    16,
-    padding:         32,
-    alignItems:      "center",
-    gap:             16,
-    overflow:        "hidden",
-  },
-  glow: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: 16,
-  },
-  strip: {
-    position:     "absolute",
-    top:          0,
-    left:         0,
-    right:        0,
-    height:       3,
-    opacity:      0.8,
-  },
-  skillLabel: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      20,
-    fontWeight:    "900",
-    letterSpacing: 3,
-  },
-  title: {
-    fontFamily:    FONTS.black,
-    fontSize:      34,
-    fontWeight:    "900",
-    color:         "#ffffff",
-    letterSpacing: -0.5,
-    textAlign:     "center",
-    lineHeight:    38,
-  },
-  xpRow: {
-    flexDirection:  "row",
-    alignItems:     "baseline",
-    gap:            10,
-    marginTop:      8,
-  },
-  xpNum: {
-    fontFamily:    FONTS.black,
-    fontSize:      64,
-    fontWeight:    "900",
-    letterSpacing: -2,
-    lineHeight:    68,
-  },
-  xpLabel: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      22,
-    fontWeight:    "700",
-    color:         "rgba(255,255,255,0.3)",
-    paddingBottom: 8,
-  },
-  calcLabel: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      11,
-    fontWeight:    "900",
-    letterSpacing: 2,
-    color:         "rgba(255,255,255,0.3)",
-  },
-  redzoneNotice: {
-    backgroundColor: "rgba(255,34,34,0.1)",
-    borderWidth:     1,
-    borderColor:     "rgba(255,34,34,0.35)",
-    borderRadius:    8,
-    paddingVertical:   8,
-    paddingHorizontal: 16,
-    alignItems:      "center",
-  },
-  redzoneNoticeText: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      11,
-    fontWeight:    "900",
-    letterSpacing: 2,
-    color:         "#ff4444",
-  },
-  crEarned: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      18,
-    fontWeight:    "700",
-    color:         "#fbbf24",
-    letterSpacing: 0.5,
-  },
-  comebackBonus: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      14,
-    fontWeight:    "700",
-    color:         "#4ade80",
-    letterSpacing: 0.5,
-  },
-  achievementRow: {
-    flexDirection:   "row",
-    alignItems:      "center",
-    gap:             10,
-    alignSelf:       "stretch",
-    marginTop:       12,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderWidth:     1,
-    borderColor:     "rgba(255,255,255,0.12)",
-    borderRadius:    12,
-    backgroundColor: "rgba(255,255,255,0.05)",
-  },
-  achievementStar: { fontSize: 20 },
-  achievementBody: { flex: 1 },
-  achievementCaption: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      9,
-    letterSpacing: 1.6,
-    color:         "rgba(255,255,255,0.45)",
-  },
-  achievementName: {
-    fontFamily: FONTS.bold,
-    fontSize:   14,
-    marginTop:  2,
-  },
-  achievementCredits: {
-    fontFamily: FONTS.monoBold,
-    fontSize:   13,
-    color:      "#fbbf24",
-  },
-  neuralBadge: {
-    borderWidth:       1,
-    borderRadius:      8,
-    paddingVertical:   8,
-    paddingHorizontal: 16,
-    alignItems:        "center",
-  },
-  neuralBadgeText: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      11,
-    fontWeight:    "900",
-    letterSpacing: 2,
-  },
-  collectBtn: {
-    width:           "100%",
-    paddingVertical: 20,
-    alignItems:      "center",
-    borderRadius:    4,
-    marginTop:       8,
-  },
-  collectText: {
-    fontFamily:    FONTS.black,
-    fontSize:      15,
-    fontWeight:    "900",
-    letterSpacing: 1.5,
-    color:         "#000",
-  },
-  continueBtn: {
-    width:             "100%",
-    paddingVertical:   16,
-    alignItems:        "center",
-    borderRadius:      4,
-    borderWidth:       1,
-    marginTop:         4,
-  },
-  continueText: {
-    fontFamily:    FONTS.black,
-    fontSize:      14,
-    fontWeight:    "900",
-    letterSpacing: 1.5,
   },
 });

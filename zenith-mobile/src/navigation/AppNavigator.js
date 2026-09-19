@@ -19,6 +19,7 @@ import MoreScreen           from "../screens/MoreScreen";
 import LeaderboardScreen    from "../screens/LeaderboardScreen";
 import FriendsScreen        from "../screens/FriendsScreen";
 import FocusTogetherScreen  from "../screens/FocusTogetherScreen";
+import ScheduleFocusSessionScreen from "../screens/ScheduleFocusSessionScreen";
 import InsightsScreen       from "../screens/InsightsScreen";
 import ReleaseNotesScreen   from "../screens/ReleaseNotesScreen";
 import PrivacyScreen        from "../screens/PrivacyScreen";
@@ -32,8 +33,8 @@ import LoadingScreen        from "../components/LoadingScreen";
 import OnboardingModal, { ONBOARDING_KEY } from "../components/OnboardingModal";
 import WhatsNewModal        from "../components/WhatsNewModal";
 import LeaderboardWinCinematic from "../components/LeaderboardWinCinematic";
-import { WHATS_NEW, WHATS_NEW_KEY } from "../constants/whatsNew";
-import { acknowledgeLeaderboardWin } from "../services/api";
+import { LATEST_WHATS_NEW_VERSION, WHATS_NEW_KEY, releasesToShow } from "../constants/whatsNew";
+import { acknowledgeLeaderboardWin, markOnboardingComplete } from "../services/api";
 import { useTheme }         from "../context/ThemeContext";
 import { COLORS }           from "../constants/colors";
 import { useTasks }         from "../context/TaskContext";
@@ -100,7 +101,7 @@ const stackOpts = {
 
 function AuthStack() {
   return (
-    <Stack.Navigator screenOptions={stackOpts}>
+    <Stack.Navigator id={undefined} screenOptions={stackOpts}>
       <Stack.Screen name="Auth" component={AuthScreen} />
     </Stack.Navigator>
   );
@@ -111,13 +112,14 @@ function AuthStack() {
 // their own slot on a bottom bar that was already at the usual 5-tab ceiling.
 function MoreStack() {
   return (
-    <Stack.Navigator screenOptions={stackOpts}>
+    <Stack.Navigator id={undefined} screenOptions={stackOpts}>
       <Stack.Screen name="MoreMain"     component={MoreScreen} />
       <Stack.Screen name="Leaderboard"  component={LeaderboardScreen} />
       <Stack.Screen name="Friends"      component={FriendsScreen} />
       <Stack.Screen name="Awards"       component={AchievementsScreen} />
       <Stack.Screen name="History"      component={ArchivesScreen} />
       <Stack.Screen name="FocusTogether" component={FocusTogetherScreen} />
+      <Stack.Screen name="ScheduleFocusSession" component={ScheduleFocusSessionScreen} />
       <Stack.Screen name="Insights"     component={InsightsScreen} />
       <Stack.Screen name="Settings"     component={SettingsScreen} />
       <Stack.Screen name="ReleaseNotes" component={ReleaseNotesScreen} />
@@ -133,6 +135,7 @@ function AppTabs() {
   const { achievementsUnseen } = useUser() || {};
   return (
     <Tab.Navigator
+      id={undefined}
       screenOptions={({ route }) => ({
         headerShown: false,
         sceneContainerStyle: { backgroundColor: "transparent" },
@@ -200,25 +203,41 @@ function RootStack() {
   // switches — see the OnboardingModal import above for why.
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showWhatsNew,   setShowWhatsNew]   = useState(false);
+  const [whatsNewReleases, setWhatsNewReleases] = useState([]);
   const introChecked = useRef(false);
   useEffect(() => {
     if (!user?.external_id || introChecked.current) return;
     introChecked.current = true;
     (async () => {
-      const onboardingSeen = await AsyncStorage.getItem(ONBOARDING_KEY(user.external_id));
-      if (!onboardingSeen) {
+      // Seen on either side counts: the phone remembers it instantly, the account
+      // remembers it across reinstalls and new devices. Whichever side is missing
+      // it gets filled in, which also repairs accounts from before the server
+      // side was recorded.
+      const seenOnDevice = Boolean(await AsyncStorage.getItem(ONBOARDING_KEY(user.external_id)));
+      const seenOnAccount = user.has_seen_onboarding === true;
+      if (seenOnDevice && !seenOnAccount) markOnboardingComplete().catch(() => {});
+      if (seenOnAccount && !seenOnDevice) AsyncStorage.setItem(ONBOARDING_KEY(user.external_id), "1").catch(() => {});
+
+      if (!seenOnDevice && !seenOnAccount) {
         setShowOnboarding(true);
-        await AsyncStorage.setItem(WHATS_NEW_KEY, WHATS_NEW.version);
+        await AsyncStorage.setItem(WHATS_NEW_KEY, LATEST_WHATS_NEW_VERSION);
         return;
       }
-      const whatsNewSeenVersion = await AsyncStorage.getItem(WHATS_NEW_KEY);
-      if (whatsNewSeenVersion !== WHATS_NEW.version) setShowWhatsNew(true);
+
+      // Everyone past onboarding lands here, so this is what tells them about
+      // the versions they have not seen yet. Only recorded as seen when they
+      // close the card, so an app killed mid-way shows it again next launch.
+      const releases = releasesToShow(await AsyncStorage.getItem(WHATS_NEW_KEY));
+      if (releases.length > 0) {
+        setWhatsNewReleases(releases);
+        setShowWhatsNew(true);
+      }
     })();
   }, [user?.external_id]);
 
   return (
     <>
-      <Stack.Navigator screenOptions={stackOpts}>
+      <Stack.Navigator id={undefined} screenOptions={stackOpts}>
         <Stack.Screen name="Tabs"           component={AppTabs} />
         <Stack.Screen name="PaymentSuccess" component={PaymentSuccessScreen} />
         <Stack.Screen name="PaymentCancel"  component={PaymentCancelScreen} />
@@ -235,9 +254,10 @@ function RootStack() {
 
       <WhatsNewModal
         visible={showWhatsNew}
+        releases={whatsNewReleases}
         onClose={() => {
           setShowWhatsNew(false);
-          AsyncStorage.setItem(WHATS_NEW_KEY, WHATS_NEW.version).catch(() => {});
+          AsyncStorage.setItem(WHATS_NEW_KEY, LATEST_WHATS_NEW_VERSION).catch(() => {});
         }}
       />
 

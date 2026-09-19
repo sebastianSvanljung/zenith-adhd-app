@@ -1,30 +1,41 @@
-import React from "react";
+import React, { useState } from "react";
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../context/ThemeContext";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
-import { WHATS_NEW } from "../constants/whatsNew";
 
-export default function WhatsNewModal({ visible, onClose }) {
+// One page per release the person has not seen yet, oldest first. Closes after the last one.
+export default function WhatsNewModal({ visible, releases = [], onClose }) {
   const { accentColor } = useTheme() || {};
   const activeAccentColor = accentColor || COLORS.accent;
+  const [pageIndex, setPageIndex] = useState(0);
 
-  if (!visible) return null;
+  const release = releases[pageIndex];
+  if (!visible || !release) return null;
+
+  const isLastPage = pageIndex >= releases.length - 1;
+  const handleButton = () => {
+    if (isLastPage) { onClose(); return; }
+    setPageIndex(index => index + 1);
+  };
 
   return (
     <Modal transparent animationType="fade" visible={visible}>
       <View style={styles.overlay}>
         <View style={styles.card}>
-          <Ionicons name={WHATS_NEW.icon} size={36} color={activeAccentColor} />
-          <Text style={styles.title}>{WHATS_NEW.title}</Text>
-          <Text style={styles.body}>{WHATS_NEW.body}</Text>
+          {releases.length > 1 && (
+            <Text style={styles.pageCount}>{pageIndex + 1} of {releases.length}</Text>
+          )}
+          <Ionicons name={release.icon} size={36} color={activeAccentColor} />
+          <Text style={styles.title}>{release.title}</Text>
+          <Text style={styles.body}>{release.body}</Text>
           <TouchableOpacity
             style={[styles.button, { backgroundColor: activeAccentColor }]}
-            onPress={onClose}
+            onPress={handleButton}
             activeOpacity={0.8}
           >
-            <Text style={styles.buttonText}>Nice!</Text>
+            <Text style={styles.buttonText}>{isLastPage ? "Nice!" : "Next"}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -51,6 +62,7 @@ const styles = StyleSheet.create({
     alignItems:      "center",
     gap:             12,
   },
+  pageCount: { color: COLORS.textMuted, fontSize: 11, fontFamily: FONTS.mono, letterSpacing: 1 },
   title: { color: COLORS.text, fontSize: 20, fontFamily: FONTS.bold, textAlign: "center" },
   body:  { color: COLORS.textMuted, fontSize: 14, lineHeight: 22, textAlign: "center" },
   button: {

@@ -28,6 +28,7 @@ export const setAuthToken = (token) => {
 export const fetchUser    = (clerkId) => api.get(`/user/${clerkId}`);
 export const createUser   = (data)    => api.post("/user", data);
 export const deleteAccount = ()       => api.delete("/user/account");
+export const markOnboardingComplete = () => api.post("/api/onboarding/complete");
 
 // ── Tasks ─────────────────────────────────────────────────────────────────────
 export const fetchTasks    = (clerkId) => api.get(`/api/tasks?externalId=${clerkId}`);
@@ -59,6 +60,13 @@ export const fetchInsights      = ()      => api.get("/api/stats/insights");
 
 // ── Presence ──────────────────────────────────────────────────────────────────
 export const fetchFriendsPresence = () => api.get("/api/presence/friends");
+
+// ── Focus Together scheduling ───────────────────────────────────────────────
+export const scheduleFocusSession       = (data) => api.post("/api/focus-together/sessions", data);
+export const fetchUpcomingFocusSessions = ()     => api.get("/api/focus-together/sessions");
+export const acceptFocusSession         = (id)   => api.post(`/api/focus-together/sessions/${id}/accept`);
+export const declineFocusSession        = (id)   => api.post(`/api/focus-together/sessions/${id}/decline`);
+export const cancelFocusSession         = (id)   => api.delete(`/api/focus-together/sessions/${id}`);
 
 // ── Skills ────────────────────────────────────────────────────────────────────
 export const prestigeSkill = (skillName) => api.post("/skills/prestige", { skillName });

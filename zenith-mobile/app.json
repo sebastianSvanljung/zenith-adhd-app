@@ -2,7 +2,7 @@
   "expo": {
     "name": "Zenith",
     "slug": "zenith-mobile",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "orientation": "portrait",
     "icon": "./assets/logo6.png",
     "userInterfaceStyle": "dark",

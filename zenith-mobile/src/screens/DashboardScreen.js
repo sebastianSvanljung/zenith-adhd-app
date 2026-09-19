@@ -21,6 +21,7 @@ import { FONTS } from "../constants/fonts";
 import { RADIUS } from "../constants/layout";
 import { CREDITS_ICON } from "../constants/currency";
 
+/** @returns {{ icon: import("../types").IoniconName, text: string, color: string } | null} */
 function getContextHint(user) {
   const hour             = new Date().getHours();
   const streak           = user?.streak ?? 0;
@@ -29,16 +30,18 @@ function getContextHint(user) {
 
   // Re-entry greeting takes priority — a gap of 3+ days means showing anything
   // else first (REDZONE, streak count) would feel tone-deaf.
-  if (daysSinceLast >= 3) return { icon: "◎", text: "Good to have you back. One session at a time.", color: "#22d3ee" };
+  if (daysSinceLast >= 3) return { icon: "hand-right-outline", text: "Good to have you back. One session at a time.", color: "#22d3ee" };
 
   // Grace state — streak is frozen, one session saves it.
-  if (inGrace && streak > 0) return { icon: "☽", text: `Your ${streak}-day streak is on hold. Complete one session to save it.`, color: "#fb923c" };
+  if (inGrace && streak > 0) return { icon: "hourglass-outline", text: `Your ${streak}-day streak is on hold. Complete one session to save it.`, color: "#fb923c" };
 
-  if (hour >= 0  && hour < 5)  return { icon: "⚠", text: "Red Zone active — rewards halved.",      color: "#ff3b3b" };
-  if (hour >= 8  && hour < 11) return { icon: "◎", text: "Peak window. Best XP until 11am.",        color: "#f5c518" };
-  if (hour >= 22)               return { icon: "◑", text: "Hyperfocus window. Best XP of the day.", color: "#a855f7" };
-  if (streak >= 7)              return { icon: "▲", text: `${streak}-day streak. Don't break it.`,  color: null };
-  if (streak >= 3)              return { icon: "▲", text: `${streak}-day streak. Keep it going.`,   color: null };
+  if (hour >= 0  && hour < 5)  return { icon: "warning-outline", text: "Red Zone active — rewards halved.",      color: "#ff3b3b" };
+  if (hour >= 8  && hour < 11) return { icon: "sunny-outline",   text: "Peak window. Best XP until 11am.",        color: "#f5c518" };
+  if (hour >= 22)               return { icon: "moon-outline",   text: "Hyperfocus window. Best XP of the day.", color: "#a855f7" };
+  // Filled vs outline flame mirrors the app's own active/muted icon convention
+  // elsewhere (e.g. the skill picker) — a 7+ day streak reads as more established.
+  if (streak >= 7)              return { icon: "flame",         text: `${streak}-day streak. Don't break it.`,  color: "#fb923c" };
+  if (streak >= 3)              return { icon: "flame-outline", text: `${streak}-day streak. Keep it going.`,   color: "#fb923c" };
   return null;
 }
 
@@ -178,7 +181,8 @@ const skillCardStyles = StyleSheet.create({
 });
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
-export default function DashboardScreen() {
+export default function DashboardScreen({ route }) {
+  const { focusSessionId, suggestedDurationMinutes } = route?.params ?? {};
   const { user, fetchUser, refreshToken } = useUser();
   const { accentColor } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
@@ -284,44 +288,14 @@ export default function DashboardScreen() {
         {/* Context hint — only shown during notable windows or active streaks */}
         {hint && (
           <View style={styles.hint}>
-            <Text style={[styles.hintIcon, { color: hint.color ?? accentColor }]}>{hint.icon}</Text>
-            <Text style={[styles.hintText, { color: hint.color ?? COLORS.textMuted }]}>{hint.text}</Text>
+            <Ionicons name={hint.icon} size={14} color={hint.color ?? accentColor} />
+            <Text style={[styles.hintText, { color: hint.color ?? COLORS.text }]}>{hint.text}</Text>
           </View>
         )}
 
-        {/* ── Running session indicator ── */}
-        {activeCount > 0 && (
-          <View style={styles.runningBanner}>
-            <View style={styles.runDot} />
-            <View style={styles.runInfo}>
-              <Text style={styles.runLabel}>RESOLVE</Text>
-              <Text style={styles.runTask} numberOfLines={1}>
-                {contracts[0]?.title?.toUpperCase() ?? ""}
-                {activeCount > 1 ? `  +${activeCount - 1} more` : ""}
-              </Text>
-            </View>
-          </View>
-        )}
-
-        {/* Mission form (only when no active tasks) */}
-        {activeCount === 0 && (
-          <View ref={onboardingRefs.mission} onLayout={event => { onboardingRefs.sectionYs.current.mission = event.nativeEvent.layout.y; }}>
-            <MissionForm onStart={handleCreateTask} accentColor={accentColor} />
-          </View>
-        )}
-
-        {/* Daily challenge */}
-        <DailyChallenge
-          sessionsToday={Number(user?.sessions_today ?? 0)}
-          minutesToday={Number(user?.minutes_today  ?? 0)}
-          skillsToday={Number(user?.skills_today    ?? 0)}
-          claimedToday={claimedToday}
-          onClaim={handleDailyChallengeClaim}
-        />
-
-        <StreakStrip last7Days={user?.last_7_days ?? []} />
-
-        {/* Active contracts */}
+        {/* Running sessions take the slot the mission form uses when idle, so the
+            one thing that matters right now is always first under the HUD, not
+            below the daily challenge and streak. */}
         {activeCount > 0 && (
           <View ref={onboardingRefs.contracts} onLayout={event => { onboardingRefs.sectionYs.current.contracts = event.nativeEvent.layout.y; }}>
             <Text style={styles.sectionLabel}>ACTIVE TASKS</Text>
@@ -335,6 +309,29 @@ export default function DashboardScreen() {
             ))}
           </View>
         )}
+
+        {/* Mission form (only when no active tasks) */}
+        {activeCount === 0 && (
+          <View ref={onboardingRefs.mission} onLayout={event => { onboardingRefs.sectionYs.current.mission = event.nativeEvent.layout.y; }}>
+            <MissionForm
+              onStart={handleCreateTask}
+              accentColor={accentColor}
+              focusSessionId={focusSessionId}
+              initialDurationMinutes={suggestedDurationMinutes}
+            />
+          </View>
+        )}
+
+        {/* Daily challenge */}
+        <DailyChallenge
+          sessionsToday={Number(user?.sessions_today ?? 0)}
+          minutesToday={Number(user?.minutes_today  ?? 0)}
+          skillsToday={Number(user?.skills_today    ?? 0)}
+          claimedToday={claimedToday}
+          onClaim={handleDailyChallengeClaim}
+        />
+
+        <StreakStrip last7Days={user?.last_7_days ?? []} />
 
         {/* Skills grid */}
         {skills.length > 0 && (
@@ -375,39 +372,7 @@ const styles = StyleSheet.create({
   scrollContent: { padding: 16, gap: 14, paddingBottom: 40 },
 
   hint: { flexDirection: "row", alignItems: "center", gap: 8 },
-  hintIcon: { color: COLORS.accent, fontSize: 13 },
   hintText: { color: COLORS.textMuted, fontSize: 13, fontFamily: FONTS.semiBold },
-
-  // ── Running session banner ──
-  runningBanner: {
-    flexDirection:   "row",
-    alignItems:      "center",
-    gap:             10,
-    backgroundColor: "rgba(0,0,0,0.22)",
-    borderWidth:     1,
-    borderColor:     "rgba(239,68,68,0.25)",
-    borderRadius:    10,
-    padding:         12,
-  },
-  runDot: {
-    width:           8,
-    height:          8,
-    borderRadius:    4,
-    backgroundColor: "#ef4444",
-  },
-  runInfo: { flex: 1 },
-  runLabel: {
-    color:         "rgba(239,68,68,0.8)",
-    fontSize:      9,
-    fontFamily:    FONTS.bold,
-    letterSpacing: 2,
-    marginBottom:  2,
-  },
-  runTask: {
-    color:      "#f8fafc",
-    fontSize:   13,
-    fontFamily: FONTS.semiBold,
-  },
 
   sectionLabel: {
     color:         "rgba(255,255,255,0.3)",

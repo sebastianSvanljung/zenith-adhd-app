@@ -46,6 +46,7 @@ function resolvePlanTier(purchasePackage) {
   return null;
 }
 
+/** @param {{ purchasePackage: import("react-native-purchases").PurchasesPackage, accentColor: string, purchaseLoading: boolean, onPress: () => void, labelOverride?: string }} props */
 function PurchaseButton({ purchasePackage, accentColor, purchaseLoading, onPress, labelOverride }) {
   const planTier = resolvePlanTier(purchasePackage);
   return (
@@ -381,7 +382,7 @@ export default function SettingsScreen({ navigation }) {
         </Text>
 
         <View style={styles.versionBadge}>
-          <Text style={styles.versionText}>v{Constants.expoConfig?.version ?? "1.3.0"}</Text>
+          <Text style={styles.versionText}>v{Constants.expoConfig?.version ?? "1.4.0"}</Text>
         </View>
       </ScrollView>
 
@@ -421,6 +422,7 @@ export default function SettingsScreen({ navigation }) {
   );
 }
 
+/** @param {{ label: string, value: React.ReactNode, valueColor?: string, numberOfLines?: number }} props */
 function Row({ label, value, valueColor, numberOfLines }) {
   return (
     <View style={rowStyles.row}>

@@ -10,15 +10,8 @@ import ScreenHeader from "../components/ScreenHeader";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
+import { RARITY_COLORS } from "../constants/loot";
 import { fetchAchievements } from "../services/api";
-
-const RARITY_COLORS = {
-  Uncommon:  "#4ade80",
-  Rare:      "#60a5fa",
-  Epic:      "#a855f7",
-  Legendary: "#fbbf24",
-  Mythic:    "#f472b6",
-};
 
 const MEDALS_BY_RARITY = {
   Uncommon:  1,
@@ -36,7 +29,7 @@ function formatUnlockDate(timestamp) {
 
 function AchievementCard({ achievement, accentColor }) {
   const isUnlocked  = Boolean(achievement.unlocked_at);
-  const rarityColor = RARITY_COLORS[achievement.lootRarity] ?? accentColor;
+  const rarityColor = RARITY_COLORS[achievement.lootRarity?.toLowerCase()] ?? accentColor;
   const medalCount  = MEDALS_BY_RARITY[achievement.lootRarity] ?? 1;
 
   const threshold      = Number(achievement.threshold ?? 0);

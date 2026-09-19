@@ -16,7 +16,7 @@ const LAST_DURATION_KEY = "zenith_last_duration";
 const DEFAULT_SKILL     = "Resolve";
 const DEFAULT_DURATION  = 30;
 
-export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
+export default function MissionForm({ onStart, accentColor = "#22d3ee", focusSessionId = null, initialDurationMinutes = null }) {
   const { user } = useUser();
   const accountTier = user?.account_tier ?? 0;
 
@@ -37,6 +37,13 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
       .catch(() => {});
   }, []);
 
+  // A scheduled Focus Together session's agreed-on duration takes priority
+  // over whatever duration was last used — starting from that screen should
+  // land here already set to what was actually agreed with the friend.
+  useEffect(() => {
+    if (initialDurationMinutes) setDuration(initialDurationMinutes);
+  }, [initialDurationMinutes]);
+
   // No point calling the API for a tier that can't have any templates.
   useEffect(() => {
     if (accountTier <= 0) { setTemplates([]); return; }
@@ -51,7 +58,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
     if (!canStart || busy) return;
     setBusy(true);
     try {
-      await onStart({ taskName: taskName.trim(), durationMinutes: duration, skillName: skill });
+      await onStart({ taskName: taskName.trim(), durationMinutes: duration, skillName: skill, focusSessionId });
       AsyncStorage.multiSet([[LAST_SKILL_KEY, skill], [LAST_DURATION_KEY, String(duration)]]).catch(() => {});
       setTaskName("");
     } finally { setBusy(false); }

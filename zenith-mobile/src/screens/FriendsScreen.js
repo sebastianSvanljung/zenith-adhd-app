@@ -19,6 +19,24 @@ function SectionLabel({ text }) {
   return <Text style={styles.sectionLabel}>{text}</Text>;
 }
 
+// Returns the message to show for a known error code from the friends API,
+// or null when the code isn't recognized — the caller supplies its own fallback.
+function friendErrorMessage(errorCode) {
+
+  const messages = {
+    CODE_NOT_FOUND: "This code doesn't exist.",
+    CANNOT_FRIEND_SELF: "That's your own code.",
+    ALREADY_FRIENDS: "You're already friends with that user.",
+    REQUEST_ALREADY_EXISTS: "You've already sent them a request.",
+    TOO_MANY_PENDING_REQUESTS: "You have too many pending requests — try again later.",
+  };
+
+  if (errorCode in messages) {
+    return messages[errorCode];
+  }
+  else return null;
+}
+
 export default function FriendsScreen({ navigation }) {
   const { accentColor } = useTheme() || {};
   const [query, setQuery]     = useState("");
@@ -33,6 +51,7 @@ export default function FriendsScreen({ navigation }) {
   const [redeemValue, setRedeemValue] = useState("");
   const [redeeming, setRedeeming]     = useState(false);
   const [redeemMessage, setRedeemMessage] = useState(null);
+  const [addMessage, setAddMessage] = useState(null);
   const debounceRef = useRef(null);
 
   useEffect(() => {
@@ -72,12 +91,7 @@ export default function FriendsScreen({ navigation }) {
       setRedeemValue("");
       loadFriends();
     } catch (err) {
-      const errorCode = err.response?.data?.error;
-      const text =
-        errorCode === "CODE_NOT_FOUND"        ? "That code doesn't match anyone." :
-        errorCode === "CANNOT_FRIEND_SELF"    ? "That's your own code." :
-        errorCode === "REQUEST_ALREADY_EXISTS" ? "You've already sent them a request." :
-        "Couldn't redeem that code — try again.";
+      const text = friendErrorMessage(err.response?.data?.error) ?? "Couldn't redeem that code — try again.";
       setRedeemMessage({ ok: false, text });
     } finally {
       setRedeeming(false);
@@ -100,6 +114,7 @@ export default function FriendsScreen({ navigation }) {
 
   useEffect(() => {
     clearTimeout(debounceRef.current);
+    setAddMessage(null);
     if (query.trim().length < 2) {
       setResults([]);
       return;
@@ -115,12 +130,15 @@ export default function FriendsScreen({ navigation }) {
   }, [query]);
 
   const handleAdd = async (userId) => {
+    setAddMessage(null);
     try {
       const response = await sendFriendRequest(userId);
       const status = response.data?.status === "ACCEPTED" ? "ACCEPTED" : "PENDING";
       setResults(prev => prev.map(row => (row.id === userId ? { ...row, friendship_status: status, requested_by_me: true } : row)));
       loadFriends();
-    } catch {}
+    } catch (err) {
+      setAddMessage(friendErrorMessage(err.response?.data?.error) ?? "Couldn't send that request — try again.");
+    }
   };
 
   const handleAccept = async (id) => {
@@ -222,6 +240,7 @@ export default function FriendsScreen({ navigation }) {
           autoCapitalize="none"
           returnKeyType="search"
         />
+        {addMessage && <Text style={[styles.redeemMessage, { color: COLORS.red }]}>{addMessage}</Text>}
 
         {searching && <ActivityIndicator color={accentColor} style={styles.spinner} />}
 

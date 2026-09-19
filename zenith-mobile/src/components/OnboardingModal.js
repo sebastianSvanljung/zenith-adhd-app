@@ -9,6 +9,7 @@ import { useTheme } from "../context/ThemeContext";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import onboardingRefs from "../utils/onboardingRefs";
+import { markOnboardingComplete } from "../services/api";
 
 // The actual Zenith mark (ascending bars) redrawn as plain Views instead of
 // using the app icon PNG — that file has an opaque navy background baked in
@@ -36,9 +37,10 @@ function ZenithMark({ color, size = 32 }) {
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
-// StyleSheet.absoluteFillObject alone doesn't reliably fill its parent on this
-// SDK (same rendering regression fixed in SolarBackdrop) — use explicit
-// dimensions everywhere instead of the bare spread.
+// StyleSheet.absoluteFillObject no longer exists in this React Native version (it was
+// removed; use StyleSheet.absoluteFill). This screen-sized object predates that
+// finding and works, so it stays rather than being touched during onboarding.
+/** @type {import("react-native").ViewStyle} */
 const ABSOLUTE_FILL = { position: "absolute", top: 0, left: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT };
 
 const SPOTLIGHT_PADDING   = 12;  // gap between element edge and the spotlight ring
@@ -228,9 +230,17 @@ export default function OnboardingModal({
     }
   }
 
+  // Remembered on the phone (instant, works offline) and on the account, so a
+  // reinstall or a new device does not replay it. The account write is
+  // best-effort: the app also backfills it on the next launch.
+  const rememberOnboardingDone = async () => {
+    await AsyncStorage.setItem(ONBOARDING_KEY(userId), "1");
+    markOnboardingComplete().catch(() => {});
+  };
+
   const goToNextStep = async () => {
     if (isLastStep) {
-      await AsyncStorage.setItem(ONBOARDING_KEY(userId), "1");
+      await rememberOnboardingDone();
       if (navigation?.isReady?.()) navigation.navigate("Home");
       onClose();
       return;
@@ -246,7 +256,7 @@ export default function OnboardingModal({
   };
 
   const skipOnboarding = async () => {
-    await AsyncStorage.setItem(ONBOARDING_KEY(userId), "1");
+    await rememberOnboardingDone();
     if (navigation?.isReady?.()) navigation.navigate("Home");
     onClose();
   };
@@ -259,6 +269,7 @@ export default function OnboardingModal({
   //   1. Fits below the spotlight → place below
   //   2. Fits above the spotlight → place above
   //   3. Neither fits (e.g. huge element near top) → pin to top-center
+  /** @returns {import("react-native").ViewStyle} */
   function getCardContainerStyle() {
     if (!spotlight) {
       return styles.cardContainerCentered;
@@ -366,7 +377,7 @@ export default function OnboardingModal({
           {currentStep.id === "welcome" ? (
             <ZenithMark color={activeAccentColor} size={36} />
           ) : (
-            <Ionicons name={currentStep.icon} size={32} color={activeAccentColor} />
+            <Ionicons name={/** @type {import("../types").IoniconName} */ (currentStep.icon)} size={32} color={activeAccentColor} />
           )}
         </View>
         <Text style={styles.stepTitle}>{currentStep.title}</Text>

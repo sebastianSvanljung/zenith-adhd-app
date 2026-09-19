@@ -7,14 +7,23 @@ import { CREDITS_ICON } from "../constants/currency";
 
 const TaskContext = createContext(null);
 
+// How long a reward screen can sit untouched before the contract is cleaned up anyway.
+const FINISH_FALLBACK_MS = 60000;
+
+// Finishing the reward screen closes the session modal; the level-up modal waits
+// a moment so it isn't asked to open while that one is still sliding away, which
+// iOS can silently refuse.
+const MODAL_SETTLE_MS = 500;
+
 export function TaskProvider({ children }) {
   const { user, fetchUser, refreshToken, userId, markAchievementsUnseen } = useUser();
   const [contracts,     setContracts]     = useState([]);
   const [notifications, setNotifications] = useState([]);
-  const [loot,          setLoot]          = useState(null);
   const [levelUpData,   setLevelUpData]   = useState(null);
   const [prestigeData,  setPrestigeData]  = useState(null);
   const pendingMilestone = React.useRef(null);
+  // Celebrations held back until the player leaves the reward screen, by task id.
+  const celebrationsRef = React.useRef({});
 
   // Returns the freshly fetched list so callers can react to it immediately —
   // reading the `contracts` state right after this resolves would still see the
@@ -52,10 +61,10 @@ export function TaskProvider({ children }) {
     setTimeout(() => setNotifications(prev => prev.filter(n => n.id !== id)), 4000);
   }, []);
 
-  const handleCreateTask = useCallback(async ({ taskName, durationMinutes, skillName }) => {
+  const handleCreateTask = useCallback(async ({ taskName, durationMinutes, skillName, focusSessionId }) => {
     await refreshToken();
     const hadNoActiveSession = contracts.length === 0;
-    const res = await createTask({ taskName, durationMinutes, skillName });
+    const res = await createTask({ taskName, durationMinutes, skillName, focusSessionId });
     await loadContracts();
     if (hadNoActiveSession) {
       beginSessionActivity({ title: taskName, skillName, durationMinutes });
@@ -66,27 +75,34 @@ export function TaskProvider({ children }) {
     return res.data;
   }, [refreshToken, loadContracts, contracts]);
 
+  // Runs once the player is done with the reward screen (Continue), or after a
+  // fallback delay if they never tap it. Drops the finished contract, plays the
+  // level-up / milestone celebrations that were held back so they don't cover
+  // the reward reveal, and refreshes contracts and the user from the server.
+  // Safe to call twice for the same task — the second call finds nothing to do
+  // but the refresh, which is harmless.
+  const finishCompletion = useCallback((taskId) => {
+    removeContract(taskId);
+    const celebrate = celebrationsRef.current[taskId];
+    delete celebrationsRef.current[taskId];
+    if (celebrate) setTimeout(celebrate, MODAL_SETTLE_MS);
+
+    (async () => {
+      try {
+        const [freshContracts] = await Promise.all([loadContracts(), fetchUser()]);
+        if (freshContracts && freshContracts.length === 0) endSessionActivity();
+      } catch (refreshError) {
+        console.error("[TaskContext] post-completion refresh failed:", refreshError.message);
+      }
+    })();
+  }, [removeContract, loadContracts, fetchUser]);
+
   const handleComplete = useCallback(async (taskId) => {
     try {
       await refreshToken();
       const oldStreak = user?.streak ?? 0;
       const res = await completeTask(String(taskId));
       cancelSessionCompleteNotification(taskId);
-      // Delay contract refresh so DoneOverlay has time to show the reward animation
-      // before the modal closes due to the active contract disappearing.
-      // Caught rather than left to reject silently — this is the only thing that
-      // closes the session-complete modal, so a network hiccup here must never
-      // leave someone stuck looking at it with no way out (DoneOverlay's own
-      // "Continue" button covers the same case on demand, but this must not fail
-      // silently even if nobody notices they need to tap it).
-      setTimeout(async () => {
-        try {
-          const [freshContracts] = await Promise.all([loadContracts(), fetchUser()]);
-          if (freshContracts && freshContracts.length === 0) endSessionActivity();
-        } catch (refreshError) {
-          console.error("[TaskContext] post-completion refresh failed:", refreshError.message);
-        }
-      }, 4000);
 
       const {
         reward, leveledUp, newLevel, skillLeveledUp, skillHit99, newSkillLevel,
@@ -94,96 +110,97 @@ export function TaskProvider({ children }) {
       } = res.data;
       const newStreak = res.data.user?.streak ?? 0;
 
-      // Loot isn't shown here — completion has two different callers (the
-      // full-screen SessionScreen and the Dashboard's inline ContractCard),
-      // each with its own reveal animation already in progress at this exact
-      // moment, and popping a global Modal on top of either right now would
-      // cut that animation off before it's visible. Each caller reads
-      // result.drop from what this function returns and shows loot once its
-      // own reveal has actually finished.
-
-      // Build milestone payload for the modal (used below to sequence it correctly)
-      const milestonePayload = milestone ? {
-        type:            "milestone",
-        days:            milestone.days,
-        credits_earned:  milestone.credits_earned,
-        loot:            milestone.loot,
-        shield_unlocked: milestone.shield_unlocked,
-      } : null;
-
-      // Trigger the right celebration based on what happened.
-      // Milestone is always sequenced after any level-up to avoid two modals stacking.
-      const hasLevelCelebration = skillHit99 || leveledUp || skillLeveledUp;
-
-      if (skillHit99) {
-        setLevelUpData({
-          type:      "skill99",
-          skillName: res.data.skill_name || null,
-          level:     99,
-          xpGain:    reward,
-          tier:      user?.account_tier ?? 0,
-        });
-      } else if (leveledUp) {
-        setLevelUpData({
-          type:      "totalLevelUp",
-          level:     newLevel,
-          xpGain:    reward,
-          skillName: res.data.skill_name || null,
-          tier:      user?.account_tier ?? 0,
-        });
-      } else if (skillLeveledUp) {
-        setLevelUpData({
-          type:      "skillLevelUp",
-          skillName: res.data.skill_name || null,
-          level:     newSkillLevel,
-          xpGain:    reward,
-          tier:      user?.account_tier ?? 0,
-          skillMilestoneCredits: skill_milestone_credits || 0,
-        });
-      } else if (reward) {
-        addNotification({ type: "success", message: `+${reward} XP earned` });
-      }
-
-      if (milestonePayload) {
-        if (hasLevelCelebration) {
-          // Queue the milestone to fire after the level-up modal auto-dismisses.
-          // The slowest auto-dismiss is skill99 at 5000ms; add 1s buffer.
-          pendingMilestone.current = milestonePayload;
-          setTimeout(() => {
-            if (pendingMilestone.current) {
-              setLevelUpData(pendingMilestone.current);
-              pendingMilestone.current = null;
-            }
-          }, 6000);
-        } else {
-          setLevelUpData(milestonePayload);
-        }
-      }
-
-      // Streak increment notification (only if no full milestone modal is showing)
-      if (newStreak > oldStreak && !milestonePayload) {
-        addNotification({ type: "success", message: `${newStreak}-day streak` + (streak_bonus ? `  ${CREDITS_ICON} +${streak_bonus} Credits` : "") });
-      }
-
+      // The reward screen (RewardCard) plays the reveal itself — XP, skill bar,
+      // extras, and any loot drop — and calls finishCompletion when the player
+      // taps Continue. Everything below that would pop a modal or toast on top of
+      // that reveal is held in celebrationsRef until then.
       if ((res.data.achievements_unlocked ?? []).length > 0) markAchievementsUnseen();
 
-      // Reward was reduced or zeroed because this task's window overlapped
-      // another completed one — surfaced so a genuine overlap doesn't look
-      // like a shortfall with no explanation.
-      if (overlap_minutes > 0) {
-        addNotification({ type: "info", message: "Partial credit — overlapped another session" });
-      }
+      const celebrate = () => {
+        // Build milestone payload for the modal (used below to sequence it correctly)
+        const milestonePayload = milestone ? {
+          type:            "milestone",
+          days:            milestone.days,
+          credits_earned:  milestone.credits_earned,
+          loot:            milestone.loot,
+          shield_unlocked: milestone.shield_unlocked,
+        } : null;
+
+        // Trigger the right celebration based on what happened.
+        // Milestone is always sequenced after any level-up to avoid two modals stacking.
+        const hasLevelCelebration = skillHit99 || leveledUp || skillLeveledUp;
+
+        if (skillHit99) {
+          setLevelUpData({
+            type:      "skill99",
+            skillName: res.data.skill_name || null,
+            level:     99,
+            xpGain:    reward,
+            tier:      user?.account_tier ?? 0,
+          });
+        } else if (leveledUp) {
+          setLevelUpData({
+            type:      "totalLevelUp",
+            level:     newLevel,
+            xpGain:    reward,
+            skillName: res.data.skill_name || null,
+            tier:      user?.account_tier ?? 0,
+          });
+        } else if (skillLeveledUp) {
+          setLevelUpData({
+            type:      "skillLevelUp",
+            skillName: res.data.skill_name || null,
+            level:     newSkillLevel,
+            xpGain:    reward,
+            tier:      user?.account_tier ?? 0,
+            skillMilestoneCredits: skill_milestone_credits || 0,
+          });
+        }
+
+        if (milestonePayload) {
+          if (hasLevelCelebration) {
+            // Queue the milestone to fire after the level-up modal auto-dismisses.
+            // The slowest auto-dismiss is skill99 at 5000ms; add 1s buffer.
+            pendingMilestone.current = milestonePayload;
+            setTimeout(() => {
+              if (pendingMilestone.current) {
+                setLevelUpData(pendingMilestone.current);
+                pendingMilestone.current = null;
+              }
+            }, 6000);
+          } else {
+            setLevelUpData(milestonePayload);
+          }
+        }
+
+        // Streak increment notification (only if no full milestone modal is showing)
+        if (newStreak > oldStreak && !milestonePayload) {
+          addNotification({ type: "success", message: `${newStreak}-day streak` + (streak_bonus ? `  ${CREDITS_ICON} +${streak_bonus} Credits` : "") });
+        }
+
+        // Reward was reduced or zeroed because this task's window overlapped
+        // another completed one — surfaced so a genuine overlap doesn't look
+        // like a shortfall with no explanation.
+        if (overlap_minutes > 0) {
+          addNotification({ type: "info", message: "Partial credit — overlapped another session" });
+        }
+      };
+      celebrationsRef.current[taskId] = celebrate;
+
+      // Fallback for a reward screen nobody taps Continue on: the contract, the
+      // held celebrations and the Live Activity must still get cleaned up.
+      setTimeout(() => finishCompletion(taskId), FINISH_FALLBACK_MS);
 
       return res.data;
     } catch (err) {
       addNotification({ type: "error", message: "Could not collect reward" });
-      // Re-thrown so the caller (SessionScreen's handleCollect) knows the
+      // Re-thrown so the caller (RewardCard's handleCollect) knows the
       // completion genuinely failed and doesn't fall back to a fake reward
       // preview, then show the full celebration screen for a session the
       // server never actually marked complete.
       throw err;
     }
-  }, [refreshToken, loadContracts, fetchUser, addNotification, markAchievementsUnseen, user?.streak, user?.account_tier]);
+  }, [refreshToken, finishCompletion, addNotification, markAchievementsUnseen, user?.streak, user?.account_tier]);
 
   const handleAbort = useCallback(async (taskId) => {
     try {
@@ -264,9 +281,8 @@ export function TaskProvider({ children }) {
 
   return (
     <TaskContext.Provider value={{
-      contracts, loadContracts, removeContract,
+      contracts, loadContracts, removeContract, finishCompletion,
       notifications, addNotification,
-      loot, setLoot,
       levelUpData, setLevelUpData, dismissLevelUp,
       prestigeData, setPrestigeData,
       handleCreateTask, handleComplete, handleAbort, handlePause, handleResume,

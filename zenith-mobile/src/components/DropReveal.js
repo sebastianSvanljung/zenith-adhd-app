@@ -1,0 +1,204 @@
+import React, { useEffect, useRef, useState } from "react";
+import { View, Text, TouchableOpacity, StyleSheet, Animated } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { useAudioPlayer } from "expo-audio";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { COLORS } from "../constants/colors";
+import { FONTS } from "../constants/fonts";
+import { CREDITS_ICON } from "../constants/currency";
+import { RARITY_COLORS, RARITY_EMBLEMS, rarityKeyOf } from "../constants/loot";
+import { shareViewAsImage } from "../utils/shareCard";
+import SparkBurst from "./SparkBurst";
+
+// One file per rarity, so a real distinct sound can replace any single file
+// later with zero code changes — right now they're all the same placeholder.
+// When real sounds get sourced, aim for the same escalation as everything
+// else here: something plain for Junk, something genuinely rich for Mythic.
+const LOOT_SOUND_SOURCE = {
+  junk:      require("../../assets/loot-sounds/junk.wav"),
+  uncommon:  require("../../assets/loot-sounds/uncommon.wav"),
+  rare:      require("../../assets/loot-sounds/rare.wav"),
+  epic:      require("../../assets/loot-sounds/epic.wav"),
+  legendary: require("../../assets/loot-sounds/legendary.wav"),
+  mythic:    require("../../assets/loot-sounds/mythic.wav"),
+};
+
+// How long the sealed emblem builds tension before it flips, and how big the
+// emblem is once it has. Both escalate with rarity: a Junk drop resolves
+// almost instantly, a Mythic makes you wait for it.
+const SUSPENSE_MS = { junk: 200, uncommon: 250, rare: 450, epic: 650, legendary: 850, mythic: 1000 };
+const EMBLEM_SIZE = { junk: 64,  uncommon: 72,  rare: 84,  epic: 96,  legendary: 104,  mythic: 112 };
+const STAGE_PADDING = 48; // room around the emblem for the glow and sparks
+const SETTLE_MS = 250;    // pause after the flip before the reward screen moves on
+
+// Epic/Legendary/Mythic each get a bigger celebration than the last, not the
+// identical treatment — Mythic is supposed to be the single best outcome the
+// loot system can produce, so it needs to read as more than "Epic in a
+// different color". hapticPulses is how many extra Heavy impacts follow the
+// initial Success notification. Rare gets a glow only (sparkCount 0), and
+// Junk/Uncommon none — a genuine step up at each tier without blurring them.
+const CELEBRATION_BY_RARITY = {
+  rare:      { sparkCount: 0,  sparkDistance: 0,   glowAlpha: "22", burstDuration: 0,   hapticPulses: 0 },
+  epic:      { sparkCount: 6,  sparkDistance: 70,  glowAlpha: "30", burstDuration: 650, hapticPulses: 0 },
+  legendary: { sparkCount: 10, sparkDistance: 90,  glowAlpha: "3c", burstDuration: 750, hapticPulses: 1 },
+  mythic:    { sparkCount: 14, sparkDistance: 110, glowAlpha: "48", burstDuration: 900, hapticPulses: 2 },
+};
+
+// Its own component because useAudioPlayer is a hook and each drop only ever
+// needs one file. Mounted from the start so the sound is loaded by the time the
+// emblem flips, and only played when `play` turns true.
+function DropSound({ rarityKey, play }) {
+  const player = useAudioPlayer(LOOT_SOUND_SOURCE[rarityKey] ?? LOOT_SOUND_SOURCE.junk);
+  useEffect(() => {
+    if (!play) return;
+    player.seekTo(0).catch(() => {});
+    player.play();
+  }, [play]);
+  return null;
+}
+
+// A loot drop shown inside the reward screen: a sealed emblem that pulses for a
+// beat, then flips to the real rarity. onDone fires once, shortly after the flip.
+export default function DropReveal({ drop, onDone }) {
+  const reduceMotion = useReducedMotion();
+  const rarityKey    = rarityKeyOf(drop);
+  const color        = RARITY_COLORS[rarityKey] ?? RARITY_COLORS.common;
+  const emblemName   = RARITY_EMBLEMS[rarityKey] ?? RARITY_EMBLEMS.junk;
+  const size         = EMBLEM_SIZE[rarityKey] ?? EMBLEM_SIZE.junk;
+  const stageSize    = size + STAGE_PADDING;
+  const celebration  = CELEBRATION_BY_RARITY[rarityKey] ?? null;
+  const isShareable  = celebration !== null && celebration.sparkCount > 0;
+  const rarityName   = rarityKey.toUpperCase();
+
+  const [revealed, setRevealed] = useState(false);
+  const pulse   = useRef(new Animated.Value(0)).current;
+  const pop     = useRef(new Animated.Value(reduceMotion ? 1 : 0.5)).current;
+  const shareRef = useRef(null);
+
+  // Suspense: the sealed emblem breathes until it's time to flip. Reduce Motion
+  // skips the wait entirely, since the wait is the animation.
+  useEffect(() => {
+    if (reduceMotion) { setRevealed(true); return; }
+
+    Haptics.selectionAsync();
+    const breathing = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 420, useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 0, duration: 420, useNativeDriver: true }),
+    ]));
+    breathing.start();
+    const flipTimer = setTimeout(() => { breathing.stop(); setRevealed(true); }, SUSPENSE_MS[rarityKey] ?? 500);
+
+    return () => { clearTimeout(flipTimer); breathing.stop(); };
+  }, []);
+
+  // The flip: haptics, the emblem springing in, then a short settle before
+  // handing control back to the reward screen.
+  useEffect(() => {
+    if (!revealed) return;
+
+    const pulseTimers = [];
+    if (celebration) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      for (let index = 0; index < celebration.hapticPulses; index++) {
+        pulseTimers.push(setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy), 300 + index * 250));
+      }
+    } else {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
+
+    if (!reduceMotion) {
+      Animated.spring(pop, { toValue: 1, useNativeDriver: true, tension: 90, friction: 7 }).start();
+    }
+    const settleTimer = setTimeout(onDone, reduceMotion ? 0 : SETTLE_MS);
+
+    return () => { clearTimeout(settleTimer); pulseTimers.forEach(clearTimeout); };
+  }, [revealed]);
+
+  const sealedScale   = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.06] });
+  const sealedOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] });
+  const emblemBox     = { width: size, height: size, borderRadius: size / 2 };
+
+  return (
+    <View style={styles.wrap}>
+      <DropSound rarityKey={rarityKey} play={revealed} />
+
+      {/* Everything captured when sharing — the Share button lives outside this. */}
+      <View
+        ref={shareRef}
+        collapsable={false}
+        style={styles.shareable}
+        accessible={revealed}
+        accessibilityLabel={`${rarityName} drop, ${drop.credits_earned} Credits`}
+      >
+        <View style={{ width: stageSize, height: stageSize, alignItems: "center", justifyContent: "center" }}>
+          {revealed && celebration && (
+            <View style={[styles.glow, { width: stageSize, height: stageSize, borderRadius: stageSize / 2, backgroundColor: color + celebration.glowAlpha }]} />
+          )}
+          {revealed && celebration && celebration.sparkCount > 0 && !reduceMotion && (
+            <SparkBurst color={color} celebration={celebration} glyph={CREDITS_ICON} />
+          )}
+
+          {revealed ? (
+            <Animated.View style={[styles.emblem, emblemBox, { borderColor: color, backgroundColor: color + "22", transform: [{ scale: pop }] }]}>
+              <Ionicons name={emblemName} size={size * 0.5} color={color} />
+            </Animated.View>
+          ) : (
+            <Animated.View style={[styles.emblem, emblemBox, styles.sealed, { opacity: sealedOpacity, transform: [{ scale: sealedScale }] }]}>
+              <Ionicons name="help" size={size * 0.5} color="rgba(255,255,255,0.45)" />
+            </Animated.View>
+          )}
+        </View>
+
+        {/* Kept in the layout (just invisible) until the flip, so the screen doesn't jump. */}
+        <Text style={[styles.rarityName, { color, opacity: revealed ? 1 : 0 }]}>{rarityName}</Text>
+        <Text style={[styles.credits, { opacity: revealed ? 1 : 0 }]}>{CREDITS_ICON} +{drop.credits_earned}</Text>
+        {isShareable && <Text style={[styles.wordmark, { opacity: revealed ? 1 : 0 }]}>ZENITH</Text>}
+      </View>
+
+      {isShareable && (
+        <TouchableOpacity
+          style={[styles.shareBtn, { borderColor: color, opacity: revealed ? 1 : 0 }]}
+          onPress={() => shareViewAsImage(shareRef, "Share your drop")}
+          disabled={!revealed}
+          accessibilityRole="button"
+          accessibilityLabel="Share this drop"
+        >
+          <Text style={[styles.shareText, { color }]}>Share</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap:      { alignSelf: "stretch", alignItems: "center", gap: 10 },
+  shareable: { alignSelf: "stretch", alignItems: "center", gap: 6 },
+  glow:      { position: "absolute" },
+  emblem: {
+    borderWidth:    2,
+    alignItems:     "center",
+    justifyContent: "center",
+  },
+  sealed: {
+    borderColor:     "rgba(255,255,255,0.25)",
+    borderStyle:     "dashed",
+    backgroundColor: "rgba(255,255,255,0.05)",
+  },
+  rarityName: { fontFamily: FONTS.monoBold, fontSize: 18, letterSpacing: 4 },
+  credits:    { color: COLORS.gold, fontFamily: FONTS.monoBold, fontSize: 24 },
+  wordmark: {
+    color:         "rgba(255,255,255,0.25)",
+    fontSize:      10,
+    fontFamily:    FONTS.bold,
+    letterSpacing: 4,
+    marginTop:     2,
+  },
+  shareBtn: {
+    borderWidth:       1,
+    borderRadius:      8,
+    paddingHorizontal: 22,
+    paddingVertical:   8,
+  },
+  shareText: { fontSize: 12, fontFamily: FONTS.bold, letterSpacing: 1 },
+});

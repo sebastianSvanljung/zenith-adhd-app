@@ -24,7 +24,6 @@ import { UserProvider } from "./src/context/UserContext";
 import { TaskProvider, useTasks } from "./src/context/TaskContext";
 import { ThemeProvider } from "./src/context/ThemeContext";
 import AppNavigator from "./src/navigation/AppNavigator";
-import LootDisplay       from "./src/components/LootDisplay";
 import LevelUpModal      from "./src/components/LevelUpModal";
 import PrestigeCinematic from "./src/components/PrestigeCinematic";
 import LoadingScreen     from "./src/components/LoadingScreen";
@@ -68,14 +67,10 @@ function AppContent({ children }) {
 }
 
 function Overlays() {
-  const { loot, setLoot, levelUpData, dismissLevelUp, prestigeData, setPrestigeData } = useTasks();
+  const { levelUpData, dismissLevelUp, prestigeData, setPrestigeData } = useTasks();
 
   return (
     <>
-      <LootDisplay
-        loot={loot}
-        onDismiss={() => setLoot(null)}
-      />
       <LevelUpModal
         data={levelUpData}
         onDismiss={dismissLevelUp}
