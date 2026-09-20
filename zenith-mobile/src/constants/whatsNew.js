@@ -13,7 +13,7 @@ export const WHATS_NEW_RELEASES = [
     version: "1.4.0",
     icon:    "calendar-outline",
     title:   "Plan it together",
-    body:    "Schedule a Focus session with a friend. Pick a time and a length, they say yes, and you both get a reminder. Finished sessions now end on a new reward screen too: your skill's bar fills and any loot is revealed right there.",
+    body:    "Schedule a Focus session with a friend. Pick a time and a length, they say yes, and you both get a reminder. Shortly before it starts, a card on your Dashboard gives you both the same random focus, and the session begins on its own if the app is open. Finished sessions now end on a new reward screen too: your skill's bar fills and any loot is revealed right there.",
   },
 ];
 

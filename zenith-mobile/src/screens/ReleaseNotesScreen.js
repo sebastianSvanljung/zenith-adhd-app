@@ -22,10 +22,11 @@ const CHANGELOG = [
     version: "1.4.0",
     title:   "Scheduled Focus Together",
     entries: [
-      { tag: "NEW",    text: "Schedule a Focus Together session with a friend — pick a time (In 30 min, This evening, Tomorrow morning) and a length, they accept or decline, and you both get a reminder before it starts" },
-      { tag: "NEW",    text: "Starting a scheduled session shows whether your friend has started too. If they haven't joined, you get a 10 minute window before it just says so — start whenever you're ready" },
+      { tag: "NEW",    text: "Schedule a Focus Together session with a friend — pick a time (In 30 min, This evening, Tomorrow morning) and a length, they accept or decline, and you both get a reminder 5 minutes before it starts" },
+      { tag: "NEW",    text: "Shortly before the start, a card appears on your Dashboard with a countdown. You and your friend get the same random skill and task to start on (re-roll it up to 3 times if it doesn't suit you), and if the app is open at the scheduled time your session begins on its own. If it isn't, tap Begin on the card. It shows whether your friend has started too, and if they haven't joined you get a 10 minute window before it just says so" },
       { tag: "NEW",    text: "A new session-complete screen: your XP counts up, your skill's bar fills (with a level-up moment when it crosses one), and any loot drop is revealed on the same screen instead of a separate pop-up" },
       { tag: "CHANGE", text: "Loot drops start as a sealed emblem and flip to the real rarity — the rarer the drop, the longer the wait. Rarity now has a big vector emblem instead of a small symbol" },
+      { tag: "CHANGE", text: "Your timezone, which sets your Neural Clock windows, now only updates once every 24 hours, so a session can't be moved into a better window by changing it" },
       { tag: "CHANGE", text: "The Neural Clock multiplier is locked in when a session starts, so what you see at the beginning is what your skill XP gets, even if the session runs into another window" },
       { tag: "CHANGE", text: "Your running session now sits at the top of the Dashboard, above the daily challenge and streak" },
       { tag: "CHANGE", text: "What's New now shows every release you missed, not only the latest" },

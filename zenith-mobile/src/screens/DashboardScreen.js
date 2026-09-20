@@ -13,10 +13,11 @@ import StatHUD          from "../components/StatHUD";
 import MissionForm      from "../components/MissionForm";
 import ContractCard     from "../components/ContractCard";
 import DailyChallenge   from "../components/DailyChallenge";
+import ScheduledSessionCard from "../components/ScheduledSessionCard";
 import StreakStrip      from "../components/StreakStrip";
 import onboardingRefs   from "../utils/onboardingRefs";
 import { COLORS } from "../constants/colors";
-import { SKILL_ICONS } from "../constants/skills";
+import SkillIcon from "../components/SkillIcon";
 import { FONTS } from "../constants/fonts";
 import { RADIUS } from "../constants/layout";
 import { CREDITS_ICON } from "../constants/currency";
@@ -65,7 +66,6 @@ function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = "#22d3ee" }
   const nextLevelXP      = Math.max(skill.next_level_xp ?? 100, 1);
   const prestigeLevel    = skill.prestige_level ?? 0;
   const displayName      = (skill.skill_name || "").toUpperCase();
-  const skillIcon        = SKILL_ICONS[displayName];
   const tierStyle        = TIER_STYLES[getTierKey(currentLevel)];
   const canPrestige      = currentLevel >= 99;
   const hasPrestigeBoost = skill.prestige_boost_until && new Date(skill.prestige_boost_until) > new Date();
@@ -81,9 +81,7 @@ function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = "#22d3ee" }
       { borderColor: tierStyle.borderColor, backgroundColor: tierStyle.cardBackground },
     ]}>
 
-      {skillIcon && (
-        <Ionicons name={skillIcon} size={13} color={accentColor} style={skillCardStyles.icon} />
-      )}
+      <SkillIcon skill={skill.skill_name} size={13} color={accentColor} style={skillCardStyles.icon} />
 
       <View style={skillCardStyles.levelRow}>
         <View style={skillCardStyles.levelBadge}>
@@ -181,8 +179,7 @@ const skillCardStyles = StyleSheet.create({
 });
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
-export default function DashboardScreen({ route }) {
-  const { focusSessionId, suggestedDurationMinutes } = route?.params ?? {};
+export default function DashboardScreen() {
   const { user, fetchUser, refreshToken } = useUser();
   const { accentColor } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
@@ -293,6 +290,9 @@ export default function DashboardScreen({ route }) {
           </View>
         )}
 
+        {/* A scheduled Focus Together session, only when it is almost time */}
+        <ScheduledSessionCard />
+
         {/* Running sessions take the slot the mission form uses when idle, so the
             one thing that matters right now is always first under the HUD, not
             below the daily challenge and streak. */}
@@ -316,8 +316,6 @@ export default function DashboardScreen({ route }) {
             <MissionForm
               onStart={handleCreateTask}
               accentColor={accentColor}
-              focusSessionId={focusSessionId}
-              initialDurationMinutes={suggestedDurationMinutes}
             />
           </View>
         )}

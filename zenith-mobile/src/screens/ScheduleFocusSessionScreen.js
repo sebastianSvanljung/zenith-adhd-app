@@ -164,7 +164,7 @@ export default function ScheduleFocusSessionScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.root}>
-      <ScreenHeader title="Schedule Focus Together" onBack={() => navigation.goBack()} />
+      <ScreenHeader title="Schedule Focus Session" onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={styles.content}>
         <SectionLabel text="With" color={activeAccentColor} />

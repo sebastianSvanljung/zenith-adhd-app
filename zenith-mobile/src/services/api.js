@@ -67,6 +67,7 @@ export const fetchUpcomingFocusSessions = ()     => api.get("/api/focus-together
 export const acceptFocusSession         = (id)   => api.post(`/api/focus-together/sessions/${id}/accept`);
 export const declineFocusSession        = (id)   => api.post(`/api/focus-together/sessions/${id}/decline`);
 export const cancelFocusSession         = (id)   => api.delete(`/api/focus-together/sessions/${id}`);
+export const rerollFocusSession         = (id)   => api.post(`/api/focus-together/sessions/${id}/reroll`);
 
 // ── Skills ────────────────────────────────────────────────────────────────────
 export const prestigeSkill = (skillName) => api.post("/skills/prestige", { skillName });

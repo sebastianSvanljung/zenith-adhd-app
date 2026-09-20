@@ -1,22 +1,21 @@
 import React, { useState, useEffect } from "react";
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, ActivityIndicator, ScrollView, Alert, Modal,
+  StyleSheet, ActivityIndicator, ScrollView, Alert,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Ionicons } from "@expo/vector-icons";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
-import { SKILLS, DURATIONS, SKILL_INFO, SKILL_ICONS } from "../constants/skills";
+import { DURATIONS, SKILL_INFO, LAST_SKILL_KEY, DEFAULT_SKILL } from "../constants/skills";
+import SkillIcon from "./SkillIcon";
+import SkillPickerModal from "./SkillPickerModal";
 import { useUser } from "../context/UserContext";
 import { fetchTaskTemplates, createTaskTemplate, deleteTaskTemplate } from "../services/api";
 
-const LAST_SKILL_KEY    = "zenith_last_skill";
 const LAST_DURATION_KEY = "zenith_last_duration";
-const DEFAULT_SKILL     = "Resolve";
 const DEFAULT_DURATION  = 30;
 
-export default function MissionForm({ onStart, accentColor = "#22d3ee", focusSessionId = null, initialDurationMinutes = null }) {
+export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
   const { user } = useUser();
   const accountTier = user?.account_tier ?? 0;
 
@@ -37,13 +36,6 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee", focusSes
       .catch(() => {});
   }, []);
 
-  // A scheduled Focus Together session's agreed-on duration takes priority
-  // over whatever duration was last used — starting from that screen should
-  // land here already set to what was actually agreed with the friend.
-  useEffect(() => {
-    if (initialDurationMinutes) setDuration(initialDurationMinutes);
-  }, [initialDurationMinutes]);
-
   // No point calling the API for a tier that can't have any templates.
   useEffect(() => {
     if (accountTier <= 0) { setTemplates([]); return; }
@@ -58,7 +50,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee", focusSes
     if (!canStart || busy) return;
     setBusy(true);
     try {
-      await onStart({ taskName: taskName.trim(), durationMinutes: duration, skillName: skill, focusSessionId });
+      await onStart({ taskName: taskName.trim(), durationMinutes: duration, skillName: skill });
       AsyncStorage.multiSet([[LAST_SKILL_KEY, skill], [LAST_DURATION_KEY, String(duration)]]).catch(() => {});
       setTaskName("");
     } finally { setBusy(false); }
@@ -155,7 +147,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee", focusSes
         accessibilityLabel={`Skill: ${skill}. Tap to change.`}
       >
         <View style={styles.skillPickerLeft}>
-          <Ionicons name={SKILL_ICONS[skill.toUpperCase()]} size={15} color={SKILL_COLORS[skill.toUpperCase()]} />
+          <SkillIcon skill={skill} size={15} color={SKILL_COLORS[skill.toUpperCase()]} />
           <Text style={[styles.skillPickerText, { color: SKILL_COLORS[skill.toUpperCase()] }]} numberOfLines={1}>
             {skill.toUpperCase()}
           </Text>
@@ -163,58 +155,12 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee", focusSes
         <Text style={styles.skillPickerChevron}>▾</Text>
       </TouchableOpacity>
 
-      <Modal
-        transparent
-        animationType="fade"
+      <SkillPickerModal
         visible={showSkillPicker}
-        onRequestClose={() => setShowSkillPicker(false)}
-      >
-        <TouchableOpacity
-          style={styles.pickerOverlay}
-          activeOpacity={1}
-          onPress={() => setShowSkillPicker(false)}
-        >
-          <View style={styles.pickerCard} onStartShouldSetResponder={() => true}>
-            <Text style={styles.pickerTitle}>Choose a skill</Text>
-            <View style={styles.pickerGrid}>
-              {SKILLS.map(skillName => {
-                const skillColor = SKILL_COLORS[skillName.toUpperCase()];
-                const active     = skill === skillName;
-                return (
-                  <TouchableOpacity
-                    key={skillName}
-                    style={[
-                      styles.pickerChip,
-                      active
-                        ? { borderColor: skillColor, backgroundColor: skillColor + "22" }
-                        : { borderColor: "rgba(255,255,255,0.1)", backgroundColor: "rgba(255,255,255,0.04)" },
-                    ]}
-                    onPress={() => { setSkill(skillName); setShowSkillPicker(false); }}
-                    accessibilityRole="button"
-                    accessibilityLabel={skillName}
-                    accessibilityState={{ selected: active }}
-                  >
-                    <Ionicons
-                      name={SKILL_ICONS[skillName.toUpperCase()]}
-                      size={18}
-                      color={active ? skillColor : "rgba(255,255,255,0.5)"}
-                      style={styles.chipIcon}
-                    />
-                    <Text
-                      style={[styles.chipText, { color: active ? skillColor : "rgba(255,255,255,0.6)" }]}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      minimumFontScale={0.95}
-                    >
-                      {skillName.toUpperCase()}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-        </TouchableOpacity>
-      </Modal>
+        selected={skill}
+        onSelect={setSkill}
+        onClose={() => setShowSkillPicker(false)}
+      />
 
       {/* Example tasks for selected skill */}
       {skill && (
@@ -295,6 +241,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee", focusSes
 }
 
 const styles = StyleSheet.create({
+
   container: {
     backgroundColor: "rgba(0,0,0,0.25)",
     borderWidth:     1,
@@ -332,16 +279,6 @@ const styles = StyleSheet.create({
     gap:           8,
     paddingVertical: 2,
   },
-  chipText: {
-    fontFamily:    FONTS.bold,
-    fontSize:      11,
-    fontWeight:    "700",
-    letterSpacing: 1,
-    textTransform: "uppercase",
-    textAlign:     "center",
-  },
-  chipIcon: { marginBottom: 6 },
-
   skillPickerBtn: {
     flexDirection:     "row",
     alignItems:        "center",
@@ -367,45 +304,6 @@ const styles = StyleSheet.create({
   skillPickerChevron: {
     color:    "rgba(255,255,255,0.4)",
     fontSize: 13,
-  },
-
-  pickerOverlay: {
-    flex:            1,
-    backgroundColor: "rgba(0,0,0,0.75)",
-    alignItems:      "center",
-    justifyContent:  "center",
-    padding:         24,
-  },
-  pickerCard: {
-    width:           "100%",
-    maxWidth:        360,
-    backgroundColor: COLORS.surface,
-    borderWidth:     1,
-    borderColor:     COLORS.border,
-    borderRadius:    16,
-    padding:         20,
-    gap:             14,
-  },
-  pickerTitle: {
-    color:         COLORS.accent,
-    fontSize:      14,
-    fontFamily:    FONTS.bold,
-    textAlign:     "center",
-  },
-  pickerGrid: {
-    flexDirection:  "row",
-    flexWrap:       "wrap",
-    justifyContent: "center",
-    gap:            8,
-  },
-  pickerChip: {
-    width:             "48%",
-    paddingHorizontal: 8,
-    paddingVertical:   12,
-    borderRadius:      12,
-    borderWidth:       1,
-    alignItems:        "center",
-    justifyContent:    "center",
   },
 
   templateChip: {

@@ -8,17 +8,21 @@ import { useFocusEffect } from "@react-navigation/native";
 import ScreenHeader from "../components/ScreenHeader";
 import { useUser } from "../context/UserContext";
 import { useTheme } from "../context/ThemeContext";
+import { useScheduledSessions } from "../context/ScheduledSessionContext";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
-import { SKILL_ICONS } from "../constants/skills";
+import SkillIcon from "../components/SkillIcon";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
 import {
-  fetchFriendsPresence, fetchUpcomingFocusSessions,
-  acceptFocusSession, declineFocusSession, cancelFocusSession,
+  fetchFriendsPresence, acceptFocusSession, declineFocusSession, cancelFocusSession,
 } from "../services/api";
 import { formatClockTime, formatScheduledTime } from "../utils/formatSchedule";
+import {
+  DASHBOARD_LEAD_MINUTES, startTimeMs, hasPassed, formatCountdown,
+} from "../utils/scheduledSession";
 
 const POLL_INTERVAL_MS = 10000;
+const MINUTE_MS = 60 * 1000;
 
 function formatElapsed(startedAt) {
   const minutes = Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 60000));
@@ -26,55 +30,38 @@ function formatElapsed(startedAt) {
   return `${minutes}m in`;
 }
 
-function formatCountdown(ms) {
-  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${String(seconds).padStart(2, "0")}`;
-}
-
-// The one piece of client-side-only logic in this feature: whether to show
-// a countdown, a neutral no-show message, or nothing, based purely on the
-// scheduled time + grace period already present in the session object — no
-// new server mechanism needed for this (see focusTogether.js / the plan).
-function StatusLine({ session }) {
-  const needsTicking = session.status === "ACCEPTED" && !session.selfTaskId && !session.partnerTaskId;
-  const [now, setNow] = useState(Date.now());
-
-  useEffect(() => {
-    if (!needsTicking) return;
-    const interval = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(interval);
-  }, [needsTicking]);
-
+// Whether to show a countdown, a neutral no-show message, or nothing, based purely on
+// the scheduled time and grace period already in the session object. `nowMs` is the
+// server's clock, kept ticking by ScheduledSessionContext while a start is close.
+function StatusLine({ session, nowMs }) {
   if (session.selfTaskId && !session.partnerTaskId) {
-    return <Text style={styles.statusLine}>You've started — waiting for {session.partnerUsername}</Text>;
+    return <Text style={styles.statusLine}>You've started, waiting for {session.partnerUsername}</Text>;
   }
   if (!session.selfTaskId && session.partnerTaskId) {
-    return <Text style={[styles.statusLine, styles.statusLinePositive]}>{session.partnerUsername} has started — join them!</Text>;
+    return <Text style={[styles.statusLine, styles.statusLinePositive]}>{session.partnerUsername} has started</Text>;
   }
-  if (!needsTicking) return null;
+  if (session.selfTaskId || session.partnerTaskId) return null;
 
-  const scheduledAtMs = new Date(session.scheduledAt).getTime();
-  const graceDeadlineMs = scheduledAtMs + session.graceMinutes * 60000;
+  const scheduledAtMs = startTimeMs(session);
+  const graceDeadlineMs = scheduledAtMs + session.graceMinutes * MINUTE_MS;
 
-  if (now < scheduledAtMs) return null;
-  if (now < graceDeadlineMs) {
+  if (nowMs < scheduledAtMs) return null;
+  if (nowMs < graceDeadlineMs) {
     return (
       <Text style={styles.statusLine}>
-        Waiting on {session.partnerUsername} — <Text style={styles.countdown}>{formatCountdown(graceDeadlineMs - now)}</Text> left
+        Waiting on {session.partnerUsername}, <Text style={styles.countdown}>{formatCountdown(graceDeadlineMs - nowMs)}</Text> left
       </Text>
     );
   }
-  return <Text style={styles.statusLine}>{session.partnerUsername} hasn't joined yet — start whenever you're ready</Text>;
+  return <Text style={styles.statusLine}>{session.partnerUsername} hasn't joined yet</Text>;
 }
 
-function UpcomingRow({ session, onAccept, onDecline, onCancel, onStart }) {
-  // Starting only counts as "this session" from a little before the scheduled
-  // time (the server enforces the same window when linking the task). The
-  // 10s poll re-renders this row, so no timer of its own is needed here.
-  const startOpensAtMs = new Date(session.scheduledAt).getTime() - session.earlyStartMinutes * 60000;
-  const canStart = Date.now() >= startOpensAtMs;
+// Starting happens from the Dashboard, where the session's card shows up shortly
+// before the time. This row is for managing the schedule: who, when, what, cancel.
+function UpcomingRow({ session, nowMs, onAccept, onDecline, onCancel }) {
+  const startMs = startTimeMs(session);
+  const cardAppearsAtMs = startMs - DASHBOARD_LEAD_MINUTES * MINUTE_MS;
+  const skillColor = SKILL_COLORS[(session.skillName ?? "").toUpperCase()] ?? COLORS.accent;
 
   return (
     <View style={styles.upcomingRow}>
@@ -109,27 +96,29 @@ function UpcomingRow({ session, onAccept, onDecline, onCancel, onStart }) {
 
       {session.status === "ACCEPTED" && (
         <>
-          <StatusLine session={session} />
-          {!session.selfTaskId && !canStart && (
-            <Text style={styles.statusLine}>You can start from {formatClockTime(startOpensAtMs)}</Text>
-          )}
-          {!session.selfTaskId && (
-            <View style={styles.actionRow}>
-              <TouchableOpacity
-                style={[styles.startBtn, !canStart && styles.startBtnDisabled]}
-                onPress={() => onStart(session)}
-                disabled={!canStart}
-                accessibilityRole="button"
-                accessibilityLabel="Start session"
-                accessibilityState={{ disabled: !canStart }}
-              >
-                <Text style={[styles.startBtnText, !canStart && styles.startBtnTextDisabled]}>Start Session</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => onCancel(session.id)} accessibilityRole="button" accessibilityLabel="Cancel session">
-                <Text style={styles.cancelText}>Cancel</Text>
-              </TouchableOpacity>
+          {session.skillName && (
+            <View style={styles.assignment}>
+              <SkillIcon skill={session.skillName} size={14} color={skillColor} />
+              <Text style={styles.assignmentText} numberOfLines={1}>
+                <Text style={{ color: skillColor }}>{session.skillName}</Text> · {session.taskTitle}
+              </Text>
             </View>
           )}
+          <StatusLine session={session} nowMs={nowMs} />
+          {!session.selfTaskId && (
+            <Text style={styles.statusLine}>
+              {hasPassed(session, nowMs)
+                ? "This one has passed"
+                : nowMs < cardAppearsAtMs
+                  ? `Shows up on your Dashboard at ${formatClockTime(cardAppearsAtMs)}`
+                  : "It's on your Dashboard now"}
+            </Text>
+          )}
+          <View style={styles.actionRow}>
+            <TouchableOpacity onPress={() => onCancel(session.id)} accessibilityRole="button" accessibilityLabel="Cancel session">
+              <Text style={styles.cancelText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
         </>
       )}
     </View>
@@ -141,46 +130,39 @@ export default function FocusTogetherScreen({ navigation }) {
   const { accentColor } = useTheme() || {};
   const activeAccentColor = accentColor || COLORS.accent;
   const isProPlus = (user?.account_tier ?? 0) >= 1;
+  const { sessions: upcoming, nowMs, refresh: refreshUpcoming } = useScheduledSessions();
 
   const [sessions,   setSessions]   = useState([]);
-  const [upcoming,   setUpcoming]   = useState([]);
   const [loading,    setLoading]    = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(() => {
-    return Promise.all([
-      fetchFriendsPresence().then(response => setSessions(response.data?.sessions ?? [])).catch(() => setSessions([])),
-      fetchUpcomingFocusSessions().then(response => setUpcoming(response.data?.sessions ?? [])).catch(() => setUpcoming([])),
-    ]);
+  const loadPresence = useCallback(() => {
+    return fetchFriendsPresence()
+      .then(response => setSessions(response.data?.sessions ?? []))
+      .catch(() => setSessions([]));
   }, []);
 
   useEffect(() => {
     setLoading(true);
-    load().finally(() => setLoading(false));
+    loadPresence().finally(() => setLoading(false));
 
-    const interval = setInterval(load, POLL_INTERVAL_MS);
+    const interval = setInterval(loadPresence, POLL_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [load]);
+  }, [loadPresence]);
 
   // Returning from ScheduleFocusSessionScreen (or after accepting/declining)
-  // should show the change immediately, not wait up to 10s for the next poll.
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  // should show the change immediately, not wait for the next check.
+  useFocusEffect(useCallback(() => { refreshUpcoming(); loadPresence(); }, [refreshUpcoming, loadPresence]));
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await load();
+    await Promise.all([refreshUpcoming(), loadPresence()]);
     setRefreshing(false);
   };
 
-  const handleAccept = (id) => acceptFocusSession(id).then(load).catch(() => {});
-  const handleDecline = (id) => declineFocusSession(id).then(load).catch(() => {});
-  const handleCancel = (id) => cancelFocusSession(id).then(load).catch(() => {});
-  const handleStart = (session) => {
-    navigation.navigate("Tabs", {
-      screen: "Home",
-      params: { focusSessionId: session.id, suggestedDurationMinutes: session.durationMinutes },
-    });
-  };
+  const handleAccept = (id) => acceptFocusSession(id).then(refreshUpcoming).catch(() => {});
+  const handleDecline = (id) => declineFocusSession(id).then(refreshUpcoming).catch(() => {});
+  const handleCancel = (id) => cancelFocusSession(id).then(refreshUpcoming).catch(() => {});
 
   return (
     <SafeAreaView style={styles.root}>
@@ -215,10 +197,10 @@ export default function FocusTogetherScreen({ navigation }) {
                   <View key={session.id} style={index > 0 && styles.rowDivided}>
                     <UpcomingRow
                       session={session}
+                      nowMs={nowMs}
                       onAccept={handleAccept}
                       onDecline={handleDecline}
                       onCancel={handleCancel}
-                      onStart={handleStart}
                     />
                   </View>
                 ))}
@@ -237,10 +219,9 @@ export default function FocusTogetherScreen({ navigation }) {
               {sessions.map((session, index) => {
                 const displayName = (session.skillName || "").toUpperCase();
                 const skillColor  = SKILL_COLORS[displayName] || activeAccentColor;
-                const skillIcon   = SKILL_ICONS[displayName] || "ellipse-outline";
                 return (
                   <View key={session.username ?? index} style={[styles.row, index > 0 && styles.rowDivided]}>
-                    {isProPlus && <Ionicons name={skillIcon} size={16} color={skillColor} style={styles.rowIcon} />}
+                    {isProPlus && <SkillIcon skill={session.skillName} size={16} color={skillColor} style={styles.rowIcon} />}
                     <View style={styles.rowBody}>
                       <Text style={styles.rowName}>
                         {session.username} is focusing{isProPlus ? ` on ${session.skillName}` : ""}
@@ -304,6 +285,8 @@ const styles = StyleSheet.create({
   upcomingHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   upcomingName:   { color: COLORS.text, fontSize: 13, fontFamily: FONTS.semiBold, flex: 1 },
   upcomingTime:   { color: COLORS.textMuted, fontSize: 12, fontFamily: FONTS.regular },
+  assignment:     { flexDirection: "row", alignItems: "center", gap: 8 },
+  assignmentText: { flex: 1, color: COLORS.text, fontSize: 12, fontFamily: FONTS.semiBold },
   statusLine:     { color: "rgba(255,255,255,0.65)", fontSize: 12, fontFamily: FONTS.regular },
   statusLinePositive: { color: COLORS.green },
   // Monospaced so the digits don't shift the line's width every second.
@@ -328,16 +311,6 @@ const styles = StyleSheet.create({
     paddingVertical:   8,
   },
   declineBtnText: { color: COLORS.textMuted, fontSize: 12, fontFamily: FONTS.semiBold },
-
-  startBtn: {
-    backgroundColor:   COLORS.accent,
-    borderRadius:      RADIUS.small,
-    paddingHorizontal: 16,
-    paddingVertical:   8,
-  },
-  startBtnText: { color: "#030712", fontSize: 12, fontFamily: FONTS.bold },
-  startBtnDisabled:     { backgroundColor: "rgba(255,255,255,0.08)" },
-  startBtnTextDisabled: { color: COLORS.textMuted },
 
   upgradeHint: {
     color:      "rgba(255,255,255,0.3)",

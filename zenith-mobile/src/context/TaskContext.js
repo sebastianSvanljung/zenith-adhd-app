@@ -67,7 +67,13 @@ export function TaskProvider({ children }) {
     const res = await createTask({ taskName, durationMinutes, skillName, focusSessionId });
     await loadContracts();
     if (hadNoActiveSession) {
-      beginSessionActivity({ title: taskName, skillName, durationMinutes });
+      // A scheduled Focus Together start is named and given its skill by the server,
+      // so the widget shows what the server chose, not what this phone sent.
+      beginSessionActivity({
+        title:     res.data?.title ?? taskName,
+        skillName: res.data?.skill_name ?? skillName,
+        durationMinutes,
+      });
     }
     if (res.data?.deadline) {
       scheduleSessionCompleteNotification(res.data.id, res.data.deadline);
@@ -105,8 +111,8 @@ export function TaskProvider({ children }) {
       cancelSessionCompleteNotification(taskId);
 
       const {
-        reward, leveledUp, newLevel, skillLeveledUp, skillHit99, newSkillLevel,
-        milestone, streak_bonus, skill_milestone_credits, overlap_minutes,
+        reward, leveledUp, newLevel, skillHit99,
+        milestone, streak_bonus, overlap_minutes,
       } = res.data;
       const newStreak = res.data.user?.streak ?? 0;
 
@@ -126,9 +132,10 @@ export function TaskProvider({ children }) {
           shield_unlocked: milestone.shield_unlocked,
         } : null;
 
-        // Trigger the right celebration based on what happened.
+        // Trigger the right celebration based on what happened. A routine skill
+        // level-up has no modal: the reward card's skill bar already shows it.
         // Milestone is always sequenced after any level-up to avoid two modals stacking.
-        const hasLevelCelebration = skillHit99 || leveledUp || skillLeveledUp;
+        const hasLevelCelebration = skillHit99 || leveledUp;
 
         if (skillHit99) {
           setLevelUpData({
@@ -145,15 +152,6 @@ export function TaskProvider({ children }) {
             xpGain:    reward,
             skillName: res.data.skill_name || null,
             tier:      user?.account_tier ?? 0,
-          });
-        } else if (skillLeveledUp) {
-          setLevelUpData({
-            type:      "skillLevelUp",
-            skillName: res.data.skill_name || null,
-            level:     newSkillLevel,
-            xpGain:    reward,
-            tier:      user?.account_tier ?? 0,
-            skillMilestoneCredits: skill_milestone_credits || 0,
           });
         }
 

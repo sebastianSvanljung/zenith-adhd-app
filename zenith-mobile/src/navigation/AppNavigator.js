@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { View, StyleSheet, Modal } from "react-native";
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { useAuth } from "@clerk/clerk-expo";
+import * as Notifications from "expo-notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { FONTS } from "../constants/fonts";
 import { Ionicons } from "@expo/vector-icons";
@@ -39,10 +40,12 @@ import { useTheme }         from "../context/ThemeContext";
 import { COLORS }           from "../constants/colors";
 import { useTasks }         from "../context/TaskContext";
 import { useUser }          from "../context/UserContext";
+import { ScheduledSessionProvider } from "../context/ScheduledSessionContext";
 
 // Lets OnboardingModal navigate (e.g. to Settings for the Neural Clock step)
 // without needing a navigation prop — it's mounted at the root, above every
 // tab, so it isn't a screen inside any Navigator and has no such prop of its own.
+/** @type {import("@react-navigation/native").NavigationContainerRefWithCurrent<import("@react-navigation/native").ParamListBase>} */
 const navigationRef = createNavigationContainerRef();
 
 // Per-theme dark base that tints the navbar glass —
@@ -237,11 +240,15 @@ function RootStack() {
 
   return (
     <>
-      <Stack.Navigator id={undefined} screenOptions={stackOpts}>
-        <Stack.Screen name="Tabs"           component={AppTabs} />
-        <Stack.Screen name="PaymentSuccess" component={PaymentSuccessScreen} />
-        <Stack.Screen name="PaymentCancel"  component={PaymentCancelScreen} />
-      </Stack.Navigator>
+      {/* Held back while onboarding or What's New is on screen: a session that starts
+          by itself opens full screen and could get stuck behind them. */}
+      <ScheduledSessionProvider paused={showOnboarding || showWhatsNew}>
+        <Stack.Navigator id={undefined} screenOptions={stackOpts}>
+          <Stack.Screen name="Tabs"           component={AppTabs} />
+          <Stack.Screen name="PaymentSuccess" component={PaymentSuccessScreen} />
+          <Stack.Screen name="PaymentCancel"  component={PaymentCancelScreen} />
+        </Stack.Navigator>
+      </ScheduledSessionProvider>
 
       <NotificationToast notifications={notifications} />
 
@@ -297,9 +304,49 @@ function RootStack() {
   );
 }
 
+// The reminders and the "it's time" ping are about starting, and the session's card
+// is on the Dashboard. An invite or an acceptance is about the schedule, which lives
+// on the Focus Together screen.
+const DASHBOARD_NOTIFICATIONS = new Set([
+  "focus_together_reminder", "focus_together_start", "focus_together_rerolled",
+]);
+const HOME_TAB = { name: "Tabs", params: { screen: "Home" } };
+const FOCUS_TOGETHER_SCREEN = { name: "More", params: { screen: "FocusTogether" } };
+
 export default function AppNavigator() {
-  const { isSignedIn, isLoaded } = useAuth();
-  const { authChecked } = useUser() || {};
+  const { isSignedIn, isLoaded, signOut } = useAuth();
+  const { authChecked, user, loadError, retryLoadUser } = useUser() || {};
+
+  // Tapping a Focus Together notification opens the Dashboard (reminders, "it's time")
+  // or the Focus Together screen (invites). On a cold launch the tap arrives before the
+  // app is signed in and its navigator exists, so the destination waits until both are ready.
+  const lastNotificationResponse = Notifications.useLastNotificationResponse();
+  const handledNotificationId = useRef(null);
+  const pendingScreen = useRef(null);
+  const canNavigate = Boolean(isSignedIn && authChecked && user);
+  const canNavigateRef = useRef(false);
+  canNavigateRef.current = canNavigate;
+
+  const openPendingScreen = useCallback(() => {
+    const destination = pendingScreen.current;
+    if (!destination || !canNavigateRef.current || !navigationRef.isReady()) return;
+    navigationRef.navigate(destination.name, destination.params);
+    pendingScreen.current = null;
+  }, []);
+
+  useEffect(() => {
+    const request = lastNotificationResponse?.notification?.request;
+    const type = request?.content?.data?.type;
+    if (typeof type !== "string" || !type.startsWith("focus_together_")) return;
+    if (handledNotificationId.current === request.identifier) return;
+    handledNotificationId.current = request.identifier;
+    pendingScreen.current = DASHBOARD_NOTIFICATIONS.has(type) ? HOME_TAB : FOCUS_TOGETHER_SCREEN;
+    openPendingScreen();
+  }, [lastNotificationResponse, openPendingScreen]);
+
+  useEffect(() => {
+    if (canNavigate) openPendingScreen();
+  }, [canNavigate, openPendingScreen]);
 
   // Clerk resolving its cached token isn't proof the session still holds — wait
   // for UserContext to confirm it against the server before showing the app.
@@ -307,9 +354,16 @@ export default function AppNavigator() {
   // before anything has actually been verified.
   if (!isLoaded || (isSignedIn && !authChecked)) return <LoadingScreen />;
 
+  // Signed in and checked, but the person's data never arrived (offline, server
+  // trouble, a suspended account): say so and offer a way forward, rather than
+  // showing an empty Dashboard.
+  if (isSignedIn && !user) {
+    return <LoadingScreen error={loadError ?? { kind: "failed" }} onRetry={retryLoadUser} onSignOut={() => signOut()} />;
+  }
+
   return (
     <SolarBackdrop>
-      <NavigationContainer ref={navigationRef} theme={ZenithTheme}>
+      <NavigationContainer ref={navigationRef} theme={ZenithTheme} onReady={openPendingScreen}>
         {isSignedIn ? <RootStack /> : <AuthStack />}
       </NavigationContainer>
     </SolarBackdrop>
