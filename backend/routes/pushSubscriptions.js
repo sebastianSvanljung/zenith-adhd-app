@@ -1,6 +1,7 @@
 const express = require("express");
 const pool = require("../lib/db.js");
 const { requireAuth } = require("../lib/auth.js");
+const { canonicalTimezone, TIMEZONE_CHANGE_COOLDOWN_HOURS } = require("../lib/timezone.js");
 
 const router = express.Router();
 
@@ -51,10 +52,10 @@ router.post("/api/push/register-token", requireAuth, async (req, res) => {
     return res.status(400).json({ error: "Invalid Expo push token" });
   }
 
-  // Basic IANA timezone validation — reject anything with suspicious characters
-  const safeTimezone = (typeof timezone === "string" && /^[A-Za-z/_\-+0-9]{1,64}$/.test(timezone))
-    ? timezone
-    : "UTC";
+  // A real timezone name, or null. A missing or made-up one leaves the stored
+  // timezone alone; it used to overwrite it with UTC, which quietly moved the
+  // person's Neural Clock windows.
+  const deviceTimezone = canonicalTimezone(timezone);
 
   const tokenClient = await pool.connect();
   try {
@@ -78,11 +79,24 @@ router.post("/api/push/register-token", requireAuth, async (req, res) => {
       [userId, token],
     );
 
-    // Keep the user's timezone up to date (device may change timezone)
-    await tokenClient.query(
-      "UPDATE users SET timezone = $1 WHERE id = $2",
-      [safeTimezone, userId],
-    );
+    // Keeps the timezone up to date when the device really moves, but only once per
+    // cooldown. The timezone decides which Neural Clock window a session starts in
+    // (x1.5 late evening, halved after midnight), so a phone that could report a
+    // different one before every session could always pick the best window.
+    // Every rule is in the WHERE: unchanged values don't restart the cooldown, and a
+    // name the database can't use in its own AT TIME ZONE queries is refused.
+    // Refused changes are silent: the token above is still saved.
+    if (deviceTimezone) {
+      await tokenClient.query(
+        `UPDATE users SET timezone = $1, timezone_changed_at = NOW()
+         WHERE id = $2
+           AND timezone IS DISTINCT FROM $1
+           AND (timezone_changed_at IS NULL
+                OR timezone_changed_at < NOW() - make_interval(hours => $3))
+           AND EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = $1)`,
+        [deviceTimezone, userId, TIMEZONE_CHANGE_COOLDOWN_HOURS],
+      );
+    }
 
     await tokenClient.query("COMMIT");
     res.json({ ok: true });

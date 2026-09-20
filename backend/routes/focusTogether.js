@@ -4,7 +4,10 @@ const { requireAuth } = require("../lib/auth.js");
 const { mutationLimiter } = require("../lib/rateLimiters.js");
 const { sendExpoPushToUser } = require("../lib/push.js");
 const { VALID_DURATIONS } = require("../lib/validation.js");
-const { GRACE_MINUTES, EARLY_START_MINUTES } = require("../lib/focusTogetherRules.js");
+const {
+  GRACE_MINUTES, EARLY_START_MINUTES, MAX_REROLLS, REROLL_CUTOFF_MINUTES,
+} = require("../lib/focusTogetherRules.js");
+const { pickFocusTask } = require("../lib/focusTogetherTasks.js");
 
 const router = express.Router();
 
@@ -108,7 +111,9 @@ router.post("/api/focus-together/sessions", requireAuth, mutationLimiter, async 
 router.get("/api/focus-together/sessions", requireAuth, async (req, res) => {
   const externalId = req.auth.userId;
   try {
-    const selfRes = await pool.query("SELECT id FROM users WHERE external_id = $1", [externalId]);
+    // The database's clock rides along so the app can count down against the same
+    // clock the server checks a start against, however wrong the phone's is.
+    const selfRes = await pool.query("SELECT id, NOW() AS server_now FROM users WHERE external_id = $1", [externalId]);
     if (!selfRes.rows.length) return res.status(404).json({ error: "USER_NOT_FOUND" });
     const selfId = selfRes.rows[0].id;
 
@@ -116,6 +121,7 @@ router.get("/api/focus-together/sessions", requireAuth, async (req, res) => {
       `SELECT fts.id, fts.scheduled_at, fts.duration_minutes, fts.status,
               fts.creator_id, fts.invitee_id,
               fts.creator_task_id, fts.invitee_task_id,
+              fts.skill_name, fts.task_title, fts.reroll_count,
               creator.username AS creator_username,
               invitee.username AS invitee_username
        FROM focus_together_sessions fts
@@ -145,10 +151,21 @@ router.get("/api/focus-together/sessions", requireAuth, async (req, res) => {
         partnerTaskId:   isCreator ? row.invitee_task_id : row.creator_task_id,
         graceMinutes:    GRACE_MINUTES,
         earlyStartMinutes: EARLY_START_MINUTES,
+        // The shared assignment. Null until the invite is accepted.
+        skillName:       row.skill_name,
+        taskTitle:       row.task_title,
+        rerollsLeft:     Math.max(0, MAX_REROLLS - row.reroll_count),
+        rerollCutoffMinutes: REROLL_CUTOFF_MINUTES,
       };
     });
 
-    res.json({ sessions });
+    // The app has no over-the-air updates, so a bug in starting by itself would stay
+    // on people's phones until an App Store review clears. Setting
+    // FOCUS_TOGETHER_AUTOSTART=false on the server turns it off for everyone at once;
+    // the Begin button keeps working.
+    const autoStartEnabled = process.env.FOCUS_TOGETHER_AUTOSTART !== "false";
+
+    res.json({ sessions, serverNow: selfRes.rows[0].server_now, autoStartEnabled });
   } catch (err) {
     console.error("FOCUS_TOGETHER_LIST_ERROR:", err.message);
     res.status(500).json({ error: err.message });
@@ -169,8 +186,12 @@ router.post("/api/focus-together/sessions/:id/accept", requireAuth, mutationLimi
     // Accepting is only valid while the invite is still in the future and the
     // two are still friends — an unfriended user shouldn't be able to lock
     // someone into a session by answering an old invite.
+    // The session's skill and task are picked here, once, so both people see the
+    // same assignment for the whole wait and the server, not either phone, owns it.
+    const { skillName, taskTitle } = pickFocusTask();
     const updateRes = await pool.query(
-      `UPDATE focus_together_sessions SET status = 'ACCEPTED', responded_at = NOW()
+      `UPDATE focus_together_sessions
+       SET status = 'ACCEPTED', responded_at = NOW(), skill_name = $3, task_title = $4
        WHERE id = $1 AND invitee_id = $2 AND status = 'PENDING'
          AND scheduled_at > NOW()
          AND EXISTS (
@@ -180,7 +201,7 @@ router.post("/api/focus-together/sessions/:id/accept", requireAuth, mutationLimi
                OR (requester_id = invitee_id AND addressee_id = creator_id))
          )
        RETURNING creator_id`,
-      [sessionId, selfId],
+      [sessionId, selfId, skillName, taskTitle],
     );
     if (!updateRes.rows.length) return res.status(404).json({ error: "INVITE_NOT_FOUND" });
 
@@ -194,6 +215,60 @@ router.post("/api/focus-together/sessions/:id/accept", requireAuth, mutationLimi
     res.json({ success: true });
   } catch (err) {
     console.error("FOCUS_TOGETHER_ACCEPT_ERROR:", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Either person can re-roll the shared skill and task, within a few limits (see
+// focusTogetherRules.js). Every rule is a condition of one UPDATE, so the checks and
+// the change happen together: two people re-rolling at the same moment can't both
+// squeeze past the cap, and a re-roll can't land between the other person's
+// session being started and its skill being read.
+router.post("/api/focus-together/sessions/:id/reroll", requireAuth, mutationLimiter, async (req, res) => {
+  const sessionId = parsePositiveInt(req.params.id);
+  const externalId = req.auth.userId;
+
+  if (!sessionId) return res.status(400).json({ error: "INVALID_SESSION_ID" });
+
+  try {
+    const selfRes = await pool.query("SELECT id FROM users WHERE external_id = $1", [externalId]);
+    if (!selfRes.rows.length) return res.status(404).json({ error: "USER_NOT_FOUND" });
+    const selfId = selfRes.rows[0].id;
+
+    const currentRes = await pool.query(
+      "SELECT skill_name FROM focus_together_sessions WHERE id = $1 AND (creator_id = $2 OR invitee_id = $2)",
+      [sessionId, selfId],
+    );
+    if (!currentRes.rows.length) return res.status(404).json({ error: "SESSION_NOT_FOUND" });
+
+    const { skillName, taskTitle } = pickFocusTask(currentRes.rows[0].skill_name);
+    const updateRes = await pool.query(
+      `UPDATE focus_together_sessions
+       SET skill_name = $3, task_title = $4, reroll_count = reroll_count + 1
+       WHERE id = $1 AND (creator_id = $2 OR invitee_id = $2)
+         AND status = 'ACCEPTED'
+         AND creator_task_id IS NULL AND invitee_task_id IS NULL
+         AND reroll_count < $5
+         AND scheduled_at > NOW() + make_interval(mins => $6)
+       RETURNING creator_id, invitee_id, reroll_count`,
+      [sessionId, selfId, skillName, taskTitle, MAX_REROLLS, REROLL_CUTOFF_MINUTES],
+    );
+    if (!updateRes.rows.length) {
+      return res.status(409).json({ error: "REROLL_NOT_AVAILABLE", message: "This session can't be re-rolled any more." });
+    }
+
+    const { creator_id: creatorId, invitee_id: inviteeId, reroll_count: rerollCount } = updateRes.rows[0];
+    const partnerId = creatorId === selfId ? inviteeId : creatorId;
+    const selfUsername = (await pool.query("SELECT username FROM users WHERE id = $1", [selfId])).rows[0]?.username ?? "Your friend";
+    sendExpoPushToUser(partnerId, {
+      title: "Focus Together changed",
+      body: `${selfUsername} re-rolled it: ${taskTitle} (${skillName}).`,
+      data: { type: "focus_together_rerolled", id: sessionId },
+    }).catch(() => {});
+
+    res.json({ skillName, taskTitle, rerollsLeft: Math.max(0, MAX_REROLLS - rerollCount) });
+  } catch (err) {
+    console.error("FOCUS_TOGETHER_REROLL_ERROR:", err.message);
     res.status(500).json({ error: err.message });
   }
 });

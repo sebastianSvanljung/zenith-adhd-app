@@ -11,6 +11,7 @@ const pool = require("../lib/db.js");
 const { sendExpoPushToUser } = require("../lib/push.js");
 const router = require("../routes/focusTogether.js");
 const { startRouteServer } = require("./helpers/startRouteServer.js");
+const { FOCUS_TASKS } = require("../lib/focusTogetherTasks.js");
 
 const SELF_ID = 7;
 const FRIEND_ID = 12;
@@ -149,11 +150,13 @@ describe("GET /api/focus-together/sessions", () => {
         {
           id: 1, scheduled_at: inMinutes(30), duration_minutes: 30, status: "ACCEPTED",
           creator_id: SELF_ID, invitee_id: 9, creator_task_id: 100, invitee_task_id: null,
+          skill_name: "Environment", task_title: "Clear your desk", reroll_count: 1,
           creator_username: "golfer", invitee_username: "sam",
         },
         {
           id: 2, scheduled_at: inMinutes(90), duration_minutes: 60, status: "PENDING",
           creator_id: 9, invitee_id: SELF_ID, creator_task_id: null, invitee_task_id: 200,
+          skill_name: null, task_title: null, reroll_count: 0,
           creator_username: "sam", invitee_username: "golfer",
         },
       ],
@@ -164,12 +167,180 @@ describe("GET /api/focus-together/sessions", () => {
 
     expect(sessions[0]).toMatchObject({
       id: 1, isCreator: true, partnerUserId: 9, partnerUsername: "sam",
-      selfTaskId: 100, partnerTaskId: null, graceMinutes: 10, earlyStartMinutes: 15,
+      selfTaskId: 100, partnerTaskId: null, graceMinutes: 10, earlyStartMinutes: 0,
     });
     expect(sessions[1]).toMatchObject({
       id: 2, isCreator: false, partnerUserId: 9, partnerUsername: "sam",
       selfTaskId: 200, partnerTaskId: null,
     });
+  });
+
+  it("shows the shared assignment and how many re-rolls are left", async () => {
+    fakeDatabase({
+      "FROM focus_together_sessions fts": [
+        {
+          id: 1, scheduled_at: inMinutes(30), duration_minutes: 30, status: "ACCEPTED",
+          creator_id: SELF_ID, invitee_id: 9, creator_task_id: null, invitee_task_id: null,
+          skill_name: "Environment", task_title: "Clear your desk", reroll_count: 1,
+          creator_username: "golfer", invitee_username: "sam",
+        },
+        {
+          id: 2, scheduled_at: inMinutes(90), duration_minutes: 60, status: "PENDING",
+          creator_id: 9, invitee_id: SELF_ID, creator_task_id: null, invitee_task_id: null,
+          skill_name: null, task_title: null, reroll_count: 0,
+          creator_username: "sam", invitee_username: "golfer",
+        },
+      ],
+    });
+
+    const { sessions } = await (await send("GET", "/api/focus-together/sessions")).json();
+
+    expect(sessions[0]).toMatchObject({
+      skillName: "Environment", taskTitle: "Clear your desk", rerollsLeft: 2, rerollCutoffMinutes: 2,
+    });
+    // An invite nobody has accepted yet has no assignment.
+    expect(sessions[1]).toMatchObject({ skillName: null, taskTitle: null, rerollsLeft: 3 });
+  });
+
+  it("never shows a negative number of re-rolls left", async () => {
+    fakeDatabase({
+      "FROM focus_together_sessions fts": [{
+        id: 1, scheduled_at: inMinutes(30), duration_minutes: 30, status: "ACCEPTED",
+        creator_id: SELF_ID, invitee_id: 9, creator_task_id: null, invitee_task_id: null,
+        skill_name: "Resolve", task_title: "Finish something half done", reroll_count: 5,
+        creator_username: "golfer", invitee_username: "sam",
+      }],
+    });
+
+    const { sessions } = await (await send("GET", "/api/focus-together/sessions")).json();
+
+    expect(sessions[0].rerollsLeft).toBe(0);
+  });
+
+  // The app counts down against this instead of the phone's clock, so a phone set
+  // minutes fast or slow still reaches 0:00 when the server does.
+  it("returns the database's clock, read in the same query as the user lookup", async () => {
+    const serverNow = "2026-09-20T11:08:00.000Z";
+    fakeDatabase({
+      "WHERE external_id": [{ id: SELF_ID, server_now: serverNow }],
+      "FROM focus_together_sessions fts": [],
+    });
+
+    const response = await send("GET", "/api/focus-together/sessions");
+    const body = await response.json();
+
+    expect(body.serverNow).toBe(serverNow);
+    expect(findQuery("NOW() AS server_now")).toBeDefined();
+  });
+
+  describe("the off switch for starting by itself", () => {
+    const original = process.env.FOCUS_TOGETHER_AUTOSTART;
+    afterEach(() => {
+      if (original === undefined) delete process.env.FOCUS_TOGETHER_AUTOSTART;
+      else process.env.FOCUS_TOGETHER_AUTOSTART = original;
+    });
+
+    const listSessions = async () => {
+      fakeDatabase({ "FROM focus_together_sessions fts": [] });
+      return (await send("GET", "/api/focus-together/sessions")).json();
+    };
+
+    it("is on unless the server says otherwise", async () => {
+      delete process.env.FOCUS_TOGETHER_AUTOSTART;
+      expect((await listSessions()).autoStartEnabled).toBe(true);
+    });
+
+    it("is turned off for everyone by FOCUS_TOGETHER_AUTOSTART=false", async () => {
+      process.env.FOCUS_TOGETHER_AUTOSTART = "false";
+      expect((await listSessions()).autoStartEnabled).toBe(false);
+    });
+  });
+});
+
+describe("re-rolling the shared assignment", () => {
+  const rerolled = { creator_id: SELF_ID, invitee_id: 9, reroll_count: 1 };
+
+  it("changes the skill and task, and tells the other person", async () => {
+    fakeDatabase({
+      "SELECT skill_name FROM focus_together_sessions": [{ skill_name: "Resolve" }],
+      "SET skill_name": [rerolled],
+      "SELECT username FROM users": [{ username: "golfer" }],
+    });
+
+    const response = await send("POST", "/api/focus-together/sessions/5/reroll");
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(FOCUS_TASKS[body.skillName]).toContain(body.taskTitle);
+    expect(body.rerollsLeft).toBe(2);
+    expect(sendExpoPushToUser).toHaveBeenCalledWith(9, expect.objectContaining({
+      title: "Focus Together changed",
+      body: expect.stringContaining(body.taskTitle),
+    }));
+  });
+
+  it("always lands on a different skill than the current one", async () => {
+    fakeDatabase({
+      "SELECT skill_name FROM focus_together_sessions": [{ skill_name: "Resolve" }],
+      "SET skill_name": [rerolled],
+      "SELECT username FROM users": [{ username: "golfer" }],
+    });
+
+    await send("POST", "/api/focus-together/sessions/5/reroll");
+
+    const [, params] = findQuery("SET skill_name");
+    expect(params[2]).not.toBe("Resolve");
+  });
+
+  // Every rule is a condition of the one UPDATE, so checking and changing happen
+  // together and two simultaneous re-rolls can't both pass the cap.
+  it("puts every rule in the UPDATE itself", async () => {
+    fakeDatabase({
+      "SELECT skill_name FROM focus_together_sessions": [{ skill_name: "Resolve" }],
+      "SET skill_name": [rerolled],
+      "SELECT username FROM users": [{ username: "golfer" }],
+    });
+
+    await send("POST", "/api/focus-together/sessions/5/reroll");
+
+    const [sql, params] = findQuery("SET skill_name");
+    expect(sql).toContain("(creator_id = $2 OR invitee_id = $2)");            // a participant
+    expect(sql).toContain("status = 'ACCEPTED'");                              // accepted only
+    expect(sql).toContain("creator_task_id IS NULL AND invitee_task_id IS NULL"); // nobody has started
+    expect(sql).toContain("reroll_count < $5");                                // under the cap
+    expect(sql).toContain("scheduled_at > NOW() + make_interval(mins => $6)"); // not in the last minutes, on the database's clock
+    expect(params.slice(4)).toEqual([3, 2]); // at most 3 re-rolls, locked 2 minutes before the start
+  });
+
+  it("refuses with a clear code when no re-roll is allowed any more", async () => {
+    fakeDatabase({
+      "SELECT skill_name FROM focus_together_sessions": [{ skill_name: "Resolve" }],
+      "SET skill_name": [],
+    });
+
+    const response = await send("POST", "/api/focus-together/sessions/5/reroll");
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toBe("REROLL_NOT_AVAILABLE");
+    expect(sendExpoPushToUser).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 for a session the caller isn't part of, without changing anything", async () => {
+    fakeDatabase({ "SELECT skill_name FROM focus_together_sessions": [] });
+
+    const response = await send("POST", "/api/focus-together/sessions/5/reroll");
+
+    expect(response.status).toBe(404);
+    expect(findQuery("SET skill_name")).toBeUndefined();
+  });
+
+  it("rejects a session id that isn't a whole number", async () => {
+    fakeDatabase();
+
+    const response = await send("POST", "/api/focus-together/sessions/abc/reroll");
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe("INVALID_SESSION_ID");
   });
 });
 
@@ -187,8 +358,23 @@ describe("accepting and declining", () => {
     expect(sql).toContain("invitee_id = $2");
     expect(sql).toContain("scheduled_at > NOW()");
     expect(sql).toContain("FROM friendships");
-    expect(params).toEqual([5, SELF_ID]);
+    expect(params).toEqual([5, SELF_ID, expect.any(String), expect.any(String)]);
     expect(sendExpoPushToUser).toHaveBeenCalledWith(9, expect.objectContaining({ title: "Focus Together confirmed" }));
+  });
+
+  // The assignment is picked once, here, so both people get the same one.
+  it("gives the session one assignment: a skill and a task that belongs to it", async () => {
+    fakeDatabase({
+      "SET status = 'ACCEPTED'": [{ creator_id: 9 }],
+      "SELECT username FROM users": [{ username: "golfer" }],
+    });
+
+    await send("POST", "/api/focus-together/sessions/5/accept");
+
+    const [sql, params] = findQuery("SET status = 'ACCEPTED'");
+    const [, , skillName, taskTitle] = params;
+    expect(sql).toContain("skill_name = $3, task_title = $4");
+    expect(FOCUS_TASKS[skillName]).toContain(taskTitle);
   });
 
   it("rejects a session id that isn't a whole number", async () => {

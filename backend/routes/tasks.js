@@ -10,18 +10,75 @@ const {
   TIER_MAX_PAUSE_SECONDS,
 } = require("../lib/economy.js");
 const { VALID_DURATIONS } = require("../lib/validation.js");
-const { EARLY_START_MINUTES } = require("../lib/focusTogetherRules.js");
+const { EARLY_START_MINUTES, LINK_TOLERANCE_MINUTES } = require("../lib/focusTogetherRules.js");
 const { CREDIT_BY_RARITY, rollRarity } = require("../LootData.js");
 const { evaluateAchievements } = require("../achievementService.js");
 const { track: trackEvent, captureException, identify: identifyUser } = require("../analytics.js");
 
 const router = express.Router();
 
+// Locks the scheduled Focus Together session a task is being started for, and
+// checks this user may start it right now. Every time check here uses the
+// database's clock (NOW()), never the phone's, so moving a phone's time forward
+// can't open a session early. The row lock makes a double tap, or the automatic
+// start racing a manual tap, wait its turn: the second request only gets the lock
+// after the first has committed, sees its task, and is turned away instead of
+// creating a second staked task.
+// Returns { session } when the start is allowed, or { rejection } holding the
+// status and body to answer with.
+async function lockScheduledSession(client, focusSessionId, userId) {
+  const reject = (status, error, message) => ({ rejection: { status, body: { error, message } } });
+
+  if (!Number.isInteger(focusSessionId) || focusSessionId <= 0) {
+    return reject(400, "INVALID_FOCUS_SESSION", "That scheduled session isn't valid.");
+  }
+
+  // Ownership and status live in the WHERE, so the lock can only ever be taken on
+  // a session this user belongs to. COMPLETED is included so a second start after
+  // both sides linked is answered "already started" instead of "not found".
+  const sessionRes = await client.query(
+    `SELECT creator_id, creator_task_id, invitee_task_id, skill_name, task_title,
+            (scheduled_at <= NOW() + make_interval(mins => $3)) AS is_open
+     FROM focus_together_sessions
+     WHERE id = $1 AND status IN ('ACCEPTED', 'COMPLETED') AND (creator_id = $2 OR invitee_id = $2)
+     FOR UPDATE`,
+    [focusSessionId, userId, EARLY_START_MINUTES + LINK_TOLERANCE_MINUTES],
+  );
+  const session = sessionRes.rows[0];
+  if (!session) {
+    return reject(404, "FOCUS_SESSION_NOT_FOUND", "That scheduled session is no longer available.");
+  }
+
+  const ownTaskId = session.creator_id === userId ? session.creator_task_id : session.invitee_task_id;
+  if (ownTaskId) {
+    return reject(409, "FOCUS_SESSION_ALREADY_STARTED", "You've already started this session.");
+  }
+  if (!session.is_open) {
+    return reject(409, "FOCUS_SESSION_NOT_OPEN", "This session hasn't opened yet.");
+  }
+
+  // A shared session is the one thing you're doing, and the session screen only
+  // shows one task, so a scheduled start is refused while any other task runs.
+  const running = await client.query(
+    "SELECT 1 FROM tasks WHERE user_id = $1 AND status = 'ACTIVE' LIMIT 1",
+    [userId],
+  );
+  if (running.rows.length > 0) {
+    return reject(409, "ANOTHER_SESSION_RUNNING", "Finish or end your current session before joining this one.");
+  }
+
+  return { session };
+}
+
 router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
   const { taskName, durationMinutes, stakeAmount, skillName, focusSessionId } = req.body;
   const externalId = req.auth.userId;
 
-  if (!taskName || typeof taskName !== "string" || taskName.trim().length === 0 || taskName.length > 200)
+  // A scheduled Focus Together start takes its title and skill from the session
+  // itself (see below), so there is no name from the phone to validate, and nothing
+  // typed by the client ends up in it.
+  const isScheduledStart = focusSessionId !== undefined && focusSessionId !== null;
+  if (!isScheduledStart && (!taskName || typeof taskName !== "string" || taskName.trim().length === 0 || taskName.length > 200))
     return res.status(400).json({ error: "Task name must be 1–200 characters" });
 
   const parsedDuration = parseInt(durationMinutes);
@@ -42,6 +99,27 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
       return res.status(404).json({ error: "USER_NOT_FOUND" });
     }
     const internalUserId = taskUserRes.rows[0].id;
+
+    // A start tied to a scheduled session is checked and locked before anything is
+    // created, so a rejected start never leaves a staked task behind. The client
+    // only sends the id on purpose (from the scheduled-session card), so a bad one
+    // is refused rather than quietly turned into an unlinked session.
+    let scheduledSession = null;
+    if (isScheduledStart) {
+      const { session, rejection } = await lockScheduledSession(taskClient, focusSessionId, internalUserId);
+      if (rejection) {
+        await taskClient.query("ROLLBACK");
+        return res.status(rejection.status).json(rejection.body);
+      }
+      scheduledSession = session;
+    }
+
+    // What the task is called and which skill it trains. For a scheduled start both
+    // come from the session's shared assignment, read under the lock above so a
+    // re-roll can't slip in halfway. A session accepted before assignments existed
+    // has none: it gets a plain title and the normal default skill.
+    const startTitle     = scheduledSession ? (scheduledSession.task_title ?? "Focus Together") : taskName;
+    const startSkillName = scheduledSession ? scheduledSession.skill_name : skillName;
 
     const taskTierRow = await taskClient.query(
       "SELECT COALESCE(account_tier,0) AS account_tier, COALESCE(role,'FREE') AS role, COALESCE(timezone,'UTC') AS timezone FROM users WHERE id = $1",
@@ -71,10 +149,10 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
     let resolvedSkillName = null;
     
     // Skill lookup with fallback to "Resolve" if not found
-    if (skillName) {
+    if (startSkillName) {
       const targetSkillRes = await taskClient.query(
         "SELECT id, name FROM skills WHERE LOWER(name) = LOWER($1)",
-        [skillName],
+        [startSkillName],
       );
       if (targetSkillRes.rows[0]?.id) {
         targetSkillId = targetSkillRes.rows[0].id;
@@ -119,7 +197,7 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
         RETURNING *, NOW() AS server_now`,
       [
         internalUserId,
-        taskName,
+        startTitle,
         durationMinutes,
         serverStake,
         String(parseFloat(durationMinutes)),
@@ -128,43 +206,22 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
       ],
     );
 
-    // Links this task back to a scheduled Focus Together invite, if the
-    // client started it from one. Runs in the same transaction as the
-    // INSERT above so "task created but link failed" can't happen. Requires
-    // ACCEPTED (not just PENDING) so accepting/declining an invite stays the
-    // only way its status changes on the invite side — starting a real
-    // session never implicitly accepts one. An invalid, foreign, or
-    // wrong-status focusSessionId is silently ignored rather than failing
-    // the request — starting a real session must never break because of a
-    // stale link id.
-    if (Number.isInteger(focusSessionId) && focusSessionId > 0) {
-      // Ownership and status live in the WHERE, so the row lock below can only
-      // ever be taken on a session this user actually belongs to.
-      // The time bound keeps a task started days early from being attached to
-      // a session that hasn't opened yet.
-      const linkRes = await taskClient.query(
-        `SELECT creator_id, creator_task_id, invitee_task_id FROM focus_together_sessions
-         WHERE id = $1 AND status = 'ACCEPTED' AND (creator_id = $2 OR invitee_id = $2)
-           AND scheduled_at <= NOW() + make_interval(mins => $3)
-         FOR UPDATE`,
-        [focusSessionId, internalUserId, EARLY_START_MINUTES],
+    // Links this task back to the scheduled Focus Together session it was started
+    // for. It runs in the same transaction as the INSERT above, under the row lock
+    // taken at the top, so "task created but link failed" can't happen. Starting a
+    // real session never implicitly accepts an invite: only ACCEPTED sessions get
+    // this far.
+    if (scheduledSession) {
+      const column = scheduledSession.creator_id === internalUserId ? "creator_task_id" : "invitee_task_id";
+      await taskClient.query(
+        `UPDATE focus_together_sessions SET ${column} = $1 WHERE id = $2`,
+        [newTask.rows[0].id, focusSessionId],
       );
-      const linkRow = linkRes.rows[0];
-      const isCreator = linkRow?.creator_id === internalUserId;
-      const alreadyLinked = isCreator ? linkRow?.creator_task_id : linkRow?.invitee_task_id;
-      // A second task started for the same invite must not overwrite the first link.
-      if (linkRow && !alreadyLinked) {
-        const column = isCreator ? "creator_task_id" : "invitee_task_id";
-        await taskClient.query(
-          `UPDATE focus_together_sessions SET ${column} = $1 WHERE id = $2`,
-          [newTask.rows[0].id, focusSessionId],
-        );
-        await taskClient.query(
-          `UPDATE focus_together_sessions SET status = 'COMPLETED'
-           WHERE id = $1 AND creator_task_id IS NOT NULL AND invitee_task_id IS NOT NULL`,
-          [focusSessionId],
-        );
-      }
+      await taskClient.query(
+        `UPDATE focus_together_sessions SET status = 'COMPLETED'
+         WHERE id = $1 AND creator_task_id IS NOT NULL AND invitee_task_id IS NOT NULL`,
+        [focusSessionId],
+      );
     }
 
     await taskClient.query("COMMIT");

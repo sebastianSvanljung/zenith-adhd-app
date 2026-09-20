@@ -9,11 +9,11 @@ const { registerFocusTogetherReminders } = require("../cron/focusTogetherReminde
 
 const CREATOR_ID = 7;
 const INVITEE_ID = 12;
-const TICK_MINUTES = 5;
+const TICK_MINUTES = 1;
 
 const sessionRow = {
   id: 1, creator_id: CREATOR_ID, invitee_id: INVITEE_ID,
-  creator_username: "golfer", invitee_username: "sam",
+  creator_username: "golfer", invitee_username: "sam", minutes_left: 5,
 };
 
 let runTick;
@@ -40,17 +40,16 @@ function findSql(fragment) {
   return pool.query.mock.calls.map(([sql]) => sql).find(sql => sql.includes(fragment));
 }
 
-// Width in minutes of a "BETWEEN NOW() ± a AND NOW() ± b" window.
-function windowWidthMinutes(sql) {
-  const match = sql.match(/BETWEEN NOW\(\) ([+-]) INTERVAL '(\d+) minutes' AND NOW\(\) ([+-]) INTERVAL '(\d+) minutes'/);
-  const start = (match[1] === "-" ? -1 : 1) * Number(match[2]);
-  const end = (match[3] === "-" ? -1 : 1) * Number(match[4]);
-  return end - start;
+// How many minutes ahead of the start the reminder query looks:
+// "scheduled_at <= NOW() + INTERVAL '5 minutes'" gives 5.
+function reminderLeadMinutes(sql) {
+  const match = sql.match(/scheduled_at <= NOW\(\) \+ INTERVAL '(\d+) minutes'/);
+  return Number(match[1]);
 }
 
 describe("Focus Together reminder cron", () => {
-  it("runs every five minutes", () => {
-    expect(cron.schedule.mock.calls[0][0]).toBe("*/5 * * * *");
+  it("runs every minute, so the start-time push lands when the Start button opens", () => {
+    expect(cron.schedule.mock.calls[0][0]).toBe("* * * * *");
   });
 
   it("sends the reminder to both people, each told the other's name", async () => {
@@ -65,6 +64,16 @@ describe("Focus Together reminder cron", () => {
     }));
     expect(sendExpoPushToUser).toHaveBeenCalledWith(INVITEE_ID, expect.objectContaining({
       body: expect.stringContaining("golfer"),
+    }));
+  });
+
+  it("tells each person how many minutes are really left", async () => {
+    fakeDatabase({ "SET reminder_sent_at": [{ ...sessionRow, minutes_left: 3 }] });
+
+    await runTick();
+
+    expect(sendExpoPushToUser).toHaveBeenCalledWith(CREATOR_ID, expect.objectContaining({
+      body: "You and sam start in 3 min.",
     }));
   });
 
@@ -86,17 +95,44 @@ describe("Focus Together reminder cron", () => {
     expect(sendExpoPushToUser).not.toHaveBeenCalled();
   });
 
-  // The cron only wakes every 5 minutes. A window narrower than that lets a
-  // session fall between two ticks and never be notified at all.
-  it.each([
-    ["reminder", "SET reminder_sent_at"],
-    ["start-time ping", "SET start_ping_sent_at"],
-  ])("keeps the %s window wider than the tick interval", async (name, fragment) => {
+  it("reminds people 5 minutes before the start", async () => {
     fakeDatabase({});
 
     await runTick();
 
-    expect(windowWidthMinutes(findSql(fragment))).toBeGreaterThan(TICK_MINUTES);
+    expect(reminderLeadMinutes(findSql("SET reminder_sent_at"))).toBe(5);
+  });
+
+  // A window no wider than the tick lets a session fall between two ticks and
+  // never be notified at all.
+  it("keeps the reminder window wider than the tick interval", async () => {
+    fakeDatabase({});
+
+    await runTick();
+
+    expect(reminderLeadMinutes(findSql("SET reminder_sent_at"))).toBeGreaterThan(TICK_MINUTES);
+  });
+
+  // "Starts in 3 min" after the start has passed would be wrong, and the start-time
+  // ping covers that moment.
+  it("never sends the reminder once the start time has passed", async () => {
+    fakeDatabase({});
+
+    await runTick();
+
+    expect(findSql("SET reminder_sent_at")).toContain("scheduled_at > NOW()");
+  });
+
+  // The Start button opens exactly at the scheduled time, so a push that arrived
+  // before it would send someone to a locked button.
+  it("never sends the start-time ping before the scheduled time", async () => {
+    fakeDatabase({});
+
+    await runTick();
+
+    const sql = findSql("SET start_ping_sent_at");
+    expect(sql).toContain("scheduled_at <= NOW()");
+    expect(sql).not.toContain("NOW() +"); // no look-ahead into the future
   });
 
   it("swallows a database error instead of crashing the scheduler", async () => {
