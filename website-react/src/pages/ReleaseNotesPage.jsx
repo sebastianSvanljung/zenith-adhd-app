@@ -4,6 +4,7 @@ import Nav from '../components/Nav.jsx'
 import Footer from '../components/Footer.jsx'
 import { CHANGELOG } from '../data/changelog.js'
 import { useSEO } from '../hooks/useSEO.js'
+import { IoTerminalOutline } from 'react-icons/io5'
 
 const TYPE_META = {
   new:     { label: 'NEW',     cls: 'rn-chip--new'     },
@@ -29,7 +30,7 @@ export default function ReleaseNotesPage() {
       <Nav />
       <main className="legal-main">
         <div className="legal-section">
-          <span className="legal-eyebrow">◈ System Log</span>
+          <span className="legal-eyebrow"><IoTerminalOutline aria-hidden="true" />System Log</span>
           <h1 className="legal-title">Release Notes</h1>
           <span className="legal-updated">Current version: {CHANGELOG[0].version}</span>
 

@@ -3,6 +3,7 @@ import SolarBackdrop from '../components/SolarBackdrop.jsx'
 import Nav from '../components/Nav.jsx'
 import Footer from '../components/Footer.jsx'
 import { useSEO } from '../hooks/useSEO.js'
+import { IoReceiptOutline } from 'react-icons/io5'
 
 export default function RefundPage() {
   useSEO({
@@ -17,7 +18,7 @@ export default function RefundPage() {
       <Nav />
       <main className="legal-main">
         <div className="legal-section">
-          <span className="legal-eyebrow">◈ Legal</span>
+          <span className="legal-eyebrow"><IoReceiptOutline aria-hidden="true" />Legal</span>
           <h1 className="legal-title">Refund Policy</h1>
           <span className="legal-updated">Effective August 2026</span>
           <div className="legal-body">

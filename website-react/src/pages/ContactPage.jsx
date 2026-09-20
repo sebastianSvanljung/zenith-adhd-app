@@ -3,6 +3,7 @@ import { useUser } from '@clerk/clerk-react'
 import SolarBackdrop from '../components/SolarBackdrop.jsx'
 import Nav from '../components/Nav.jsx'
 import { useSEO } from '../hooks/useSEO.js'
+import { IoChatbubbleEllipsesOutline, IoCheckmarkCircleOutline } from 'react-icons/io5'
 
 const TOPICS = [
   'General Inquiry',
@@ -60,7 +61,7 @@ export default function ContactPage() {
       <Nav />
       <main className="legal-main">
         <div className="contact-page">
-          <span className="legal-eyebrow">◈ Support</span>
+          <span className="legal-eyebrow"><IoChatbubbleEllipsesOutline aria-hidden="true" />Support</span>
           <h1 className="legal-title">Contact Us</h1>
           <p className="contact-sub">
             We read every message. Typical response time is 1–2 business days.
@@ -68,7 +69,7 @@ export default function ContactPage() {
 
           {sent ? (
             <div className="contact-sent">
-              <span className="contact-sent-icon">✓</span>
+              <IoCheckmarkCircleOutline className="contact-sent-icon" aria-hidden="true" />
               <p>Message sent. We'll get back to you within 1–2 business days at <strong>{form.email}</strong>.</p>
             </div>
           ) : (

@@ -3,12 +3,16 @@ import SolarBackdrop from '../components/SolarBackdrop.jsx'
 import Nav from '../components/Nav.jsx'
 import Footer from '../components/Footer.jsx'
 import { useSEO } from '../hooks/useSEO.js'
+import {
+  IoPlayCircleOutline, IoTrendingUpOutline, IoGiftOutline, IoTimeOutline,
+  IoFlashOutline, IoLayersOutline, IoPricetagOutline, IoHelpCircleOutline, IoMailOutline,
+} from 'react-icons/io5'
 
 const FEATURES = [
-  { icon: '▶', title: 'Session System',      desc: 'Every task is a timed session. Complete it, earn XP and real loot drops.' },
-  { icon: '◎', title: 'Skill Mastery',       desc: '12 skills that level up as you work. Prestige at the ceiling for permanent perks — open to every tier.' },
-  { icon: '◈', title: 'Loot Drops',          desc: 'Finish a session and roll for a possible credit drop. Rare, Epic, Legendary — real randomness.' },
-  { icon: '▲', title: 'Neural Clock',        desc: 'Time-based multipliers that reward your natural focus rhythm and punish late nights.' },
+  { Icon: IoPlayCircleOutline, title: 'Session System',      desc: 'Every task is a timed session. Complete it, earn XP and real loot drops.' },
+  { Icon: IoTrendingUpOutline, title: 'Skill Mastery',       desc: '12 skills that level up as you work. Prestige at the ceiling for permanent perks — open to every tier.' },
+  { Icon: IoGiftOutline, title: 'Loot Drops',          desc: 'Finish a session and roll for a possible credit drop. Rare, Epic, Legendary — real randomness.' },
+  { Icon: IoTimeOutline, title: 'Neural Clock',        desc: 'Time-based multipliers that reward your natural focus rhythm and punish late nights.' },
 ]
 
 const TIERS = [
@@ -168,7 +172,7 @@ export default function HomePage() {
       <section className="section hero-section">
         <div className="section-inner hero-inner">
           <div className="hero-content">
-            <span className="eyebrow hero-anim hero-anim--1">◈ GAMIFIED PRODUCTIVITY</span>
+            <span className="eyebrow hero-anim hero-anim--1"><IoFlashOutline aria-hidden="true" />GAMIFIED PRODUCTIVITY</span>
             <h1 className="hero-headline hero-anim hero-anim--2">Your Brain Has<br />a Skill Tree.</h1>
             <p className="hero-sub hero-anim hero-anim--3">Turn daily tasks into XP, loot drops, and real momentum. Built for the way your brain actually works.</p>
             <div className="hero-cta-row hero-anim hero-anim--4">
@@ -188,31 +192,18 @@ export default function HomePage() {
             </div>
             <p className="hero-platform-note">Now Available on iOS</p>
           </div>
-          <div className="hero-mockup hero-anim hero-anim--3" aria-hidden="true">
-            <div className="mockup-frame">
-              <video
-                src="/hero-video.mp4"
-                className="phone-screenshot"
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="metadata"
-              />
-            </div>
-          </div>
         </div>
       </section>
 
       {/* Features */}
       <section className="section features-section" id="features">
         <div className="section-inner">
-          <span className="eyebrow" data-reveal>◆ CORE SYSTEMS</span>
+          <span className="eyebrow" data-reveal><IoLayersOutline aria-hidden="true" />CORE SYSTEMS</span>
           <h2 className="section-headline" data-reveal data-delay="1">Four Mechanics.<br />One System.</h2>
           <div className="features-grid">
             {FEATURES.map((f, i) => (
               <div className="feature-card" key={f.title} data-reveal data-delay={i + 1}>
-                <span className="feature-icon">{f.icon}</span>
+                <span className="feature-icon"><f.Icon aria-hidden="true" /></span>
                 <h3 className="feature-title">{f.title}</h3>
                 <p className="feature-desc">{f.desc}</p>
               </div>
@@ -224,7 +215,7 @@ export default function HomePage() {
       {/* ── Pricing ── */}
       <section className="section pricing-section" id="pricing">
         <div className="section-inner">
-          <span className="eyebrow" data-reveal>◈ PRICING</span>
+          <span className="eyebrow" data-reveal><IoPricetagOutline aria-hidden="true" />PRICING</span>
           <h2 className="section-headline" data-reveal data-delay="1">Free works. Paying buys room to grow.</h2>
           <p className="section-sub" data-reveal data-delay="2">
             Every tier earns the same XP and rolls loot at the same odds. Paying buys capacity and depth — not an outcome you couldn't reach for free.
@@ -267,7 +258,7 @@ export default function HomePage() {
       {/* ── FAQ ── */}
       <section className="section faq-section" id="faq">
         <div className="section-inner">
-          <p className="eyebrow" data-reveal>◈ FAQ</p>
+          <p className="eyebrow" data-reveal><IoHelpCircleOutline aria-hidden="true" />FAQ</p>
           <h2 className="section-headline" data-reveal data-delay="1">Common questions</h2>
           <div className="faq-list">
             {FAQ.map((item, i) => (
@@ -283,7 +274,7 @@ export default function HomePage() {
       {/* ── Subscribe ── */}
       <section className="section subscribe-section">
         <div className="section-inner">
-          <span className="eyebrow" data-reveal>◈ STAY IN THE LOOP</span>
+          <span className="eyebrow" data-reveal><IoMailOutline aria-hidden="true" />STAY IN THE LOOP</span>
           <h2 className="section-headline" data-reveal data-delay="1">Subscribe to our email</h2>
           <p className="section-sub" data-reveal data-delay="2">
             Occasional updates on new features and releases. Unsubscribe anytime.

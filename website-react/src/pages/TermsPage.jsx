@@ -3,6 +3,7 @@ import SolarBackdrop from '../components/SolarBackdrop.jsx'
 import Nav from '../components/Nav.jsx'
 import Footer from '../components/Footer.jsx'
 import { useSEO } from '../hooks/useSEO.js'
+import { IoDocumentTextOutline } from 'react-icons/io5'
 
 export default function TermsPage() {
   useSEO({
@@ -17,7 +18,7 @@ export default function TermsPage() {
       <Nav />
       <main className="legal-main">
         <div className="legal-section">
-          <span className="legal-eyebrow">◈ Legal</span>
+          <span className="legal-eyebrow"><IoDocumentTextOutline aria-hidden="true" />Legal</span>
           <h1 className="legal-title">Terms of Service</h1>
           <span className="legal-updated">Effective September 2026</span>
           <div className="legal-body">

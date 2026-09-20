@@ -4,6 +4,7 @@ import { useAuth } from '@clerk/clerk-react'
 import SolarBackdrop from '../components/SolarBackdrop.jsx'
 import Nav from '../components/Nav.jsx'
 import { useSEO } from '../hooks/useSEO.js'
+import { IoKeyOutline } from 'react-icons/io5'
 
 const TIERS = ['FREE', 'PRO', 'ELITE']
 
@@ -128,7 +129,7 @@ export default function AdminPage() {
         <div className="adm-page">
 
           <div className="adm-header">
-            <span className="legal-eyebrow">◈ Admin</span>
+            <span className="legal-eyebrow"><IoKeyOutline aria-hidden="true" />Admin</span>
             <h1 className="legal-title">User Management</h1>
           </div>
 

@@ -3,6 +3,7 @@ import SolarBackdrop from '../components/SolarBackdrop.jsx'
 import Nav from '../components/Nav.jsx'
 import Footer from '../components/Footer.jsx'
 import { useSEO } from '../hooks/useSEO.js'
+import { IoShieldCheckmarkOutline } from 'react-icons/io5'
 
 export default function PrivacyPage() {
   useSEO({
@@ -17,7 +18,7 @@ export default function PrivacyPage() {
       <Nav />
       <main className="legal-main">
         <div className="legal-section">
-          <span className="legal-eyebrow">◈ Legal</span>
+          <span className="legal-eyebrow"><IoShieldCheckmarkOutline aria-hidden="true" />Legal</span>
           <h1 className="legal-title">Privacy Policy</h1>
           <span className="legal-updated">Effective September 2026</span>
           <div className="legal-body">
