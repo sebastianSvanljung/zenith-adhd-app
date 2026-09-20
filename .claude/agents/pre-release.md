@@ -74,6 +74,19 @@ If the release notes (from #8) mention a NEW feature or a change to what a tier 
 report with a reminder to check/update "The Fairness Line" artifact before the user considers the
 release fully done.
 
+## 11. Manual checks on the TestFlight build
+Like the Fairness Line, this is not something you can check automatically. The Expo development
+environment cannot exercise these (it has no widget extension and needs the network to load the app
+at all), so end every report with a reminder that they must be checked by hand on a real build
+before submitting:
+- Live Activity: appears when a session starts (including one started from a scheduled Focus
+  Together invite), disappears while paused and returns on resume, shows "Session Completed!" and
+  goes away when Continue is tapped on the reward screen.
+- Offline launch: with airplane mode on, launching shows "Can't reach Zenith" with Try again and
+  Sign out; turning airplane mode off and tapping Try again gets into the app.
+- Push notifications: a scheduled session sends its reminder and its start-time ping, and a
+  foreground notification shows as a banner.
+
 ## Output format
 
 ```
@@ -87,6 +100,7 @@ release fully done.
 8. Release notes:       PASS/FAIL — reason
 9. Pricing consistency: PASS/FAIL — reason
 10. Fairness Line:      reminder text, or "no new feature this release, skip"
+11. TestFlight checks:  reminder text (Live Activity, offline launch, push notifications)
 
 SHIP or DO NOT SHIP, plus what needs fixing if not.
 ```
