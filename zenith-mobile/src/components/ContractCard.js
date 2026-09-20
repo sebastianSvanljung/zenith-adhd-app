@@ -6,6 +6,7 @@ import { useTasks } from "../context/TaskContext";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import RewardCard from "./RewardCard";
+import SkillIcon from "./SkillIcon";
 
 function formatTime(totalSeconds) {
   const minutes = Math.floor(totalSeconds / 60);
@@ -99,6 +100,7 @@ export default function ContractCard({ contract, onComplete, onAbort }) {
         <View style={styles.missionHeader}>
           <Text style={styles.missionId}>[{contract.id}]</Text>
           <View style={styles.skillTag}>
+            <SkillIcon skill={contract.skill_name} size={11} color={skillColor} />
             <Text style={[styles.skillTagText, { color: skillColor }]}>
               {(contract.skill_name || "GENERAL").toUpperCase()}
             </Text>
@@ -216,6 +218,9 @@ const styles = StyleSheet.create({
   },
   skillTag: {
     flex:              1,
+    flexDirection:     "row",
+    justifyContent:    "center",
+    gap:               6,
     alignItems:        "center",
     backgroundColor:   "rgba(255,255,255,0.04)",
     borderWidth:       1,

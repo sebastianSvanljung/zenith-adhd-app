@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { useReducedMotion } from "../hooks/useReducedMotion";
+import SkillIcon from "./SkillIcon";
 
 const FILL_MS = 550;
 const AFTER_LEVEL_UP_FILL_MS = 350;
@@ -66,7 +67,10 @@ export default function SkillProgress({ skillName, color, progress, onDone }) {
       accessibilityLabel={`${skillName}, level ${progress.level_after}${progress.level_after > progress.level_before ? ", level up" : ""}`}
     >
       <View style={styles.labels}>
-        <Text style={[styles.skillName, { color }]} numberOfLines={1}>{skillName.toUpperCase()}</Text>
+        <View style={styles.skillLabelGroup}>
+          <Text style={[styles.skillName, { color }]} numberOfLines={1}>{skillName.toUpperCase()}</Text>
+          <SkillIcon skill={skillName} size={14} color={color} />
+        </View>
         {leveledUp && <Text style={[styles.levelUp, { color }]}>LEVEL UP</Text>}
         <Text style={styles.level}>LVL {level}</Text>
       </View>
@@ -80,7 +84,8 @@ export default function SkillProgress({ skillName, color, progress, onDone }) {
 const styles = StyleSheet.create({
   wrap:   { alignSelf: "stretch", gap: 6 },
   labels: { flexDirection: "row", alignItems: "center", gap: 8 },
-  skillName: { flex: 1, fontFamily: FONTS.monoBold, fontSize: 11, letterSpacing: 2 },
+  skillLabelGroup: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+  skillName: { fontFamily: FONTS.monoBold, fontSize: 11, letterSpacing: 2 },
   levelUp:   { fontFamily: FONTS.monoBold, fontSize: 10, letterSpacing: 2 },
   level:     { fontFamily: FONTS.monoBold, fontSize: 12, color: COLORS.text },
   track: {

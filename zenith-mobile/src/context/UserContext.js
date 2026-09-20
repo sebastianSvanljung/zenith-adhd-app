@@ -17,14 +17,26 @@ const ACHIEVEMENTS_UNSEEN_KEY = "zenith_achievements_unseen";
 const UserContext = createContext(null);
 
 export function UserProvider({ children }) {
-  const { isSignedIn, getToken, userId, signOut } = useAuth();
+  const { isLoaded, isSignedIn, getToken, userId, signOut } = useAuth();
   const [user, setUser] = useState(null);
-  // True once the current sign-in state has been confirmed against the server —
-  // Clerk's isSignedIn only reflects a cached local token, not proof the backend
-  // still accepts it. AppNavigator waits on this before showing the app.
-  const [authChecked, setAuthChecked] = useState(false);
+  // The id of the user whose session the server has confirmed — Clerk's
+  // isSignedIn only reflects a cached local token, not proof the backend still
+  // accepts it. Kept as an id rather than a true/false flag so "checked" can be
+  // worked out from who is signed in right now (authChecked, below) and is never
+  // stale for a frame when the signed-in user changes.
+  const [checkedUserId, setCheckedUserId] = useState(null);
+  // Set when loading the user's data failed; { kind: "failed" | "banned", message? }.
+  const [loadError, setLoadError] = useState(null);
   const [restoringPurchases, setRestoringPurchases] = useState(false);
   const [achievementsUnseen, setAchievementsUnseen] = useState(false);
+
+  // True once it is known who is (or is not) signed in and, if someone is, the
+  // server has confirmed that same person. AppNavigator waits on this before
+  // showing the app. Worked out on every render instead of stored: a stored flag
+  // was still "true" from the signed-out state for one frame after Clerk finished
+  // loading or someone signed in, which flashed the Dashboard before the loading
+  // screen came back.
+  const authChecked = isLoaded && (isSignedIn ? checkedUserId === userId : true);
 
   useEffect(() => {
     AsyncStorage.getItem(ACHIEVEMENTS_UNSEEN_KEY)
@@ -57,6 +69,7 @@ export function UserProvider({ children }) {
       registerPushToken(token).catch(() => {});
       const res = await fetchUser(userId);
       setUser(res.data);
+      setLoadError(null);
       if (REVENUECAT_KEY) Purchases.logIn(userId).catch(() => {});
     } catch (err) {
       // 404 means the user exists in Clerk but not in our DB yet — create them
@@ -65,9 +78,11 @@ export function UserProvider({ children }) {
           await createUser();
           const res = await fetchUser(userId);
           setUser(res.data);
+          setLoadError(null);
           if (REVENUECAT_KEY) Purchases.logIn(userId).catch(() => {});
         } catch (createErr) {
           console.error("[UserContext] createUser failed:", createErr.message);
+          setLoadError({ kind: "failed" });
         }
       } else if (err.response?.status === 401) {
         // A 401 here is ambiguous: the session could be genuinely revoked, or
@@ -84,11 +99,13 @@ export function UserProvider({ children }) {
           setAuthToken(freshToken);
           const retryRes = await fetchUser(userId);
           setUser(retryRes.data);
+          setLoadError(null);
           if (REVENUECAT_KEY) Purchases.logIn(userId).catch(() => {});
           return;
         } catch (retryErr) {
           if (retryErr.response?.status !== 401) {
             console.error("[UserContext] retry after expired token failed:", retryErr.message);
+            setLoadError({ kind: "failed" });
             return;
           }
           // Still 401 on a guaranteed-fresh token — the session really is invalid.
@@ -98,20 +115,36 @@ export function UserProvider({ children }) {
         await signOut().catch(() => {});
       } else {
         console.error("[UserContext] loadUser failed:", err.message);
+        // A banned account gets a 403 with a reason; anything else (offline, server error) is retryable.
+        const isBanned = err.response?.data?.error === "USER_BANNED";
+        setLoadError(isBanned ? { kind: "banned", message: err.response.data.reason } : { kind: "failed" });
       }
     }
   }, [userId, refreshToken, signOut, getToken]);
 
   useEffect(() => {
+    // Until Clerk has loaded, "not signed in" just means "don't know yet".
+    if (!isLoaded) return;
+
     if (isSignedIn && userId) {
-      setAuthChecked(false);
-      loadUser().finally(() => setAuthChecked(true));
-    } else {
-      setUser(null);
-      setAuthToken(null);
-      setAuthChecked(true);
+      // The cleanup marks this run stale if the signed-in user changes before it
+      // finishes, so a slow load for one account can't confirm the next one.
+      let stale = false;
+      loadUser().finally(() => { if (!stale) setCheckedUserId(userId); });
+      return () => { stale = true; };
     }
-  }, [isSignedIn, userId]);
+
+    setUser(null);
+    setAuthToken(null);
+    setLoadError(null);
+    setCheckedUserId(null);
+  }, [isLoaded, isSignedIn, userId]);
+
+  // "Try again" on the failed-load screen: back to the loading state, then check again.
+  const retryLoadUser = useCallback(() => {
+    setCheckedUserId(null);
+    loadUser().finally(() => setCheckedUserId(userId));
+  }, [loadUser, userId]);
 
   // Keeps the home-screen streak widget in sync with whatever the app just
   // learned — fires on every loadUser() call (launch, post-session, pull to
@@ -162,7 +195,7 @@ export function UserProvider({ children }) {
 
   return (
     <UserContext.Provider value={{
-      user, fetchUser: loadUser, refreshToken, userId, authChecked,
+      user, fetchUser: loadUser, refreshToken, userId, authChecked, loadError, retryLoadUser,
       restorePurchases, restoringPurchases,
       achievementsUnseen, markAchievementsUnseen, clearAchievementsUnseen,
     }}>

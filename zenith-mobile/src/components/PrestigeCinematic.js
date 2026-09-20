@@ -3,6 +3,7 @@ import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated } from "react
 import * as Haptics from "expo-haptics";
 import { useTheme } from "../context/ThemeContext";
 import { useReducedMotion } from "../hooks/useReducedMotion";
+import SkillIcon from "./SkillIcon";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
@@ -56,9 +57,12 @@ export default function PrestigeCinematic({ skillName, prestigeLevel, creditRewa
               {toRoman(prestigeLevel || 1)}
             </Text>
 
-            <Text style={[styles.skillName, { color }]}>
-              {skillName?.toUpperCase()}
-            </Text>
+            <View style={styles.skillNameRow}>
+              <SkillIcon skill={skillName} size={18} color={color} />
+              <Text style={[styles.skillName, { color }]}>
+                {skillName?.toUpperCase()}
+              </Text>
+            </View>
 
             <View style={styles.divider} />
 
@@ -123,6 +127,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: { color: COLORS.textMuted, fontSize: 11, letterSpacing: 3, fontFamily: FONTS.bold },
   romanNumeral: { fontSize: 56, fontFamily: FONTS.bold, letterSpacing: 4 },
+  skillNameRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
   skillName: { fontSize: 16, fontFamily: FONTS.bold, letterSpacing: 3 },
   divider: { width: "60%", height: 1, backgroundColor: COLORS.border, marginVertical: 4 },
   rewardRow: {

@@ -10,6 +10,7 @@ import { useTheme } from "../context/ThemeContext";
 import { useTasks } from "../context/TaskContext";
 import { useUser } from "../context/UserContext";
 import RewardCard from "../components/RewardCard";
+import SkillIcon from "../components/SkillIcon";
 import { getNeuralWindowForContract } from "../constants/neural";
 
 const TIER_MAX_PAUSE_SECONDS = { 0: 180, 1: 480, 2: 900 };
@@ -225,6 +226,7 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
       <View style={styles.header}>
         {/* Skill + prestige row — centred */}
         <View style={styles.skillRow}>
+          <SkillIcon skill={contract.skill_name} size={18} color={skillColor} />
           <Text style={[styles.skillName, { color: skillColor }]}>
             {(contract.skill_name || "GENERAL").toUpperCase()}
           </Text>

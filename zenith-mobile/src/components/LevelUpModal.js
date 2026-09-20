@@ -10,6 +10,7 @@ import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
 import { shareViewAsImage } from "../utils/shareCard";
+import SkillIcon from "./SkillIcon";
 
 const TIER_LABELS = { 0: null, 1: "1.5× XP BOOST ACTIVE", 2: "2× SURGE ACTIVE" };
 
@@ -31,15 +32,6 @@ const SCENARIO = {
     dimColor:   null,
     borderAlpha: "88",
     autoDismiss: 3500,
-  },
-  skillLevelUp: {
-    eyebrow:    "SKILL ADVANCED",
-    heading:    null,
-    subheading: "LEVEL UP",
-    color:      null,
-    dimColor:   null,
-    borderAlpha: "55",
-    autoDismiss: 3000,
   },
   milestone: {
     eyebrow:    "STREAK MILESTONE",
@@ -82,10 +74,9 @@ export default function LevelUpModal({ data, onDismiss }) {
       setTimeout(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success), 800);
     } else if (data.type === "totalLevelUp") {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } else if (data.type === "milestone" || (data.type === "skillLevelUp" && data.skillMilestoneCredits > 0)) {
-      // A skill-level milestone (every 10 levels) is rarer than a routine level-up,
-      // so it earns the same heavier feedback as a streak milestone instead of the
-      // plain single tap a regular level-up gets.
+    } else if (data.type === "milestone") {
+      // A streak milestone is rarer than a routine level-up, so it earns heavier
+      // feedback than the plain single tap.
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy), 300);
     } else {
@@ -107,10 +98,7 @@ export default function LevelUpModal({ data, onDismiss }) {
       ]).start();
     }
 
-    // A skill-level milestone has an extra badge to read — give it a bit more
-    // time on screen than a routine level-up gets.
-    const hasMilestoneBadge = data.type === "skillLevelUp" && data.skillMilestoneCredits > 0;
-    const timer = setTimeout(onDismiss, hasMilestoneBadge ? scenario.autoDismiss + 2000 : scenario.autoDismiss);
+    const timer = setTimeout(onDismiss, scenario.autoDismiss);
     return () => clearTimeout(timer);
   }, [data]);
 
@@ -136,9 +124,12 @@ export default function LevelUpModal({ data, onDismiss }) {
             <Text style={styles.levelLabel}>{scenario.subheading}</Text>
 
             {data.type !== "milestone" && data.skillName && (
-              <Text style={[styles.skillName, { color: accentOverride + "cc" }]}>
-                {data.skillName.toUpperCase()}
-              </Text>
+              <View style={styles.skillNameRow}>
+                <SkillIcon skill={data.skillName} size={14} color={accentOverride + "cc"} />
+                <Text style={[styles.skillName, { color: accentOverride + "cc" }]}>
+                  {data.skillName.toUpperCase()}
+                </Text>
+              </View>
             )}
 
             {data.type !== "milestone" && data.xpGain > 0 && (
@@ -170,16 +161,6 @@ export default function LevelUpModal({ data, onDismiss }) {
             {data.type === "milestone" && data.shield_unlocked && (
               <View style={[styles.badge, { backgroundColor: "#3b82f622", borderColor: "#3b82f655" }]}>
                 <Text style={[styles.badgeText, { color: "#3b82f6" }]}>STREAK SHIELD UNLOCKED</Text>
-              </View>
-            )}
-
-            {data.type === "skillLevelUp" && data.skillMilestoneCredits > 0 && (
-              <View
-                style={[styles.badge, { backgroundColor: accentOverride + "22", borderColor: accentOverride + "55" }]}
-                accessible
-                accessibilityLabel={`${data.skillMilestoneCredits} Credits, level milestone`}
-              >
-                <Text style={[styles.badgeText, { color: accentOverride }]}>{CREDITS_ICON} +{data.skillMilestoneCredits} — LEVEL MILESTONE</Text>
               </View>
             )}
 
@@ -274,6 +255,7 @@ const styles = StyleSheet.create({
     fontFamily:    FONTS.bold,
     letterSpacing: 4,
   },
+  skillNameRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   skillName: {
     fontSize:      13,
     letterSpacing: 2,

@@ -93,7 +93,8 @@ function Extras({ result, color, onDone }) {
   const achievements = result.achievements_unlocked ?? [];
   const sessionCredits = result.credits_earned ?? 0;
   const comebackCredits = result.comeback_bonus ?? 0;
-  const hasContent = sessionCredits > 0 || comebackCredits > 0 || achievements.length > 0;
+  const milestoneCredits = result.skill_milestone_credits ?? 0;
+  const hasContent = sessionCredits > 0 || comebackCredits > 0 || milestoneCredits > 0 || achievements.length > 0;
 
   useEffect(() => {
     // Nothing to show means nothing to wait for.
@@ -112,6 +113,11 @@ function Extras({ result, color, onDone }) {
       )}
       {comebackCredits > 0 && (
         <Text style={styles.comebackBonus}>{CREDITS_ICON} +{comebackCredits} Welcome back bonus</Text>
+      )}
+      {milestoneCredits > 0 && (
+        <Text style={[styles.milestoneBonus, { color }]} accessibilityLabel={`${milestoneCredits} Credits, level milestone`}>
+          {CREDITS_ICON} +{milestoneCredits} Level milestone
+        </Text>
       )}
       {achievements.map(achievement => (
         <View key={achievement.key} style={styles.achievementRow}>
@@ -174,10 +180,6 @@ export default function RewardCard({ contract, skillColor, onComplete, onFinishe
     <View style={[styles.card, { borderColor: skillColor }]}>
       <View style={[styles.strip, { backgroundColor: skillColor }]} />
 
-      <View style={styles.headerRow}>
-        <Text style={[styles.skillLabel, { color: skillColor }]}>{(contract.skill_name || "GENERAL").toUpperCase()}</Text>
-        <Text style={styles.duration}>{contract.duration_minutes}M</Text>
-      </View>
       <Text style={styles.title} numberOfLines={2}>{(contract.title || "").toUpperCase()}</Text>
 
       {idleWindow.isRedzone && (phase === "idle" || phase === "collecting") && (
@@ -274,9 +276,6 @@ const styles = StyleSheet.create({
     height:   3,
     opacity:  0.8,
   },
-  headerRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  skillLabel: { fontFamily: FONTS.monoBold, fontSize: 13, letterSpacing: 3 },
-  duration:   { fontFamily: FONTS.mono, fontSize: 12, color: COLORS.textMuted },
   title: {
     fontFamily:    FONTS.bold,
     fontSize:      20,
@@ -317,6 +316,7 @@ const styles = StyleSheet.create({
 
   extras:        { alignSelf: "stretch", alignItems: "center", gap: 10 },
   crEarned:      { fontFamily: FONTS.monoBold, fontSize: 18, color: COLORS.gold, letterSpacing: 0.5 },
+  milestoneBonus: { fontFamily: FONTS.monoBold, fontSize: 14, letterSpacing: 0.5 },
   comebackBonus: { fontFamily: FONTS.monoBold, fontSize: 14, color: COLORS.green, letterSpacing: 0.5 },
   achievementRow: {
     flexDirection:     "row",

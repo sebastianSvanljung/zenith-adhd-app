@@ -4,6 +4,10 @@ export const SKILLS = [
   "Presence", "Recovery", "Learning", "Environment",
 ];
 
+// The skill used last time is remembered, so starting a session takes fewer decisions.
+export const LAST_SKILL_KEY = "zenith_last_skill";
+export const DEFAULT_SKILL  = "Resolve";
+
 // Short examples shown in MissionForm when a skill is selected
 export const SKILL_INFO = {
   "Resolve":     "A task you've been avoiding, pushing through frustration, finishing when drained",
@@ -20,22 +24,25 @@ export const SKILL_INFO = {
   "Environment": "Cleaning your desk, organising your room, decluttering",
 };
 
-// Ionicons names (not plain glyphs) — a real vector icon font always respects
-// the `color` style, unlike some Unicode symbols which iOS silently renders as
-// fixed-color emoji regardless of styling.
+// Vector icons, not plain glyphs — a real icon font always respects the `color`
+// style, unlike some Unicode symbols which iOS silently renders as fixed-color
+// emoji regardless of styling. Each entry names its icon family: nearly all come
+// from Ionicons, but Ionicons has no broom, so ENVIRONMENT uses the one in
+// MaterialCommunityIcons. Draw these through the SkillIcon component, which
+// knows how to render either family.
 export const SKILL_ICONS = {
-  "RESOLVE":     "flame-outline",
-  "LOGIC FLOW":  "git-branch-outline",
-  "CREATIVITY":  "color-palette-outline",
-  "DISCIPLINE":  "alarm-outline",
-  "VITALITY":    "barbell-outline",
-  "MOMENTUM":    "rocket-outline",
-  "NUTRITION":   "nutrition-outline",
-  "LOGISTICS":   "briefcase-outline",
-  "PRESENCE":    "leaf-outline",
-  "RECOVERY":    "bed-outline",
-  "LEARNING":    "book-outline",
-  "ENVIRONMENT": "trash-outline",
+  "RESOLVE":     { family: "ionicons", name: "flame-outline" },
+  "LOGIC FLOW":  { family: "ionicons", name: "git-branch-outline" },
+  "CREATIVITY":  { family: "ionicons", name: "color-palette-outline" },
+  "DISCIPLINE":  { family: "ionicons", name: "alarm-outline" },
+  "VITALITY":    { family: "ionicons", name: "barbell-outline" },
+  "MOMENTUM":    { family: "ionicons", name: "rocket-outline" },
+  "NUTRITION":   { family: "ionicons", name: "nutrition-outline" },
+  "LOGISTICS":   { family: "ionicons", name: "briefcase-outline" },
+  "PRESENCE":    { family: "ionicons", name: "leaf-outline" },
+  "RECOVERY":    { family: "ionicons", name: "bed-outline" },
+  "LEARNING":    { family: "ionicons", name: "book-outline" },
+  "ENVIRONMENT": { family: "material", name: "broom" },
 };
 
 export const DURATIONS = [

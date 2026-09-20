@@ -5,12 +5,11 @@ import {
 } from "react-native";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
-import { Ionicons } from "@expo/vector-icons";
 import { useUser } from "../context/UserContext";
 import { useTheme } from "../context/ThemeContext";
 import ScreenHeader from "../components/ScreenHeader";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
-import { SKILL_ICONS } from "../constants/skills";
+import SkillIcon from "../components/SkillIcon";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
 import { fetchSummitHistory, exportSessionsCsv } from "../services/api";
@@ -311,8 +310,8 @@ export default function ArchivesScreen({ navigation }) {
                       key={session.id ?? `${group.key}-${sessionIndex}`}
                       style={[styles.sessionRow, sessionIndex > 0 && styles.sessionRowDivided]}
                     >
-                      <Ionicons
-                        name={SKILL_ICONS[skillKey] ?? "ellipse-outline"}
+                      <SkillIcon
+                        skill={skillKey}
                         size={14}
                         color={skillColor}
                         style={styles.sessionIcon}
