@@ -4,7 +4,7 @@ import { useUser } from "./UserContext";
 import { useTasks } from "./TaskContext";
 import { fetchUpcomingFocusSessions, rerollFocusSession } from "../services/api";
 import {
-  DASHBOARD_LEAD_MINUTES, startTimeMs, clockOffsetMs, pickDashboardSession, shouldAutoStart,
+  DASHBOARD_LEAD_MINUTES, startTimeMs, clockOffsetMs, pickDashboardSession, findStartLock, shouldAutoStart,
 } from "../utils/scheduledSession";
 
 // One place that knows about the person's scheduled Focus Together sessions, so the
@@ -24,11 +24,25 @@ const TICK_MS = 1000;
 // appears, so it opens already up to date.
 const NEAR_MINUTES = DASHBOARD_LEAD_MINUTES + 5;
 
+// What to tell the person when a request fails: the server's own words when it gave
+// any (a deliberate refusal always does), otherwise a plain fallback. Development
+// builds add the raw error underneath, so a failure can be diagnosed from the phone.
+function describeFailure(error) {
+  const data = error.response?.data;
+  if (data?.message) return data.message;
+  const fallback = "Try again in a moment.";
+  if (!__DEV__) return fallback;
+  return `${fallback}
+
+[dev] ${error.response?.status ?? "no response"}: ${data?.error ?? error.message}`;
+}
+
 const NOT_READY = {
   sessions: [],
   nowMs: Date.now(),
   autoStartEnabled: false,
   dashboardSession: null,
+  startLock: null,
   hasActiveTask: false,
   skippedIds: [],
   startingId: null,
@@ -120,6 +134,9 @@ export function ScheduledSessionProvider({ paused = false, children }) {
   }, [hasSoon, appIsActive]);
 
   const dashboardSession = useMemo(() => pickDashboardSession(sessions, nowMs), [sessions, nowMs]);
+  // Set while a scheduled session is about to begin: the mission form can't start
+  // a different one then (the server refuses it too).
+  const startLock = useMemo(() => findStartLock(sessions, nowMs), [sessions, nowMs]);
 
   // Starts the real session, already linked to the scheduled one. The server decides
   // its title and skill; this phone only says which scheduled session and how long.
@@ -133,7 +150,7 @@ export function ScheduledSessionProvider({ paused = false, children }) {
     try {
       await handleCreateTask({ durationMinutes: session.durationMinutes, focusSessionId: session.id });
     } catch (error) {
-      Alert.alert("Couldn't start the session", error.response?.data?.message ?? "Try again in a moment.");
+      Alert.alert("Couldn't start the session", describeFailure(error));
     } finally {
       startingRef.current = false;
       setStartingId(null);
@@ -162,7 +179,7 @@ export function ScheduledSessionProvider({ paused = false, children }) {
     try {
       await rerollFocusSession(session.id);
     } catch (error) {
-      Alert.alert("Couldn't re-roll", error.response?.data?.message ?? "Try again in a moment.");
+      Alert.alert("Couldn't re-roll", describeFailure(error));
     } finally {
       setRerollingId(null);
       refresh();
@@ -176,10 +193,10 @@ export function ScheduledSessionProvider({ paused = false, children }) {
   }, []);
 
   const value = useMemo(() => ({
-    sessions, nowMs, autoStartEnabled, dashboardSession, hasActiveTask, skippedIds,
+    sessions, nowMs, autoStartEnabled, dashboardSession, startLock, hasActiveTask, skippedIds,
     startingId, rerollingId, refresh, startSession, rerollSession, skipAutoStart,
   }), [
-    sessions, nowMs, autoStartEnabled, dashboardSession, hasActiveTask, skippedIds,
+    sessions, nowMs, autoStartEnabled, dashboardSession, startLock, hasActiveTask, skippedIds,
     startingId, rerollingId, refresh, startSession, rerollSession, skipAutoStart,
   ]);
 

@@ -244,13 +244,13 @@ describe("POST /api/tasks — starting a scheduled Focus Together session", () =
 
   // Nothing above may leak into ordinary sessions: someone with a running task (a PRO
   // user with several slots) can still start a normal one.
-  it("leaves an ordinary session alone: no scheduled-session checks at all", async () => {
+  it("leaves an ordinary session alone: no session lock, and running tasks aren't counted", async () => {
     fakeDatabase({ "SELECT 1 FROM tasks": [{ "?column?": 1 }] });
 
     const response = await startTask();
 
     expect(response.status).toBe(201);
-    expect(findQuery("FROM focus_together_sessions")).toBeUndefined();
+    expect(findQuery("FOR UPDATE")).toBeUndefined();
     expect(findQuery("SELECT 1 FROM tasks")).toBeUndefined();
   });
 
@@ -260,7 +260,7 @@ describe("POST /api/tasks — starting a scheduled Focus Together session", () =
     const response = await startTask({ focusSessionId: null });
 
     expect(response.status).toBe(201);
-    expect(findQuery("FROM focus_together_sessions")).toBeUndefined();
+    expect(findQuery("FOR UPDATE")).toBeUndefined();
   });
 
   // The title and skill belong to the session's shared assignment. Anything the
@@ -303,5 +303,63 @@ describe("POST /api/tasks — starting a scheduled Focus Together session", () =
 
     expect(response.status).toBe(400);
     expect(findQuery("INSERT INTO tasks")).toBeUndefined();
+  });
+});
+
+describe("POST /api/tasks — starting your own session while a scheduled one is about to begin", () => {
+  const startingSoon = { "SELECT 1 FROM focus_together_sessions": [{ "?column?": 1 }] };
+
+  it("refuses an ordinary start, and creates nothing", async () => {
+    fakeDatabase(startingSoon);
+
+    const response = await startTask();
+
+    expect(response.status).toBe(409);
+    const body = await response.json();
+    expect(body.error).toBe("SCHEDULED_SESSION_STARTING");
+    expect(body.message).toContain("Focus Together");
+    expect(findQuery("INSERT INTO tasks")).toBeUndefined();
+    expect(findQuery("ROLLBACK")).toBeDefined();
+    expect(findQuery("COMMIT")).toBeUndefined();
+  });
+
+  it("lets an ordinary start through when nothing is about to begin", async () => {
+    fakeDatabase();
+
+    const response = await startTask();
+
+    expect(response.status).toBe(201);
+  });
+
+  // The rule is: an accepted session this person hasn't started, from 5 minutes before
+  // its start until the start itself, judged on the database's clock.
+  it("looks for an accepted, not-yet-started session from 5 minutes before until the start time", async () => {
+    fakeDatabase();
+
+    await startTask();
+
+    const [sql, params] = findQuery("SELECT 1 FROM focus_together_sessions");
+    expect(sql).toContain("status = 'ACCEPTED'");
+    expect(sql).toContain("creator_id = $1 AND creator_task_id IS NULL");   // as the creator, not yet started
+    expect(sql).toContain("invitee_id = $1 AND invitee_task_id IS NULL");   // as the invitee, not yet started
+    expect(sql).toContain("scheduled_at >  NOW()");                          // not once the start time has passed
+    expect(sql).toContain("scheduled_at <= NOW() + make_interval(mins => $2::int)"); // 5 minutes before
+    expect(sql).not.toContain("NOW() - ");                                   // no tail after the start
+    expect(params).toEqual([SELF_ID, 5]);
+  });
+
+  // Starting the scheduled session itself is the whole point of the window.
+  it("never blocks the scheduled start itself", async () => {
+    fakeDatabase({
+      "FROM focus_together_sessions": [{
+        creator_id: SELF_ID, creator_task_id: null, invitee_task_id: null, is_open: true,
+        skill_name: "Environment", task_title: "Clear your desk",
+      }],
+    });
+
+    const response = await startTask({ focusSessionId: SESSION_ID });
+
+    expect(response.status).toBe(201);
+    expect(findQuery("SELECT 1 FROM focus_together_sessions")).toBeUndefined();
   });
 });

@@ -53,6 +53,19 @@ function isStartOpen(session, nowMs) {
   return nowMs >= startTimeMs(session) - session.earlyStartMinutes * MINUTE_MS;
 }
 
+// The accepted session, not yet started by this person, that currently stops them from
+// starting a session of their own: from a few minutes before its start until the start
+// itself. After that a solo session can no longer collide with it, so the lock ends.
+// The server refuses such a start too; this only lets the app say so up front instead
+// of after a tap. Same boundaries as the server's query.
+function findStartLock(sessions, nowMs) {
+  return sessions.find((session) => {
+    if (session.status !== "ACCEPTED" || session.selfTaskId) return false;
+    const start = startTimeMs(session);
+    return nowMs >= start - session.startLockMinutes * MINUTE_MS && nowMs < start;
+  }) ?? null;
+}
+
 // Whether the session should start on its own right now. Starting puts a stake on
 // the line, so it only happens when everything is clearly fine:
 //  - the app is open and in front of the person (a locked or closed phone can't
@@ -100,6 +113,7 @@ module.exports = {
   clockOffsetMs,
   pickDashboardSession,
   isStartOpen,
+  findStartLock,
   shouldAutoStart,
   canReroll,
   hasPassed,

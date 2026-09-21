@@ -10,7 +10,9 @@ const {
   TIER_MAX_PAUSE_SECONDS,
 } = require("../lib/economy.js");
 const { VALID_DURATIONS } = require("../lib/validation.js");
-const { EARLY_START_MINUTES, LINK_TOLERANCE_MINUTES } = require("../lib/focusTogetherRules.js");
+const {
+  EARLY_START_MINUTES, LINK_TOLERANCE_MINUTES, START_LOCK_MINUTES,
+} = require("../lib/focusTogetherRules.js");
 const { CREDIT_BY_RARITY, rollRarity } = require("../LootData.js");
 const { evaluateAchievements } = require("../achievementService.js");
 const { track: trackEvent, captureException, identify: identifyUser } = require("../analytics.js");
@@ -70,6 +72,25 @@ async function lockScheduledSession(client, focusSessionId, userId) {
   return { session };
 }
 
+// Whether this person has an accepted scheduled session they haven't started that is
+// about to begin: from START_LOCK_MINUTES before the start until the start itself. Once
+// the start time has passed a solo session can no longer collide with it, so the lock
+// ends there. Uses the database's clock, like every other time check here. The parameter
+// is cast explicitly so Postgres never has to guess its type.
+async function hasScheduledSessionStartingSoon(client, userId) {
+  const result = await client.query(
+    `SELECT 1 FROM focus_together_sessions
+     WHERE status = 'ACCEPTED'
+       AND ((creator_id = $1 AND creator_task_id IS NULL)
+         OR (invitee_id = $1 AND invitee_task_id IS NULL))
+       AND scheduled_at >  NOW()
+       AND scheduled_at <= NOW() + make_interval(mins => $2::int)
+     LIMIT 1`,
+    [userId, START_LOCK_MINUTES],
+  );
+  return result.rows.length > 0;
+}
+
 router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
   const { taskName, durationMinutes, stakeAmount, skillName, focusSessionId } = req.body;
   const externalId = req.auth.userId;
@@ -112,6 +133,17 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
         return res.status(rejection.status).json(rejection.body);
       }
       scheduledSession = session;
+    }
+
+    // An ordinary start is refused while a scheduled session is about to begin (see
+    // START_LOCK_MINUTES). The scheduled start itself is never affected: it is the
+    // very thing being waited for.
+    if (!isScheduledStart && await hasScheduledSessionStartingSoon(taskClient, internalUserId)) {
+      await taskClient.query("ROLLBACK");
+      return res.status(409).json({
+        error:   "SCHEDULED_SESSION_STARTING",
+        message: "You have a Focus Together session about to start. Wait for it, or cancel it to start something else.",
+      });
     }
 
     // What the task is called and which skill it trains. For a scheduled start both

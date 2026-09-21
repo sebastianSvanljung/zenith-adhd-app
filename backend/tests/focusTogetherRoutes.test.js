@@ -197,6 +197,7 @@ describe("GET /api/focus-together/sessions", () => {
 
     expect(sessions[0]).toMatchObject({
       skillName: "Environment", taskTitle: "Clear your desk", rerollsLeft: 2, rerollCutoffMinutes: 2,
+      startLockMinutes: 5,
     });
     // An invite nobody has accepted yet has no assignment.
     expect(sessions[1]).toMatchObject({ skillName: null, taskTitle: null, rerollsLeft: 3 });
@@ -414,6 +415,30 @@ describe("DELETE /api/focus-together/sessions/:id", () => {
     const response = await send("DELETE", "/api/focus-together/sessions/5");
 
     expect(response.status).toBe(200);
+    expect(sendExpoPushToUser).toHaveBeenCalledWith(9, expect.objectContaining({ title: "Focus Together cancelled" }));
+  });
+
+  // A friend who has already started is mid-session; a "cancelled" notice would only confuse
+  // them, and cancelling doesn't touch their session.
+  it.each([
+    ["the creator cancels", { creator_id: SELF_ID, invitee_id: 9, creator_task_id: null, invitee_task_id: 300 }],
+    ["the invitee cancels", { creator_id: 9, invitee_id: SELF_ID, creator_task_id: 300, invitee_task_id: null }],
+  ])("sends no push when the other person has already started (%s)", async (who, row) => {
+    fakeDatabase({ "SET status = 'CANCELLED'": [row] });
+
+    const response = await send("DELETE", "/api/focus-together/sessions/5");
+
+    expect(response.status).toBe(200);
+    expect(sendExpoPushToUser).not.toHaveBeenCalled();
+  });
+
+  it("still notifies the other person when only the person cancelling has started", async () => {
+    fakeDatabase({ "SET status = 'CANCELLED'": [
+      { creator_id: SELF_ID, invitee_id: 9, creator_task_id: 300, invitee_task_id: null },
+    ] });
+
+    await send("DELETE", "/api/focus-together/sessions/5");
+
     expect(sendExpoPushToUser).toHaveBeenCalledWith(9, expect.objectContaining({ title: "Focus Together cancelled" }));
   });
 

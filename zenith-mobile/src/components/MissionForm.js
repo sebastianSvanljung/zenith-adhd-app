@@ -10,6 +10,7 @@ import { DURATIONS, SKILL_INFO, LAST_SKILL_KEY, DEFAULT_SKILL } from "../constan
 import SkillIcon from "./SkillIcon";
 import SkillPickerModal from "./SkillPickerModal";
 import { useUser } from "../context/UserContext";
+import { useScheduledSessions } from "../context/ScheduledSessionContext";
 import { fetchTaskTemplates, createTaskTemplate, deleteTaskTemplate } from "../services/api";
 
 const LAST_DURATION_KEY = "zenith_last_duration";
@@ -17,6 +18,7 @@ const DEFAULT_DURATION  = 30;
 
 export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
   const { user } = useUser();
+  const { startLock } = useScheduledSessions();
   const accountTier = user?.account_tier ?? 0;
 
   const [taskName, setTaskName] = useState("");
@@ -44,7 +46,10 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
       .catch(() => {});
   }, [accountTier]);
 
-  const canStart = taskName.trim().length > 0;
+  const hasName = taskName.trim().length > 0;
+  // While a scheduled Focus Together session is about to begin, starting a different
+  // one is refused by the server too; saying so here beats a failed tap.
+  const canStart = hasName && !startLock;
 
   const handleStart = async () => {
     if (!canStart || busy) return;
@@ -53,6 +58,9 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
       await onStart({ taskName: taskName.trim(), durationMinutes: duration, skillName: skill });
       AsyncStorage.multiSet([[LAST_SKILL_KEY, skill], [LAST_DURATION_KEY, String(duration)]]).catch(() => {});
       setTaskName("");
+    } catch (error) {
+      // A refusal (the task limit, a scheduled session about to begin) explains itself.
+      Alert.alert("Couldn't start the session", error.response?.data?.message ?? "Try again in a moment.");
     } finally { setBusy(false); }
   };
 
@@ -81,7 +89,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
   };
 
   const handleSaveTemplate = async () => {
-    if (!canStart || savingTemplate) return;
+    if (!hasName || savingTemplate) return;
 
     setSavingTemplate(true);
     try {
@@ -196,7 +204,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
       </View>
 
       {/* Save as template (PRO+) */}
-      {canStart && accountTier > 0 && (
+      {hasName && accountTier > 0 && (
         <TouchableOpacity
           style={styles.saveTemplateBtn}
           onPress={handleSaveTemplate}
@@ -225,13 +233,13 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
         disabled={!canStart || busy}
         activeOpacity={0.8}
         accessibilityRole="button"
-        accessibilityLabel={canStart ? `Begin ${duration} minute session` : "Name your task to begin"}
+        accessibilityLabel={startLock ? "A Focus Together session is about to start" : canStart ? `Begin ${duration} minute session` : "Name your task to begin"}
         accessibilityState={{ disabled: !canStart || busy }}
       >
         {busy
           ? <ActivityIndicator color={canStart ? "#030712" : accentColor} />
           : <Text style={[styles.startText, { color: canStart ? "#030712" : "rgba(255,255,255,0.55)" }]}>
-              {canStart ? `Begin ${duration} Min Session →` : "Name your task to begin"}
+              {startLock ? "Focus Together starts soon" : canStart ? `Begin ${duration} Min Session →` : "Name your task to begin"}
             </Text>
         }
       </TouchableOpacity>

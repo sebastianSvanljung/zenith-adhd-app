@@ -3,7 +3,8 @@
 // backend's Jest, which CI already runs, loads and tests them directly.
 const {
   DASHBOARD_LEAD_MINUTES, AUTO_START_WINDOW_SECONDS,
-  clockOffsetMs, pickDashboardSession, isStartOpen, shouldAutoStart, canReroll, hasPassed, formatCountdown,
+  clockOffsetMs, pickDashboardSession, isStartOpen, findStartLock, shouldAutoStart, canReroll, hasPassed,
+  formatCountdown,
 } = require("../../zenith-mobile/src/utils/scheduledSession.js");
 
 const MINUTE = 60 * 1000;
@@ -20,6 +21,7 @@ const session = (overrides = {}) => ({
   partnerTaskId: null,
   rerollsLeft: 3,
   rerollCutoffMinutes: 2,
+  startLockMinutes: 5,
   ...overrides,
 });
 
@@ -101,6 +103,41 @@ describe("isStartOpen", () => {
 
   it("would open earlier if the server allowed it", () => {
     expect(isStartOpen(session({ earlyStartMinutes: 2 }), START - 2 * MINUTE)).toBe(true);
+  });
+});
+
+describe("findStartLock: when starting your own session is blocked", () => {
+  it("is not blocked earlier than 5 minutes before the start", () => {
+    expect(findStartLock([session()], START - 5 * MINUTE - 1)).toBeNull();
+    expect(findStartLock([session()], START - 30 * MINUTE)).toBeNull();
+  });
+
+  it("is blocked from 5 minutes before the start", () => {
+    expect(findStartLock([session()], START - 5 * MINUTE)).toMatchObject({ id: 1 });
+    expect(findStartLock([session()], START - 1)).toMatchObject({ id: 1 });
+  });
+
+  // The same edge the server uses: it counts sessions with scheduled_at > NOW().
+  it("is free again from the start time, and stays free through the grace period", () => {
+    expect(findStartLock([session()], START)).toBeNull();
+    expect(findStartLock([session()], START + 3 * MINUTE)).toBeNull();
+    expect(findStartLock([session()], START + 10 * MINUTE)).toBeNull();
+  });
+
+  it("is free once this person has started it", () => {
+    expect(findStartLock([session({ selfTaskId: 300 })], START - MINUTE)).toBeNull();
+  });
+
+  it("stays blocked when only the partner has started", () => {
+    expect(findStartLock([session({ partnerTaskId: 301 })], START - MINUTE)).toMatchObject({ id: 1 });
+  });
+
+  it("ignores an invite that hasn't been accepted", () => {
+    expect(findStartLock([session({ status: "PENDING" })], START - MINUTE)).toBeNull();
+  });
+
+  it("is not blocked with no sessions at all", () => {
+    expect(findStartLock([], START)).toBeNull();
   });
 });
 

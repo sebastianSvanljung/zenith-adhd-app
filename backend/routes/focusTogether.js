@@ -5,7 +5,7 @@ const { mutationLimiter } = require("../lib/rateLimiters.js");
 const { sendExpoPushToUser } = require("../lib/push.js");
 const { VALID_DURATIONS } = require("../lib/validation.js");
 const {
-  GRACE_MINUTES, EARLY_START_MINUTES, MAX_REROLLS, REROLL_CUTOFF_MINUTES,
+  GRACE_MINUTES, EARLY_START_MINUTES, MAX_REROLLS, REROLL_CUTOFF_MINUTES, START_LOCK_MINUTES,
 } = require("../lib/focusTogetherRules.js");
 const { pickFocusTask } = require("../lib/focusTogetherTasks.js");
 
@@ -156,6 +156,7 @@ router.get("/api/focus-together/sessions", requireAuth, async (req, res) => {
         taskTitle:       row.task_title,
         rerollsLeft:     Math.max(0, MAX_REROLLS - row.reroll_count),
         rerollCutoffMinutes: REROLL_CUTOFF_MINUTES,
+        startLockMinutes: START_LOCK_MINUTES,
       };
     });
 
@@ -313,18 +314,23 @@ router.delete("/api/focus-together/sessions/:id", requireAuth, mutationLimiter, 
     const updateRes = await pool.query(
       `UPDATE focus_together_sessions SET status = 'CANCELLED'
        WHERE id = $1 AND (creator_id = $2 OR invitee_id = $2) AND status IN ('PENDING', 'ACCEPTED')
-       RETURNING creator_id, invitee_id, status`,
+       RETURNING creator_id, invitee_id, creator_task_id, invitee_task_id, status`,
       [sessionId, selfId],
     );
     if (!updateRes.rows.length) return res.status(404).json({ error: "SESSION_NOT_FOUND" });
 
-    const { creator_id, invitee_id } = updateRes.rows[0];
+    const { creator_id, invitee_id, creator_task_id, invitee_task_id } = updateRes.rows[0];
     const partnerId = creator_id === selfId ? invitee_id : creator_id;
-    sendExpoPushToUser(partnerId, {
-      title: "Focus Together cancelled",
-      body: "Your scheduled session was cancelled.",
-      data: { type: "focus_together_cancelled", id: sessionId },
-    }).catch(() => {});
+    const partnerTaskId = creator_id === selfId ? invitee_task_id : creator_task_id;
+    // A friend who has already started is in the middle of their session, which this
+    // does not touch. A "cancelled" notice then would only confuse them.
+    if (!partnerTaskId) {
+      sendExpoPushToUser(partnerId, {
+        title: "Focus Together cancelled",
+        body: "Your scheduled session was cancelled.",
+        data: { type: "focus_together_cancelled", id: sessionId },
+      }).catch(() => {});
+    }
 
     res.json({ success: true });
   } catch (err) {
