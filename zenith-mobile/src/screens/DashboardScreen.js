@@ -68,7 +68,6 @@ function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = "#22d3ee" }
   const displayName      = (skill.skill_name || "").toUpperCase();
   const tierStyle        = TIER_STYLES[getTierKey(currentLevel)];
   const canPrestige      = currentLevel >= 99;
-  const hasPrestigeBoost = skill.prestige_boost_until && new Date(skill.prestige_boost_until) > new Date();
 
   const progressPercent  = Math.min((currentXP / nextLevelXP) * 100, 100);
   const projectedPercent = previewXP > 0
@@ -102,7 +101,6 @@ function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = "#22d3ee" }
 
       <Text style={skillCardStyles.skillName}>
         {displayName}
-        {hasPrestigeBoost && <Text style={skillCardStyles.boostBadge}> 2×</Text>}
       </Text>
 
       {canPrestige ? (
@@ -153,7 +151,6 @@ const skillCardStyles = StyleSheet.create({
   prestigeBadgeText: { color: "#fbbf24", fontSize: 9, fontFamily: FONTS.bold, fontWeight: "800", letterSpacing: 0.3 },
 
   skillName:  { fontFamily: FONTS.bold, fontSize: 12, fontWeight: "700", color: "rgba(255,255,255,0.9)", letterSpacing: -0.1, marginBottom: 4 },
-  boostBadge: { fontSize: 10, fontWeight: "800", color: "#fbbf24" },
 
   progressTrack:     { height: 3, backgroundColor: "rgba(255,255,255,0.06)", borderRadius: 20, overflow: "hidden", marginTop: 6, marginBottom: 4 },
   progressFill:      { height: "100%", borderRadius: 20 },
@@ -382,6 +379,11 @@ const styles = StyleSheet.create({
   skillGrid: {
     flexDirection: "row",
     flexWrap:      "wrap",
+    // Row's default alignItems is "stretch", which forces every card sharing a
+    // row to match the tallest one — so a skill with the Prestige button visible
+    // was stretching the unrelated card beside it to match. flex-start lets each
+    // card size to its own content; minHeight below still keeps short ones even.
+    alignItems:    "flex-start",
     gap:           6,
   },
   empty:     { alignItems: "center", paddingVertical: 32, gap: 8 },
