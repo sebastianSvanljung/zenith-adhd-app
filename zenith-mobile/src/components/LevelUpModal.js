@@ -10,6 +10,7 @@ import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
 import { shareViewAsImage } from "../utils/shareCard";
+import { getRankName } from "../utils/ranks";
 import SkillIcon from "./SkillIcon";
 
 const TIER_LABELS = { 0: null, 1: "1.5× XP BOOST ACTIVE", 2: "2× SURGE ACTIVE" };
@@ -24,10 +25,12 @@ const SCENARIO = {
     borderAlpha: "55",
     autoDismiss: 5000,
   },
+  // The overall (rank) level, the one beside the rank name on the Dashboard. Its
+  // subheading is the rank name, worked out from the level when it is drawn.
   totalLevelUp: {
-    eyebrow:    "SYSTEM EVENT",
+    eyebrow:    "RANK LEVEL UP",
     heading:    null,
-    subheading: "LEVEL UP",
+    subheading: null,
     color:      null,
     dimColor:   null,
     borderAlpha: "88",
@@ -121,9 +124,11 @@ export default function LevelUpModal({ data, onDismiss }) {
               {data.type === "milestone" ? data.days : (scenario.heading || data.level)}
             </Text>
 
-            <Text style={styles.levelLabel}>{scenario.subheading}</Text>
+            <Text style={styles.levelLabel}>{scenario.subheading ?? getRankName(data.level)}</Text>
 
-            {data.type !== "milestone" && data.skillName && (
+            {/* Only a skill milestone is about a skill. The overall level-up is about the
+                account, so naming the skill just trained there read as "that skill's level". */}
+            {data.type === "skill99" && data.skillName && (
               <View style={styles.skillNameRow}>
                 <SkillIcon skill={data.skillName} size={14} color={accentOverride + "cc"} />
                 <Text style={[styles.skillName, { color: accentOverride + "cc" }]}>

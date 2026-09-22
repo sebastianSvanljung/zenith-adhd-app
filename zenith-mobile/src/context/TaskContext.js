@@ -150,7 +150,6 @@ export function TaskProvider({ children }) {
             type:      "totalLevelUp",
             level:     newLevel,
             xpGain:    reward,
-            skillName: res.data.skill_name || null,
             tier:      user?.account_tier ?? 0,
           });
         }

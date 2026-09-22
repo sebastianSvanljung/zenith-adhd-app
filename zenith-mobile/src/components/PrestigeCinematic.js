@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from "react";
-import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated, Easing } from "react-native";
 import * as Haptics from "expo-haptics";
+import { useAudioPlayer } from "expo-audio";
 import { useTheme } from "../context/ThemeContext";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import SkillIcon from "./SkillIcon";
@@ -8,6 +9,29 @@ import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
 import { shareViewAsImage } from "../utils/shareCard";
+import SparkBurst from "./SparkBurst";
+
+// Prestige (a skill hitting level 99) is the single rarest thing the app can show
+// someone — rarer than a Mythic drop, which anyone can roll on any session. This
+// screen is built to read as bigger than that: everything below is sized past the
+// Mythic numbers in DropReveal.js (22 sparks vs. Mythic's 14, three haptic pulses
+// vs. two, a longer suspense build), plus two things loot doesn't do at all — a
+// full-screen color flash at the reveal instant, and shockwave rings behind the
+// number. No new dependency: same Animated/expo-haptics/expo-audio this app
+// already ships.
+const CHARGE_MS   = 1300; // longer than Mythic's 1000ms suspense — this is the bigger moment
+const STAGE_SIZE   = 176; // the ring/spark/numeral stage, same pattern as DropReveal's stage
+const RING_SIZE     = 96;
+const BURST = { sparkCount: 22, sparkDistance: 140, burstDuration: 1050 };
+const HAPTIC_PULSE_DELAYS_MS = [300, 550, 800]; // three Heavy impacts, one more than Mythic's two
+const ROW_STAGGER_MS = 140;
+const ROW_FADE_MS    = 260;
+const CREDIT_COUNT_MS = 650;
+
+// Shared with the loot system's Mythic sound for now — same placeholder-until-
+// real-audio situation DropReveal already documents. Swap this one line when a
+// real "prestige" sound is sourced.
+const PRESTIGE_SOUND = require("../../assets/loot-sounds/mythic.wav");
 
 function toRoman(n) {
   const romanValues  = [1000,900,500,400,100,90,50,40,10,9,5,4,1];
@@ -19,81 +43,272 @@ function toRoman(n) {
   return result;
 }
 
-export default function PrestigeCinematic({ skillName, prestigeLevel, creditReward, redzoneImmunity, onDismiss }) {
+// Plays once when the reveal happens. Mounted from the start (not conditionally),
+// same reasoning as DropReveal's DropSound: the file is loaded and ready well
+// before `play` flips true, so there's no gap between the visual and the sound.
+function PrestigeSound({ play }) {
+  const player = useAudioPlayer(PRESTIGE_SOUND);
+  useEffect(() => {
+    if (!play) return;
+    player.seekTo(0).catch(() => {});
+    player.play();
+  }, [play]);
+  return null;
+}
+
+// Two rings expanding out from the numeral and fading as they go, staggered so
+// the second catches up to the first — nothing else in the app does this, which
+// is the point: Prestige needs its own signature, not just "more of Mythic's".
+function Shockwave({ color }) {
+  const reduceMotion = useReducedMotion();
+  const ring1 = useRef(new Animated.Value(0)).current;
+  const ring2 = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    Animated.timing(ring1, { toValue: 1, duration: 900, useNativeDriver: true }).start();
+    Animated.timing(ring2, { toValue: 1, duration: 750, delay: 140, useNativeDriver: true }).start();
+  }, []);
+
+  if (reduceMotion) return null;
+
+  const ringStyle = (anim, maxScale) => ({
+    transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.6, maxScale] }) }],
+    opacity:   anim.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] }),
+  });
+
+  return (
+    <>
+      <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: color }, ringStyle(ring1, 3.2)]} />
+      <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: color }, ringStyle(ring2, 2.4)]} />
+    </>
+  );
+}
+
+// A reward line fading in on its own delay, so the three rows land one after
+// another instead of all at once — the same idea as RewardCard's Extras, just
+// per-row instead of all-at-once, since there's room here for it to breathe.
+function FadeRow({ delay, children }) {
+  const reduceMotion = useReducedMotion();
+  const opacity = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduceMotion) return;
+    Animated.timing(opacity, { toValue: 1, duration: ROW_FADE_MS, delay, useNativeDriver: true }).start();
+  }, []);
+  return <Animated.View style={[styles.rewardRow, { opacity }]}>{children}</Animated.View>;
+}
+
+// The credit reward counting up, the same move RewardCard's XpCount makes for a
+// session's XP — Prestige's credit reward gets the same treatment, not a number
+// that just appears, landing with the same light haptic punch.
+function CreditCount({ target, color, delay }) {
+  const reduceMotion = useReducedMotion();
+  const counter = useRef(new Animated.Value(0)).current;
+  const punch   = useRef(new Animated.Value(1)).current;
+  const [shown, setShown] = useState(reduceMotion ? target : 0);
+
+  useEffect(() => {
+    if (reduceMotion || target <= 0) { setShown(target); return; }
+
+    const listenerId = counter.addListener(({ value }) => setShown(Math.round(value)));
+    Animated.timing(counter, {
+      toValue:         target,
+      duration:        CREDIT_COUNT_MS,
+      delay,
+      easing:          Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start(({ finished }) => {
+      if (!finished) return;
+      setShown(target);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Animated.sequence([
+        Animated.timing(punch, { toValue: 1.1, duration: 90,  useNativeDriver: true }),
+        Animated.timing(punch, { toValue: 1,   duration: 150, useNativeDriver: true }),
+      ]).start();
+    });
+
+    return () => { counter.removeListener(listenerId); counter.stopAnimation(); };
+  }, []);
+
+  return (
+    <Animated.Text style={[styles.rewardValue, styles.creditsValue, { color, transform: [{ scale: punch }] }]}>
+      {CREDITS_ICON} +{shown}
+    </Animated.Text>
+  );
+}
+
+// Everything below is keyed by skillName+prestigeLevel in the export at the
+// bottom, so a second Prestige (even of the same skill, later, at a higher
+// count) always gets a fresh instance — every Animated.Value here starts at
+// its real initial value instead of wherever the last celebration left it.
+function PrestigeCard({ skillName, prestigeLevel, creditReward, redzoneImmunity, onDismiss }) {
   const reduceMotion = useReducedMotion();
   const { accentColor } = useTheme() || {};
-  const opacity  = useRef(new Animated.Value(0)).current;
-  const scale    = useRef(new Animated.Value(0.8)).current;
-  const shareRef = useRef(null);
   const color    = SKILL_COLORS[skillName?.toUpperCase()] || accentColor || COLORS.accent;
+  const shareRef = useRef(null);
+
+  const cardOpacity = useRef(new Animated.Value(0)).current;
+  const cardScale   = useRef(new Animated.Value(0.8)).current;
+  const flash       = useRef(new Animated.Value(0)).current;
+  const numeralPulse = useRef(new Animated.Value(0)).current;
+  const numeralPop    = useRef(new Animated.Value(reduceMotion ? 1 : 0.6)).current;
+  const [revealed, setRevealed] = useState(reduceMotion);
 
   const handleShare = () => shareViewAsImage(shareRef, "Share your Prestige");
 
+  // The card arriving, and the charge building — the numeral itself breathes
+  // (dim, pulsing) for CHARGE_MS before the reveal fires. Reduce Motion skips
+  // straight to revealed, same rule DropReveal uses: the wait is the animation.
   useEffect(() => {
-    if (!skillName) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    // Reduce Motion: drop the zoom, keep the fade. setValue rather than a
-    // conditional initial value, because the OS read resolves after the ref exists.
-    if (reduceMotion) scale.setValue(1);
+
+    if (reduceMotion) {
+      cardOpacity.setValue(1);
+      cardScale.setValue(1);
+      return;
+    }
 
     Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 600, useNativeDriver: true }),
-      ...(reduceMotion ? [] : [Animated.spring(scale, { toValue: 1, tension: 50, friction: 8, useNativeDriver: true })]),
+      Animated.timing(cardOpacity, { toValue: 1, duration: 500, useNativeDriver: true }),
+      Animated.spring(cardScale,   { toValue: 1, tension: 55, friction: 8, useNativeDriver: true }),
     ]).start();
-  }, [skillName]);
 
+    const breathing = Animated.loop(Animated.sequence([
+      Animated.timing(numeralPulse, { toValue: 1, duration: 380, useNativeDriver: true }),
+      Animated.timing(numeralPulse, { toValue: 0, duration: 380, useNativeDriver: true }),
+    ]));
+    breathing.start();
+
+    // Two quiet ticks during the charge, so it reads as building toward something
+    // rather than just a slow fade-in.
+    const tick1 = setTimeout(() => Haptics.selectionAsync(), Math.round(CHARGE_MS * 0.4));
+    const tick2 = setTimeout(() => Haptics.selectionAsync(), Math.round(CHARGE_MS * 0.75));
+    const revealTimer = setTimeout(() => { breathing.stop(); setRevealed(true); }, CHARGE_MS);
+
+    return () => { clearTimeout(tick1); clearTimeout(tick2); clearTimeout(revealTimer); breathing.stop(); };
+  }, []);
+
+  // The reveal instant: a full-screen flash of the skill's color, three heavy
+  // haptic pulses (one more than a Mythic drop's two), the numeral springing to
+  // full size, and the sound.
+  useEffect(() => {
+    if (!revealed) return;
+
+    if (!reduceMotion) {
+      Animated.sequence([
+        Animated.timing(flash, { toValue: 0.3, duration: 80,  useNativeDriver: true }),
+        Animated.timing(flash, { toValue: 0,   duration: 520, useNativeDriver: true }),
+      ]).start();
+      Animated.spring(numeralPop, { toValue: 1, tension: 85, friction: 7, useNativeDriver: true }).start();
+    }
+
+    const pulseTimers = HAPTIC_PULSE_DELAYS_MS.map(delay =>
+      setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy), delay)
+    );
+
+    return () => pulseTimers.forEach(clearTimeout);
+  }, [revealed]);
+
+  const numeralScale   = numeralPulse.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.04] });
+  const numeralOpacity = numeralPulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0.85] });
+
+  const rows = [
+    redzoneImmunity && { key: "perk", label: "New Perk", value: "REDZONE Immunity" },
+    // The one reward that's actually urgent — it's gone in 24h, unlike the other
+    // two rows below, which are permanent from here on. Said once, here, instead
+    // of lingering as a small badge on the Dashboard for the rest of the day.
+    { key: "boost", label: "Double XP", value: "Next 24 hours" },
+    { key: "xp", label: "XP Bonus", value: "+10% stacking" },
+  ].filter(Boolean);
+  const creditsDelay = rows.length * ROW_STAGGER_MS;
+
+  return (
+    <>
+      {/* Full-screen tint at the reveal instant — behind everything, the one
+          touch loot and level-ups don't have at all. */}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity: flash }]} />
+
+      <PrestigeSound play={revealed} />
+
+      <Animated.View style={[styles.card, { borderColor: color + "cc", opacity: cardOpacity, transform: [{ scale: cardScale }] }]}>
+        <View style={[styles.glow, { backgroundColor: color + "14" }]} />
+
+        <View ref={shareRef} collapsable={false} style={styles.shareableContent}>
+          <Text style={styles.eyebrow}>PRESTIGE EVENT</Text>
+
+          <View style={styles.stage}>
+            {revealed && !reduceMotion && (
+              <>
+                <Shockwave color={color} />
+                <SparkBurst color={color} celebration={BURST} glyph={CREDITS_ICON} />
+              </>
+            )}
+            <Animated.Text
+              style={[
+                styles.romanNumeral,
+                { color },
+                revealed
+                  ? { transform: [{ scale: numeralPop }] }
+                  : { opacity: numeralOpacity, transform: [{ scale: numeralScale }] },
+              ]}
+            >
+              {toRoman(prestigeLevel || 1)}
+            </Animated.Text>
+          </View>
+
+          <View style={styles.skillNameRow}>
+            <SkillIcon skill={skillName} size={18} color={color} />
+            <Text style={[styles.skillName, { color }]}>
+              {skillName?.toUpperCase()}
+            </Text>
+          </View>
+
+          <View style={styles.divider} />
+
+          {revealed && rows.map((row, index) => (
+            <FadeRow key={row.key} delay={index * ROW_STAGGER_MS}>
+              <Text style={styles.rewardLabel}>{row.label}</Text>
+              <Text style={[styles.rewardValue, { color }]}>{row.value}</Text>
+            </FadeRow>
+          ))}
+          {revealed && (
+            <FadeRow delay={creditsDelay}>
+              <Text style={styles.rewardLabel}>Credits</Text>
+              <CreditCount target={creditReward ?? 0} color={color} delay={creditsDelay} />
+            </FadeRow>
+          )}
+
+          <Text style={[styles.wordmark, { opacity: revealed ? 1 : 0 }]}>ZENITH</Text>
+        </View>
+
+        <View style={[styles.actionRow, { opacity: revealed ? 1 : 0 }]}>
+          <TouchableOpacity style={[styles.shareBtn, { borderColor: color }]} onPress={handleShare} disabled={!revealed}>
+            <Text style={[styles.shareText, { color }]}>SHARE</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.dismissBtn, { borderColor: color }]} onPress={onDismiss} disabled={!revealed}>
+            <Text style={[styles.dismissText, { color }]}>CONTINUE</Text>
+          </TouchableOpacity>
+        </View>
+      </Animated.View>
+    </>
+  );
+}
+
+export default function PrestigeCinematic({ skillName, prestigeLevel, creditReward, redzoneImmunity, onDismiss }) {
   if (!skillName) return null;
 
   return (
     <Modal transparent animationType="none" visible={!!skillName}>
-      <Animated.View style={[styles.overlay, { opacity }]}>
-        <Animated.View style={[styles.card, { borderColor: color + "88", transform: [{ scale }] }]}>
-          <View style={[styles.glow, { backgroundColor: color + "11" }]} />
-
-          <View ref={shareRef} collapsable={false} style={styles.shareableContent}>
-            <Text style={styles.eyebrow}>PRESTIGE EVENT</Text>
-
-            <Text style={[styles.romanNumeral, { color }]}>
-              {toRoman(prestigeLevel || 1)}
-            </Text>
-
-            <View style={styles.skillNameRow}>
-              <SkillIcon skill={skillName} size={18} color={color} />
-              <Text style={[styles.skillName, { color }]}>
-                {skillName?.toUpperCase()}
-              </Text>
-            </View>
-
-            <View style={styles.divider} />
-
-            {redzoneImmunity && (
-              <View style={styles.rewardRow}>
-                <Text style={styles.rewardLabel}>New Perk</Text>
-                <Text style={[styles.rewardValue, { color }]}>REDZONE Immunity</Text>
-              </View>
-            )}
-            <View style={styles.rewardRow}>
-              <Text style={styles.rewardLabel}>XP Bonus</Text>
-              <Text style={[styles.rewardValue, { color }]}>+10% stacking</Text>
-            </View>
-            <View style={styles.rewardRow}>
-              <Text style={styles.rewardLabel}>Credits</Text>
-              <Text style={[styles.rewardValue, { color }]}>{CREDITS_ICON} +{creditReward ?? 0}</Text>
-            </View>
-
-            <Text style={styles.wordmark}>ZENITH</Text>
-          </View>
-
-          <View style={styles.actionRow}>
-            <TouchableOpacity style={[styles.shareBtn, { borderColor: color }]} onPress={handleShare}>
-              <Text style={[styles.shareText, { color }]}>SHARE</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.dismissBtn, { borderColor: color }]} onPress={onDismiss}>
-              <Text style={[styles.dismissText, { color }]}>CONTINUE</Text>
-            </TouchableOpacity>
-          </View>
-        </Animated.View>
-      </Animated.View>
+      <View style={styles.overlay}>
+        <PrestigeCard
+          key={`${skillName}-${prestigeLevel}`}
+          skillName={skillName}
+          prestigeLevel={prestigeLevel}
+          creditReward={creditReward}
+          redzoneImmunity={redzoneImmunity}
+          onDismiss={onDismiss}
+        />
+      </View>
     </Modal>
   );
 }
@@ -110,7 +325,7 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 340,
     backgroundColor: COLORS.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderRadius: 16,
     padding: 32,
     alignItems: "center",
@@ -118,15 +333,27 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   glow: { ...StyleSheet.absoluteFill, borderRadius: 16 },
-  // Everything captured for sharing — buttons live outside this in `actionRow`
-  // so a shared image never includes "SHARE"/"CONTINUE" chrome.
   shareableContent: {
     width: "100%",
     alignItems: "center",
     gap: 12,
   },
   eyebrow: { color: COLORS.textMuted, fontSize: 11, letterSpacing: 3, fontFamily: FONTS.bold },
-  romanNumeral: { fontSize: 56, fontFamily: FONTS.bold, letterSpacing: 4 },
+
+  stage: { width: STAGE_SIZE, height: STAGE_SIZE, alignItems: "center", justifyContent: "center" },
+  ring: {
+    position: "absolute",
+    width: RING_SIZE,
+    height: RING_SIZE,
+    marginLeft: -RING_SIZE / 2,
+    marginTop:  -RING_SIZE / 2,
+    top:  "50%",
+    left: "50%",
+    borderRadius: RING_SIZE / 2,
+    borderWidth: 2,
+  },
+  romanNumeral: { fontSize: 64, fontFamily: FONTS.bold, letterSpacing: 4 },
+
   skillNameRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
   skillName: { fontSize: 16, fontFamily: FONTS.bold, letterSpacing: 3 },
   divider: { width: "60%", height: 1, backgroundColor: COLORS.border, marginVertical: 4 },
@@ -138,6 +365,7 @@ const styles = StyleSheet.create({
   },
   rewardLabel: { color: COLORS.textMuted, fontSize: 13 },
   rewardValue: { fontSize: 13, fontFamily: FONTS.bold },
+  creditsValue: { fontSize: 16 },
   wordmark: {
     color: "rgba(255,255,255,0.25)",
     fontSize: 10,
