@@ -10,12 +10,13 @@ Live at [zenithapp.org](https://zenithapp.org) · Mobile on the App Store (Live 
 
 | Layer       | Technology                                                   |
 |-------------|--------------------------------------------------------------|
-| Mobile      | React Native 0.86 + Expo SDK 57                              |
+| Mobile      | React Native 0.86 + Expo SDK 57 (bare workflow, native iOS project checked in) |
 | Web         | React 19 + Vite                                              |
-| Backend     | Node.js 22 + Express 5 + PostgreSQL 16                       |
+| Backend     | Node.js 22 + Express 5 + PostgreSQL 18                       |
 | Auth        | Clerk (JWT, verified server-side on every protected route)   |
 | Payments    | Apple IAP via RevenueCat (live) · Stripe (implemented, dormant) |
 | Native iOS  | Swift — WidgetKit widgets, ActivityKit Live Activities       |
+| Push        | Expo push notifications (mobile) · Web Push (VAPID)          |
 | Analytics   | PostHog (EU region), server-side events only                 |
 | Email       | Resend                                                       |
 | Hosting     | Railway (API + DB) + Vercel (web)                            |
@@ -26,15 +27,18 @@ Live at [zenithapp.org](https://zenithapp.org) · Mobile on the App Store (Live 
 ## Architecture
 
 ```
-zenith-mobile/      React Native client (Expo managed workflow)
-website-react/      Marketing site + web billing portal
-backend/            Express REST API + PostgreSQL
-ios/                Swift widget + Live Activity extensions
+zenith-mobile/        React Native client (Expo, bare workflow)
+  ios/                Native iOS project, including the widget and Live Activity targets
+  Widget-Extension/   Swift widget + Live Activity sources, synced into ios/ by a script
+website-react/        Marketing site + web billing portal
+backend/              Express REST API, PostgreSQL, and the scheduled jobs
 ```
 
-The backend is a single Express service in front of PostgreSQL. All writes go through parameterised queries — no ORM, no query builder, full control over the SQL surface. Mobile and web clients talk to the same API; auth flows through Clerk JWTs validated server-side on every protected route.
+The backend is a single Express service in front of PostgreSQL. All writes go through parameterised queries — no ORM, no query builder, full control over the SQL surface. Mobile and web clients talk to the same API; auth flows through Clerk JWTs validated server-side on every protected route. Live presence and per-user state updates reach the app over Server-Sent Events.
 
 The economy is deliberately server-authoritative. XP, credits, loot rolls and streak state are all computed on the backend — the client submits a request to complete a session and receives the result. A modified client cannot alter a balance, because it never calculates one.
+
+The TypeScript compiler also checks the app's JavaScript (`checkJs`), and CI fails on any type error.
 
 ---
 
@@ -43,9 +47,13 @@ The economy is deliberately server-authoritative. XP, credits, loot rolls and st
 - **Auth**: every protected route validates the Clerk JWT via the Clerk SDK. No custom JWT parsing.
 - **IDOR**: user-scoped queries join on `external_id = req.auth.userId` rather than trusting any client-supplied identifier. Identity is read from the verified token, never the request body.
 - **SQL injection**: parameterised queries throughout. No string interpolation into SQL.
-- **Rate limiting**: eight independent limiters scoped by operation — global abuse guard, mutations, shop purchases, daily challenge claims, admin routes, payment session creation, subscription sync, and user/friend search — rather than one blanket limit.
-- **Idempotency**: the daily challenge claim uses `WHERE daily_challenge_claimed_date < CURRENT_DATE` as its update predicate, making a double claim impossible at the database level with no application lock.
+- **Rate limiting**: eight independent limiters scoped by operation — global abuse guard, mutations, shop purchases, daily challenge claims, admin routes, payment session creation, subscription sync, and user/friend search — rather than one blanket limit, plus separate limits on the public contact and email-signup forms.
+- **Idempotency**: the daily challenge claim uses `WHERE daily_challenge_claimed_date < CURRENT_DATE` as its update predicate, making a double claim impossible at the database level with no application lock. Scheduled notifications work the same way: the job flips a `*_sent_at` column in the same `UPDATE ... RETURNING` that selects the rows, so a second tick can never double-send.
 - **Transactions**: session completion runs in a single transaction, with `SAVEPOINT` isolating streak-milestone processing so a failure there cannot roll back an already-earned session.
+- **Clock trust**: every time-based rule is decided on the server's clock — whether a scheduled session has opened, the re-roll cut-off, the start lock, the Neural Clock hour. A session's deadline is fixed by the server when it starts, and completion is checked against it. The app counts down against an offset measured from the server's time, so a phone set minutes fast or slow can neither start early nor finish early.
+- **Races**: starting a scheduled session locks the session row before anything is created, so a double tap or two devices cannot produce two staked sessions. The re-roll cap and cut-off are conditions of the same `UPDATE` that makes the change.
+- **Client-reported values**: the timezone a phone reports decides which Neural Clock window a session starts in, so it must be a real zone the database understands, and it can change at most once every 24 hours. Anything the server can decide itself — a scheduled session's skill, its title, its stake — is never taken from the client.
+- **Kill switch**: a native app cannot be patched over the air, so the riskiest new behaviour, starting a session automatically, can be switched off for every user from the server (`FOCUS_TOGETHER_AUTOSTART=false`) without a release.
 - **Secrets**: all credentials live in `.env` or Railway environment variables. The repository contains no keys, tokens, or database URLs.
 - **Webhooks**: Stripe webhooks are signature-verified with `constructEvent` before any payload is trusted.
 - **Headers**: Helmet on the API; HSTS, nosniff, frame-deny, Referrer-Policy and Permissions-Policy on the web front end.
@@ -62,7 +70,9 @@ A completed session pays XP plus a fixed credit reward by duration (5 min → 25
 
 ### Neural Clock
 
-Rewards shift with time of day. A 12AM–5AM REDZONE halves rewards, an 8–11AM peak window pays ×1.25 XP, and a 10PM–midnight hyperfocus window pays ×1.5. This encodes a sleep-hygiene signal into the economy rather than treating time as decoration. One exception: a prestiged skill is immune to REDZONE on its own XP specifically — the session's base reward still halves, but that skill's XP doesn't.
+Rewards shift with time of day. A 12AM–5AM REDZONE halves rewards, an 8–11AM peak window pays ×1.25 XP, and a 10PM–midnight hyperfocus window pays ×1.5. This encodes a sleep-hygiene signal into the economy rather than treating time as decoration.
+
+The hour that counts is the player's own local hour, from their stored timezone, and the multiplier is locked in when the session starts: a session that starts in one window pays that window's rate even if it finishes in another, so what you see at the start is what pays out. One exception: a prestiged skill is immune to REDZONE on its own XP specifically — the session's base reward still halves, but that skill's XP doesn't.
 
 ### Skill system
 
@@ -70,19 +80,60 @@ Rewards shift with time of day. A 12AM–5AM REDZONE halves rewards, an 8–11AM
 
 ### Streak system
 
-Consecutive days of completed sessions build a streak, which pays a flat credit bonus and unlocks milestone rewards at 7, 14, 30, 60 and 100 days. Missing a day resets it. PRO users get a streak shield that absorbs one missed day; ELITE shields replenish automatically.
+Consecutive days of completed sessions build a streak, which pays a flat credit bonus and unlocks milestone rewards at 7, 14, 30, 60 and 100 days. Missing a day resets it, judged by the player's own calendar date rather than a rolling 24 hours. PRO users get a streak shield that absorbs one missed day; ELITE shields replenish automatically.
+
+### Daily challenge
+
+One rotating goal per day — sessions completed, minutes focused, or distinct skills trained — pays 150 credits. The claim re-derives the requirement from completed sessions on the server, so calling the endpoint directly cannot skip it.
 
 ### Loot and shop
 
 Credits are spent in the shop on sky themes that change the entire visual backdrop, and on Streak Rescue (550 CR), which revives a broken streak to 1. Every theme is purchasable by every tier; only the streak shield is tier-exclusive.
 
+Loot is revealed on the same session-complete screen as the XP count-up and the skill bar filling: a sealed emblem that flips to the real rarity, and the rarer the drop, the longer the wait.
+
 ### Achievements
 
-26 achievements across sessions, focus time, streaks, skills, time-of-day rhythm and collection, evaluated server-side against lifetime stats when a session completes. Definitions live in code and are served by the API rather than stored in a table — adding one is a backend deploy, not an App Store release, and it avoids the schema-drift problem a definitions table creates.
+30 achievements across sessions, focus time, streaks, skills, time-of-day rhythm, collection and the weekly leaderboard, evaluated server-side against lifetime stats when a session completes. Definitions live in code and are served by the API rather than stored in a table — adding one is a backend deploy, not an App Store release, and it avoids the schema-drift problem a definitions table creates.
 
 Wording is deliberately retroactive — "Completed 50 sessions", never "Complete 50 sessions to unlock". The same data framed as a target turns the screen into a chore list, which is the most common reason this audience abandons an app.
 
 Evaluation runs inside the session-completion transaction but behind a `SAVEPOINT`, so a failure in a bonus system can never roll back the XP, credits and loot the session actually earned.
+
+### Friends and leaderboard
+
+Friends are added by username search or a personal invite code. The weekly leaderboard ranks you against your own friends rather than one global list, by active days in the week. When the week rolls over (Monday 00:05), whoever tops each circle earns 250 credits. Because "the winner" is a different set of people for every user, the ranking is computed in a single pass with `RANK()` over each user's circle instead of a query per user.
+
+### Focus Together
+
+Friends can see who is focusing right now, live over Server-Sent Events. PRO+ also sees which skill and how long they have been at it. Friends can also schedule sessions together.
+
+Scheduling is a small state machine on the server: an invite is proposed, accepted, and then started.
+
+- Accepting gives the session one random skill and a task that fits it, the same for both people. Either person can re-roll it, up to three times in total, until two minutes before the start.
+- From fifteen minutes before, a card on the Dashboard counts down to the start, and both people get a reminder five minutes out.
+- If the app is open in the foreground at the scheduled time, the session starts by itself. Otherwise the "it's time" push and the card's Begin button cover it.
+- Ordinary sessions cannot be started in the last five minutes before a scheduled one, and starting a scheduled session is refused while another session is running.
+- Each person's task is linked to the scheduled session, and once both have started, it completes. A partner who doesn't show gets a ten-minute grace window and then a neutral message, never a penalty.
+
+### Insights
+
+PRO+ users get their best focus hour, top skill this month and a 90-day activity heatmap. ELITE gets 365 days and a full ranked breakdown of every skill. Everything is bucketed in the player's local time.
+
+### Notifications and scheduled jobs
+
+Background jobs run on `node-cron` inside the API process, and reach people through Expo push or Web Push.
+
+| Cadence       | Job                                                                                                    |
+|---------------|--------------------------------------------------------------------------------------------------------|
+| Every minute  | Focus Together: the reminder before a scheduled start, the "it's time" ping, and expiring stale invites |
+| Every 5 min   | Session expiry: a halfway check-in on long sessions, a warning to collect a finished session, and a timeout |
+| Hourly        | Streak reaper (shield-aware), a streak-at-risk nudge at 7 PM local time, the weekly summary, and a re-engagement push once per absence |
+| Weekly        | Leaderboard rewards                                                                                    |
+
+### Onboarding and release notes
+
+Onboarding completion is stored on the account as well as the device, so it does not repeat after a reinstall or on a new phone. After an update, What's New lists every release the person has not seen yet, not only the latest.
 
 ### iOS widgets
 
@@ -90,21 +141,23 @@ Home Screen and Lock Screen widgets built with WidgetKit, plus an ActivityKit Li
 
 ### Solar backdrop
 
-The background renders a live sky that transitions through dawn, day, golden hour, dusk and night against the device clock, with weather overlays from Open-Meteo. Animation is restricted to `transform` and `opacity` — no filters, no canvas — to hold 60fps on low-end devices.
+The background renders a live sky that transitions through dawn, day, golden hour, dusk and night against the device clock. Animation is restricted to `transform` and `opacity` — no filters, no canvas — to hold 60fps on low-end devices.
 
 ---
 
 ## Monetization
 
-| Tier  | Price     | Task slots | History depth | Prestige | Streak shield    | CSV export | Insights              |
-|-------|-----------|------------|---------------|----------|------------------|------------|------------------------|
-| FREE  | —         | 5          | 7 days        | Yes      | —                | —          | —                      |
-| PRO   | €4.99/mo  | 15         | 6 months      | Yes      | One-time         | Yes        | Yes                    |
-| ELITE | €9.99/mo  | Unlimited  | All time      | Yes      | Auto-replenishes | Yes        | Yes, full skill breakdown |
+| Tier  | Price     | Task slots | History depth | Prestige | Streak shield    | CSV export | Insights              | Saved templates | Pause per session |
+|-------|-----------|------------|---------------|----------|------------------|------------|------------------------|-----------------|-------------------|
+| FREE  | —         | 5          | 7 days        | Yes      | —                | —          | —                      | —               | 3 min             |
+| PRO   | €4.99/mo  | 15         | 6 months      | Yes      | One-time         | Yes        | Yes                    | 5               | 8 min             |
+| ELITE | €9.99/mo  | Unlimited  | All time      | Yes      | Auto-replenishes | Yes        | Yes, full skill breakdown | Unlimited    | 15 min            |
 
 Paying buys capacity and depth, never an outcome. Loot drop odds, rarity weights, cosmetics and Prestige are identical across every tier — a free account and an Elite account roll from the same table and hit the same ceiling. Prestige was PRO-gated at launch; it was reopened to every tier because gating a mastery reward behind a paywall put exactly the most engaged users — the ones who'd earned it — in front of a paywall at the worst possible moment to show them one.
 
-Achievements are open to every tier. All 26 are evaluated server-side against lifetime stats, unlock on the same thresholds regardless of plan, pay the same loot rarity, and are fully attainable on a free account — including "Second Ascent," which requires prestiging a skill.
+Scheduling a Focus Together session is free on every tier. It is a network feature: gating it would punish the paying user whenever their friend cannot join. The one tier difference there is presence, where PRO+ sees a friend's skill and how long they have been focusing.
+
+Achievements are open to every tier. All 30 are evaluated server-side against lifetime stats, unlock on the same thresholds regardless of plan, pay the same loot rarity, and are fully attainable on a free account — including "Second Ascent," which requires prestiging a skill.
 
 ---
 
