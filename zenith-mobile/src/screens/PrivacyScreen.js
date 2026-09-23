@@ -13,6 +13,7 @@ export default function PrivacyScreen({ navigation }) {
         <Section title="What we collect">
           <Item label="Account info." text="Your email address and username, provided when you sign up." />
           <Item label="Task data." text="Task names, durations, timestamps, and completion status." />
+          <Item label="Session reflections." text="How a session felt, and a short note if you choose to add one. Only you can see them, and your note is never sent as analytics." />
           <Item label="Progress data." text="XP, skill levels, streak count, credits, and inventory items." />
           <Item label="Scheduled sessions." text="Who you invite to a Focus Together session, the time and length you pick, and whether it's accepted." />
           <Item label="Notification data." text="Your push token and time zone, only stored if you opt in to push notifications." />
@@ -22,7 +23,7 @@ export default function PrivacyScreen({ navigation }) {
         <Section title="How we use your data">
           <BulletItem text="To run Zenith and give you your XP, loot, and skill progress." />
           <BulletItem text="To send session reminders and Focus Together invites if you have notifications turned on." />
-          <BulletItem text="To improve the app. We look at aggregate usage patterns, never individual task content." />
+          <BulletItem text="To improve the app. We look at aggregate usage patterns, never individual task content or notes." />
           <BulletItem text="With friends — if you add someone, they can see your weekly leaderboard ranking and active-days count, when you're currently focusing (PRO+ friends also see the skill and how long), and any Focus Together sessions you schedule with them, including whether you've started. You can see the same about them." />
           <Text style={styles.body}>We don't sell your data. We don't use it for ads, and we don't track you across other apps or websites.</Text>
         </Section>
@@ -44,7 +45,7 @@ export default function PrivacyScreen({ navigation }) {
         </Section>
 
         <Section title="Data retention">
-          <Text style={styles.body}>Your account data is kept for as long as your account exists. Delete your account and everything goes with it — progress, credits, and session history.</Text>
+          <Text style={styles.body}>Your account data is kept for as long as your account exists. Delete your account and everything goes with it — progress, credits, session history, and reflections.</Text>
           <Text style={styles.body}>Encrypted database backups may hold deleted data for up to 30 days before they roll over. Analytics events are retained for 12 months.</Text>
         </Section>
 
