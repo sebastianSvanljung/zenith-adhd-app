@@ -1,6 +1,7 @@
 import React, { createContext, useState, useEffect, useContext, useCallback } from "react";
 import { Alert } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import Constants from "expo-constants";
 import { useAuth } from "@clerk/clerk-expo";
 import { fetchUser, createUser, setAuthToken, syncSubscription } from "../services/api";
 import { registerPushToken } from "../services/notifications";
@@ -13,6 +14,13 @@ const REVENUECAT_KEY = process.env.EXPO_PUBLIC_REVENUECAT_KEY;
 // API count so the badge costs no extra request — session completion already
 // tells us when something unlocked.
 const ACHIEVEMENTS_UNSEEN_KEY = "zenith_achievements_unseen";
+
+// Drives the dot on More > Release Notes. Stores the last app version the
+// user actually opened Release Notes for (or the version they were already
+// on at first launch, so a fresh install never pings for its own version);
+// any later version bump that doesn't match it means there's something new
+// to read.
+const RELEASE_NOTES_SEEN_VERSION_KEY = "zenith_release_notes_seen_version";
 
 const UserContext = createContext(null);
 
@@ -29,6 +37,7 @@ export function UserProvider({ children }) {
   const [loadError, setLoadError] = useState(null);
   const [restoringPurchases, setRestoringPurchases] = useState(false);
   const [achievementsUnseen, setAchievementsUnseen] = useState(false);
+  const [releaseNotesUnseen, setReleaseNotesUnseen] = useState(false);
 
   // True once it is known who is (or is not) signed in and, if someone is, the
   // server has confirmed that same person. AppNavigator waits on this before
@@ -44,6 +53,21 @@ export function UserProvider({ children }) {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    const currentVersion = Constants.expoConfig?.version;
+    if (!currentVersion) return;
+    AsyncStorage.getItem(RELEASE_NOTES_SEEN_VERSION_KEY)
+      .then(seenVersion => {
+        if (seenVersion === null) {
+          // First launch ever — nothing new to announce relative to itself.
+          AsyncStorage.setItem(RELEASE_NOTES_SEEN_VERSION_KEY, currentVersion).catch(() => {});
+        } else if (seenVersion !== currentVersion) {
+          setReleaseNotesUnseen(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const markAchievementsUnseen = useCallback(() => {
     setAchievementsUnseen(true);
     AsyncStorage.setItem(ACHIEVEMENTS_UNSEEN_KEY, "1").catch(() => {});
@@ -52,6 +76,12 @@ export function UserProvider({ children }) {
   const clearAchievementsUnseen = useCallback(() => {
     setAchievementsUnseen(false);
     AsyncStorage.removeItem(ACHIEVEMENTS_UNSEEN_KEY).catch(() => {});
+  }, []);
+
+  const clearReleaseNotesUnseen = useCallback(() => {
+    setReleaseNotesUnseen(false);
+    const currentVersion = Constants.expoConfig?.version;
+    if (currentVersion) AsyncStorage.setItem(RELEASE_NOTES_SEEN_VERSION_KEY, currentVersion).catch(() => {});
   }, []);
 
   // Refresh the Clerk JWT and attach it to every future axios request.
@@ -198,6 +228,7 @@ export function UserProvider({ children }) {
       user, fetchUser: loadUser, refreshToken, userId, authChecked, loadError, retryLoadUser,
       restorePurchases, restoringPurchases,
       achievementsUnseen, markAchievementsUnseen, clearAchievementsUnseen,
+      releaseNotesUnseen, clearReleaseNotesUnseen,
     }}>
       {children}
     </UserContext.Provider>

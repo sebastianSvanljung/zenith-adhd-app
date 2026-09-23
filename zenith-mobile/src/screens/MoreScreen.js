@@ -8,7 +8,7 @@ import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 
 export default function MoreScreen({ navigation }) {
-  const { achievementsUnseen, user } = useUser() || {};
+  const { achievementsUnseen, releaseNotesUnseen, user } = useUser() || {};
   const { accentColor } = useTheme() || {};
   const isProPlus = (user?.account_tier ?? 0) >= 1;
 
@@ -34,7 +34,7 @@ export default function MoreScreen({ navigation }) {
     {
       label: null,
       rows: [
-        { key: "ReleaseNotes", label: "Release Notes", icon: "newspaper-outline", badge: false },
+        { key: "ReleaseNotes", label: "Release Notes", icon: "newspaper-outline", badge: releaseNotesUnseen },
         { key: "Settings",     label: "Settings",       icon: "settings-outline", badge: false },
       ],
     },

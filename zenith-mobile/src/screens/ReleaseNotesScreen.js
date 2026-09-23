@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { View, Text, ScrollView, StyleSheet, SafeAreaView } from "react-native";
 import Constants from "expo-constants";
 import ScreenHeader from "../components/ScreenHeader";
+import { useUser } from "../context/UserContext";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { compareVersions } from "../constants/whatsNew";
@@ -121,9 +122,12 @@ const CHANGELOG = [
 ];
 
 export default function ReleaseNotesScreen({ navigation }) {
+  const { clearReleaseNotesUnseen } = useUser() || {};
   const appVersion = Constants.expoConfig?.version;
   const isDraft = (release) => Boolean(appVersion) && compareVersions(release.version, appVersion) > 0;
   const releases = __DEV__ ? CHANGELOG : CHANGELOG.filter(release => !isDraft(release));
+
+  useEffect(() => { clearReleaseNotesUnseen?.(); }, [clearReleaseNotesUnseen]);
 
   return (
     <SafeAreaView style={styles.root}>
