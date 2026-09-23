@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView,
   StyleSheet, ActivityIndicator, SafeAreaView, RefreshControl,
@@ -147,8 +147,19 @@ function SkillBreakdown({ rows, accentColor }) {
 
 function HeatmapGrid({ heatmap, accentColor }) {
   const weeks = chunkIntoWeeks(heatmap);
+  const scrollRef = useRef(null);
+
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+    // Starts on the newest week. ELITE's grid is a full year wide, wider than the
+    // screen, and from the left edge it showed only the oldest weeks — empty for
+    // anyone whose account is younger than a year — with every recent day hidden
+    // off to the right.
+    <ScrollView
+      ref={scrollRef}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
+    >
       <View style={styles.heatmapRow}>
         {weeks.map((week, weekIndex) => (
           <View key={weekIndex} style={styles.heatmapColumn}>
