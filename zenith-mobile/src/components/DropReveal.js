@@ -29,7 +29,7 @@ const LOOT_SOUND_SOURCE = {
 // almost instantly, a Mythic makes you wait for it.
 const SUSPENSE_MS = { junk: 200, uncommon: 250, rare: 450, epic: 650, legendary: 850, mythic: 1000 };
 const EMBLEM_SIZE = { junk: 64,  uncommon: 72,  rare: 84,  epic: 96,  legendary: 104,  mythic: 112 };
-const STAGE_PADDING = 48; // room around the emblem for the glow and sparks
+const STAGE_PADDING = 32; // room around the emblem for the glow and sparks
 const SETTLE_MS = 250;    // pause after the flip before the reward screen moves on
 
 // Epic/Legendary/Mythic each get a bigger celebration than the last, not the
@@ -172,8 +172,8 @@ export default function DropReveal({ drop, onDone }) {
 }
 
 const styles = StyleSheet.create({
-  wrap:      { alignSelf: "stretch", alignItems: "center", gap: 10 },
-  shareable: { alignSelf: "stretch", alignItems: "center", gap: 6 },
+  wrap:      { alignSelf: "stretch", alignItems: "center", gap: 8 },
+  shareable: { alignSelf: "stretch", alignItems: "center", gap: 4 },
   glow:      { position: "absolute" },
   emblem: {
     borderWidth:    2,

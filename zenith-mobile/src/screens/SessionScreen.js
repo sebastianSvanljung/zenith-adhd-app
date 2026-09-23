@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View, Text, TouchableOpacity, StyleSheet,
   SafeAreaView, AppState, ActivityIndicator, ScrollView,
@@ -49,17 +49,40 @@ function formatTime(totalSeconds) {
 // then plays any level-up / milestone celebrations that were held for after it.
 function DoneOverlay({ contract, skillColor, onComplete }) {
   const { finishCompletion } = useTasks();
+  const scrollRef = useRef(null);
+  const revealed  = useRef(false);
+
+  const scrollToBottom = () => scrollRef.current?.scrollToEnd({ animated: true });
 
   return (
+    // "handled" so the first tap on Continue or a rating isn't spent only on
+    // dismissing the keyboard; the inset keeps the reflection note field visible
+    // above the keyboard when it opens.
+    //
+    // A tall reveal (a loot drop especially) makes the card taller than the
+    // screen. Once the reveal has played, the view follows the bottom of the card
+    // so Continue is already in sight instead of the player having to scroll for
+    // it — both when the reveal finishes and when the content grows afterwards
+    // (the note field opening).
     <ScrollView
+      ref={scrollRef}
       contentContainerStyle={overlay.content}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      onContentSizeChange={() => { if (revealed.current) scrollToBottom(); }}
     >
       <RewardCard
         contract={contract}
         skillColor={skillColor}
         onComplete={onComplete}
         onFinished={() => finishCompletion(contract.id)}
+        onRevealed={() => {
+          revealed.current = true;
+          // The new height arrives in a later layout pass, so try once more after it.
+          scrollToBottom();
+          setTimeout(scrollToBottom, 150);
+        }}
       />
     </ScrollView>
   );

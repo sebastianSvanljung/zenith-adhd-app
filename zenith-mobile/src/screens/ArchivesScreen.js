@@ -10,6 +10,7 @@ import { useTheme } from "../context/ThemeContext";
 import ScreenHeader from "../components/ScreenHeader";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import SkillIcon from "../components/SkillIcon";
+import ReflectionRow, { REFLECTION_LEVELS } from "../components/ReflectionRow";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
 import { fetchSummitHistory, exportSessionsCsv } from "../services/api";
@@ -107,6 +108,43 @@ function StatGrid({ tiles, accentColor }) {
   );
 }
 
+// Every skill that has been prestiged and how many times, in the same gold ✦ the
+// Dashboard's skill cards use, so the mark reads as one thing across the app.
+function PrestigeSummary({ skills, accentColor }) {
+  const prestiged = skills
+    .filter(skill => (skill.prestige_level ?? 0) > 0)
+    .sort((first, second) => second.prestige_level - first.prestige_level);
+  const total = prestiged.reduce((sum, skill) => sum + skill.prestige_level, 0);
+  if (total === 0) return null;
+
+  return (
+    <View
+      style={styles.prestigeCard}
+      accessible
+      accessibilityLabel={`${total} ${total === 1 ? "prestige" : "prestiges"} earned across ${prestiged.length} ${prestiged.length === 1 ? "skill" : "skills"}`}
+    >
+      <Text style={styles.prestigeTotal}>✦ {total}</Text>
+      <View style={styles.prestigeBody}>
+        <Text style={styles.prestigeCaption}>{total === 1 ? "PRESTIGE" : "PRESTIGES"} EARNED</Text>
+        <View style={styles.prestigeSkills}>
+          {prestiged.map(skill => {
+            const skillKey = (skill.skill_name ?? "").toUpperCase();
+            const color    = SKILL_COLORS[skillKey] || accentColor;
+            return (
+              <View key={skill.skill_name} style={styles.prestigeSkill}>
+                <SkillIcon skill={skillKey} size={11} color={color} />
+                <Text style={[styles.prestigeSkillText, { color }]}>
+                  {skill.skill_name} ✦{skill.prestige_level}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 function WeeklyActivityChart({ days, accentColor }) {
   const peakMinutes = Math.max(...days.map(day => day.minutes), 1);
   const todayKey    = startOfDay(new Date()).toDateString();
@@ -152,6 +190,19 @@ export default function ArchivesScreen({ navigation }) {
   const [loading,    setLoading]    = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [exporting,  setExporting]  = useState(false);
+  const [expandedId, setExpandedId] = useState(null);
+
+  // Keeps the row's rating and note in step with what was just saved, so the list
+  // is right immediately instead of waiting for the next refresh.
+  const updateReflection = (sessionId, changes) => {
+    setSessions(previous => previous.map(session => {
+      if (session.id !== sessionId) return session;
+      const updated = { ...session };
+      if ("rating" in changes) updated.reflection_rating = changes.rating;
+      if ("note" in changes)   updated.reflection_note   = changes.note;
+      return updated;
+    }));
+  };
 
   const accountTier  = user?.account_tier ?? 0;
   const isPro        = accountTier >= 1;
@@ -205,7 +256,6 @@ export default function ArchivesScreen({ navigation }) {
 
   const skills        = user?.mastery ?? [];
   const lifetimeXP    = user?.total_xp ?? 0;
-  const prestigeCount = skills.reduce((total, skill) => total + (skill.prestige_level ?? 0), 0);
 
   const windowMinutes = sessions.reduce((total, session) => total + (Number(session.minutes) || 0), 0);
   const windowHours   = (windowMinutes / 60).toFixed(1);
@@ -240,6 +290,8 @@ export default function ArchivesScreen({ navigation }) {
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         alwaysBounceVertical
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={accentColor} />
@@ -273,11 +325,7 @@ export default function ArchivesScreen({ navigation }) {
             ]}
           />
         )}
-        {prestigeCount > 0 && (
-          <Text style={styles.prestigeNote}>
-            {prestigeCount} prestige{prestigeCount === 1 ? "" : "s"} earned across your skills.
-          </Text>
-        )}
+        <PrestigeSummary skills={skills} accentColor={accentColor} />
 
         <SectionLabel text="Sessions" detail={historyLabel} />
         {loading ? (
@@ -304,25 +352,52 @@ export default function ArchivesScreen({ navigation }) {
                 {group.sessions.map((session, sessionIndex) => {
                   const skillKey   = (session.skill_name ?? "").toUpperCase();
                   const skillColor = SKILL_COLORS[skillKey] || accentColor;
+                  const isExpanded = expandedId === session.id;
+                  const feeling    = REFLECTION_LEVELS.find(level => level.rating === session.reflection_rating);
 
                   return (
                     <View
                       key={session.id ?? `${group.key}-${sessionIndex}`}
-                      style={[styles.sessionRow, sessionIndex > 0 && styles.sessionRowDivided]}
+                      style={sessionIndex > 0 && styles.sessionRowDivided}
                     >
-                      <SkillIcon
-                        skill={skillKey}
-                        size={14}
-                        color={skillColor}
-                        style={styles.sessionIcon}
-                      />
-                      <View style={styles.sessionBody}>
-                        <Text style={styles.sessionTitle} numberOfLines={1}>{session.title}</Text>
-                        <Text style={[styles.sessionSkill, { color: skillColor }]}>
-                          {session.skill_name || "Session"}
-                        </Text>
-                      </View>
-                      <Text style={styles.sessionDuration}>{session.minutes}m</Text>
+                      <TouchableOpacity
+                        style={styles.sessionRow}
+                        onPress={() => setExpandedId(isExpanded ? null : session.id)}
+                        disabled={session.id == null}
+                        activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${session.title}, how it went`}
+                        accessibilityState={{ expanded: isExpanded }}
+                      >
+                        <SkillIcon
+                          skill={skillKey}
+                          size={14}
+                          color={skillColor}
+                          style={styles.sessionIcon}
+                        />
+                        <View style={styles.sessionBody}>
+                          <Text style={styles.sessionTitle} numberOfLines={1}>{session.title}</Text>
+                          <View style={styles.sessionMeta}>
+                            <Text style={[styles.sessionSkill, { color: skillColor }]}>
+                              {session.skill_name || "Session"}
+                            </Text>
+                            {feeling && <Text style={styles.sessionFeeling}>· {feeling.label}</Text>}
+                          </View>
+                        </View>
+                        <Text style={styles.sessionDuration}>{session.minutes}m</Text>
+                      </TouchableOpacity>
+
+                      {isExpanded && (
+                        <View style={styles.reflectionPanel}>
+                          <ReflectionRow
+                            taskId={session.id}
+                            skillColor={skillColor}
+                            initialRating={session.reflection_rating ?? null}
+                            initialNote={session.reflection_note ?? ""}
+                            onSaved={changes => updateReflection(session.id, changes)}
+                          />
+                        </View>
+                      )}
                     </View>
                   );
                 })}
@@ -423,12 +498,30 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 21, fontFamily: FONTS.bold },
   statLabel: { color: COLORS.textMuted, fontSize: 11, fontFamily: FONTS.regular },
 
-  prestigeNote: {
-    color:      "rgba(255,255,255,0.3)",
-    fontSize:   11,
-    fontFamily: FONTS.regular,
-    marginTop:  2,
+  prestigeCard: {
+    flexDirection:   "row",
+    alignItems:      "center",
+    gap:             14,
+    backgroundColor: SURFACE.card,
+    borderWidth:     1,
+    borderColor:     COLORS.gold + "40",
+    borderRadius:    RADIUS.medium,
+    padding:         14,
   },
+  prestigeTotal:     { color: COLORS.gold, fontSize: 22, fontFamily: FONTS.monoBold },
+  prestigeBody:      { flex: 1, gap: 8 },
+  prestigeCaption:   { color: COLORS.textMuted, fontSize: 10, letterSpacing: 1.5, fontFamily: FONTS.monoBold },
+  prestigeSkills:    { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  prestigeSkill: {
+    flexDirection:     "row",
+    alignItems:        "center",
+    gap:               5,
+    backgroundColor:   "rgba(255,255,255,0.05)",
+    borderRadius:      6,
+    paddingHorizontal: 8,
+    paddingVertical:   4,
+  },
+  prestigeSkillText: { fontSize: 11, fontFamily: FONTS.semiBold },
 
   dayGroup:  { gap: 6, marginTop: 4 },
   dayHeader: {
@@ -457,7 +550,10 @@ const styles = StyleSheet.create({
   sessionIcon:       { width: 18, textAlign: "center" },
   sessionBody:       { flex: 1, gap: 2 },
   sessionTitle:      { color: COLORS.text, fontSize: 13, fontFamily: FONTS.semiBold },
+  sessionMeta:       { flexDirection: "row", alignItems: "center", gap: 5 },
   sessionSkill:      { fontSize: 11, fontFamily: FONTS.regular },
+  sessionFeeling:    { fontSize: 11, fontFamily: FONTS.regular, color: COLORS.textMuted },
+  reflectionPanel:   { paddingHorizontal: 14, paddingBottom: 14 },
   sessionDuration: {
     color:      COLORS.textMuted,
     fontSize:   12,

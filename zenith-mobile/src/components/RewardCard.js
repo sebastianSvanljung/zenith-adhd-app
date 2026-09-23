@@ -8,6 +8,7 @@ import { getNeuralWindowForContract, getNeuralWindowForMult } from "../constants
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import SkillProgress from "./SkillProgress";
 import DropReveal from "./DropReveal";
+import ReflectionRow from "./ReflectionRow";
 
 const COUNT_MS  = 500;
 const EXTRAS_MS = 150;
@@ -140,7 +141,7 @@ function Extras({ result, color, onDone }) {
 // onComplete(taskId) runs the real completion and resolves with the server's
 // result (it throws if the completion genuinely failed). onFinished() is called
 // when the player taps Continue.
-export default function RewardCard({ contract, skillColor, onComplete, onFinished }) {
+export default function RewardCard({ contract, skillColor, onComplete, onFinished, onRevealed = null }) {
   const [phase,       setPhase]       = useState("idle"); // idle → collecting → revealing
   const [result,      setResult]      = useState(null);
   const [stepIndex,   setStepIndex]   = useState(0);
@@ -155,6 +156,12 @@ export default function RewardCard({ contract, skillColor, onComplete, onFinishe
   const reached = (step) => { const position = steps.indexOf(step); return position !== -1 && position <= stepIndex; };
   const isDone  = phase === "revealing" && stepIndex >= steps.length;
   const advance = useCallback(() => setStepIndex(index => index + 1), []);
+
+  // Tells the screen holding this card that the reveal is over and Continue is
+  // showing, so a screen whose card is taller than the display can scroll to it.
+  useEffect(() => {
+    if (isDone) onRevealed?.();
+  }, [isDone]);
 
   const handleCollect = async () => {
     if (phase !== "idle") return;
@@ -235,20 +242,25 @@ export default function RewardCard({ contract, skillColor, onComplete, onFinishe
         </View>
       )}
 
+      {/* The reflection row appears together with Continue, once the whole reveal
+          has played, so nothing above it moves. Continue never waits on it. */}
       {isDone && (
-        <TouchableOpacity
-          style={[styles.continueBtn, { borderColor: skillColor }]}
-          onPress={handleContinue}
-          disabled={isFinishing}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel="Continue"
-        >
-          {isFinishing
-            ? <ActivityIndicator color={skillColor} />
-            : <Text style={[styles.continueText, { color: skillColor }]}>Continue</Text>
-          }
-        </TouchableOpacity>
+        <View style={styles.finishBlock}>
+          <ReflectionRow taskId={contract.id} skillColor={skillColor} />
+          <TouchableOpacity
+            style={[styles.continueBtn, { borderColor: skillColor }]}
+            onPress={handleContinue}
+            disabled={isFinishing}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Continue"
+          >
+            {isFinishing
+              ? <ActivityIndicator color={skillColor} />
+              : <Text style={[styles.continueText, { color: skillColor }]}>Continue</Text>
+            }
+          </TouchableOpacity>
+        </View>
       )}
     </View>
   );
@@ -262,10 +274,10 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderWidth:     1,
     borderRadius:    16,
-    padding:         28,
-    paddingTop:      32,
+    padding:         24,
+    paddingTop:      28,
     alignItems:      "center",
-    gap:             16,
+    gap:             12,
     overflow:        "hidden",
   },
   strip: {
@@ -351,6 +363,7 @@ const styles = StyleSheet.create({
     color:         "#000",
     textTransform: "uppercase",
   },
+  finishBlock: { alignSelf: "stretch", gap: 12 },
   continueBtn: {
     width:           "100%",
     paddingVertical: 16,
