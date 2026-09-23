@@ -63,7 +63,9 @@ router.get("/api/stats/summit-history", requireAuth, async (req, res) => {
          TO_CHAR(tasks.completed_at, 'Mon DD')          AS label,
          COALESCE(tasks.title, 'Mission')               AS title,
          COALESCE(skills.name, '')                      AS skill_name,
-         tasks.completed_at
+         tasks.completed_at,
+         tasks.reflection_rating,
+         tasks.reflection_note
        FROM tasks
        JOIN users ON users.id::text = tasks.user_id::text
        LEFT JOIN skills ON skills.id = tasks.skill_id

@@ -9,7 +9,7 @@ const {
   SKILL_LEVEL_MILESTONES, crossedSkillLevelMilestones, SESSION_CR_BY_DURATION, computeCreditableMinutes,
   TIER_MAX_PAUSE_SECONDS,
 } = require("../lib/economy.js");
-const { VALID_DURATIONS } = require("../lib/validation.js");
+const { VALID_DURATIONS, parseReflectionInput } = require("../lib/validation.js");
 const {
   EARLY_START_MINUTES, LINK_TOLERANCE_MINUTES, START_LOCK_MINUTES,
 } = require("../lib/focusTogetherRules.js");
@@ -1022,6 +1022,42 @@ router.post("/api/tasks/:id/fail", requireAuth, mutationLimiter, async (req, res
     res.status(500).send("ABORT_SEQUENCE_FAILED");
   } finally {
     client.release();
+  }
+});
+
+// How a finished session went: a rating (1-3) and/or a short note. The app saves
+// them in separate requests (rating on tap, note when its field loses focus), so
+// each column is only touched when its own flag is true — a rating save can never
+// wipe a note, and the other way round. One statement is enough: the join proves
+// the task is the caller's, and status = 'SUCCESS' means only sessions that
+// reached the reward screen can be reflected on. Nothing here changes XP or credits.
+router.patch("/api/tasks/:id/reflection", requireAuth, mutationLimiter, async (req, res) => {
+  const externalId = req.auth.userId;
+  const parsed = parseReflectionInput(req.body);
+  if (parsed.error) return res.status(400).json({ error: parsed.error });
+
+  try {
+    const result = await pool.query(
+      `UPDATE tasks
+       SET reflection_rating = CASE WHEN $3::boolean THEN $4::smallint ELSE tasks.reflection_rating END,
+           reflection_note   = CASE WHEN $5::boolean THEN $6::text     ELSE tasks.reflection_note   END
+       FROM users
+       WHERE tasks.id::text = $1
+         AND tasks.user_id::text = users.id::text
+         AND users.external_id::text = $2
+         AND tasks.status = 'SUCCESS'
+       RETURNING tasks.id`,
+      [String(req.params.id), String(externalId), parsed.hasRating, parsed.rating, parsed.hasNote, parsed.note],
+    );
+    if (result.rowCount === 0) return res.status(404).json({ error: "TASK_NOT_FOUND" });
+
+    // The number only. The note is personal text and never goes to analytics.
+    if (parsed.hasRating) trackEvent(externalId, "session_reflected", { rating: parsed.rating });
+    res.json({ success: true });
+  } catch (err) {
+    console.error("REFLECTION_SAVE_FAILED:", err.message);
+    captureException(err, externalId, { route: "task_reflection" });
+    res.status(500).json({ error: "REFLECTION_SAVE_FAILED" });
   }
 });
 

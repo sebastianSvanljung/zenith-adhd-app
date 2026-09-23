@@ -42,6 +42,33 @@ const VALID_SKILLS    = new Set([
   "LEARNING","LOGISTICS","CREATIVITY","DISCIPLINE","PRESENCE","RECOVERY","RESOLVE",
 ]);
 
+const VALID_REFLECTION_RATINGS   = new Set([1, 2, 3]);
+const MAX_REFLECTION_NOTE_LENGTH = 280;
+
+// Checks the body of a reflection save. The rating and the note are independent
+// and both optional, because the app saves the rating the moment it is tapped
+// and the note later, on its own. "Sent" is decided with !== undefined rather
+// than truthiness, so a note of "" (the user cleared it) counts as a real change
+// to NULL instead of being mistaken for "not sent".
+function parseReflectionInput(body) {
+  const { rating, note } = body ?? {};
+  const hasRating = rating !== undefined;
+  const hasNote   = note !== undefined;
+
+  if (!hasRating && !hasNote) return { error: "NOTHING_TO_SAVE" };
+  if (hasRating && !VALID_REFLECTION_RATINGS.has(rating)) return { error: "INVALID_RATING" };
+
+  let cleanNote = null;
+  if (hasNote && note !== null) {
+    if (typeof note !== "string") return { error: "INVALID_NOTE" };
+    cleanNote = note.trim();
+    if (cleanNote.length > MAX_REFLECTION_NOTE_LENGTH) return { error: "NOTE_TOO_LONG" };
+    if (cleanNote === "") cleanNote = null;
+  }
+
+  return { hasRating, rating: hasRating ? rating : null, hasNote, note: cleanNote };
+}
+
 function escapeHtml(raw) {
   return String(raw)
     .replace(/&/g,  "&amp;")
@@ -51,4 +78,7 @@ function escapeHtml(raw) {
     .replace(/'/g,  "&#39;");
 }
 
-module.exports = { isReservedUsername, isValidUsernameFormat, isValidEmailFormat, VALID_DURATIONS, VALID_SKILLS, escapeHtml };
+module.exports = {
+  isReservedUsername, isValidUsernameFormat, isValidEmailFormat,
+  VALID_DURATIONS, VALID_SKILLS, parseReflectionInput, escapeHtml,
+};

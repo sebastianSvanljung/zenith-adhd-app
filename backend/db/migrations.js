@@ -137,6 +137,13 @@ pool.query(`ALTER TABLE tasks ADD COLUMN IF NOT EXISTS pause_seconds_used INTEGE
 // fall back to the completion-time multiplier, exactly as they used to.
 pool.query(`ALTER TABLE tasks ADD COLUMN IF NOT EXISTS neural_mult NUMERIC(3,2)`).catch(() => {});
 
+// How a finished session felt (1 = Locked in, 2 = Okay, 3 = Distracted) and an
+// optional short note. Both NULL until the user answers, which they never have
+// to. The CHECK is a backstop: migration errors are swallowed here, so the
+// route validates the same range itself.
+pool.query(`ALTER TABLE tasks ADD COLUMN IF NOT EXISTS reflection_rating SMALLINT CHECK (reflection_rating BETWEEN 1 AND 3)`).catch(() => {});
+pool.query(`ALTER TABLE tasks ADD COLUMN IF NOT EXISTS reflection_note TEXT`).catch(() => {});
+
 // Running lifetime total, incremented per session on completion — same
 // pattern as total_xp, so a focus-time milestone check is an O(1) column
 // read instead of re-summing the entire tasks table every completion.
