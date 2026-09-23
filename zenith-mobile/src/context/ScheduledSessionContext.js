@@ -63,7 +63,7 @@ const ScheduledSessionContext = createContext(NOT_READY);
  * What's New) is showing: a session's own full-screen view could get stuck behind it.
  */
 export function ScheduledSessionProvider({ paused = false, children }) {
-  const { user } = useUser() || {};
+  const { user, refreshToken } = useUser() || {};
   const { contracts, handleCreateTask } = useTasks();
   const userId = user?.external_id;
   const hasActiveTask = (contracts?.length ?? 0) > 0;
@@ -177,6 +177,7 @@ export function ScheduledSessionProvider({ paused = false, children }) {
   const rerollSession = useCallback(async (session) => {
     setRerollingId(session.id);
     try {
+      await refreshToken();
       await rerollFocusSession(session.id);
     } catch (error) {
       Alert.alert("Couldn't re-roll", describeFailure(error));
@@ -184,7 +185,7 @@ export function ScheduledSessionProvider({ paused = false, children }) {
       setRerollingId(null);
       refresh();
     }
-  }, [refresh]);
+  }, [refresh, refreshToken]);
 
   // "Not now": keeps this session from starting by itself on this phone. The Begin
   // button still works.

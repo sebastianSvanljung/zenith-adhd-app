@@ -7,6 +7,7 @@ import * as Haptics from "expo-haptics";
 import ScreenHeader from "../components/ScreenHeader";
 import { useTasks } from "../context/TaskContext";
 import { useTheme } from "../context/ThemeContext";
+import { useUser } from "../context/UserContext";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
@@ -92,6 +93,7 @@ function SectionLabel({ text, color }) {
 export default function ScheduleFocusSessionScreen({ navigation }) {
   const { addNotification } = useTasks();
   const { accentColor } = useTheme() || {};
+  const { refreshToken } = useUser() || {};
   const activeAccentColor = accentColor || COLORS.accent;
 
   const [friends, setFriends]           = useState([]);
@@ -141,6 +143,7 @@ export default function ScheduleFocusSessionScreen({ navigation }) {
     if (!canSubmit) return;
     setSubmitting(true);
     try {
+      await refreshToken();
       await scheduleFocusSession({
         friendUserId:    selectedFriend.userId,
         scheduledAt:     selectedTime.date.toISOString(),

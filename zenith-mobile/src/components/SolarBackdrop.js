@@ -13,6 +13,16 @@ function getMinuteOfDay() {
 function clamp01(value) { return Math.max(0, Math.min(1, value)); }
 function lerpNum(start, end, progress) { return start + (end - start) * progress; }
 
+// The sun's top edge is never allowed above this line, regardless of where its
+// arc would otherwise place it. Nothing paints over the status bar strip — no
+// SafeAreaProvider is set up in this app to ask each device for its exact inset —
+// so without this, part of the arc lands somewhere content never covers and the
+// raw disc, plus the darkening scrim meant only to be seen through something else,
+// shows through directly. A fixed floor generous enough to clear even a Dynamic
+// Island is simpler than wiring up real per-device insets for this. The moon sits
+// partly off the top of the screen on purpose and keeps that look.
+const MIN_DISC_TOP = 70;
+
 function hexToRgb(hex) {
   return [
     parseInt(hex.slice(1, 3), 16),
@@ -238,7 +248,7 @@ const THEME_MOON = {
   crimson:  "#ff9090",
   violet:   "#d0a0ff",
   jade:     "#80ffb0",
-  neon:     "#ff70d0",
+  neon:     "#e896c9", // toned down from #ff70d0 — the owner found the original too bright
   arctic:   "#c0f0ff",
   solar:    "#ffb060",
   nebula:   "#e879f9",
@@ -253,7 +263,11 @@ const THEME_SUN = {
   crimson:  ["#ff7070", "rgba(220,30,30,1.0)"],
   violet:   ["#e0b0ff", "rgba(160,80,255,1.0)"],
   jade:     ["#b0ffd0", "rgba(20,200,100,1.0)"],
-  neon:     ["#ff80e0", "rgba(240,20,160,1.0)"],
+  // Toned down from ["#ff80e0", "rgba(240,20,160,1.0)"] — the owner found the original
+  // too bright. The fill is softened, and the glow's opacity is cut well below the
+  // other full-intensity themes (Solar, Amber), since the glow bloom is most of what
+  // reads as brightness, more than the fill color itself.
+  neon:     ["#f0a8dd", "rgba(240,20,160,0.55)"],
   arctic:   ["#e8f8ff", "rgba(100,220,255,1.0)"],
   solar:    ["#fff060", "rgba(255,140,0,1.0)"],
   nebula:   ["#f0a0ff", "rgba(217,70,239,1.0)"],
@@ -423,7 +437,7 @@ export default function SolarBackdrop({ children }) {
       {sunCfg && sunOpacity > 0 && (
         <View style={{
           position:        "absolute",
-          top:             sunCfg.topFraction  * windowHeight - sunSize / 2,
+          top:             Math.max(sunCfg.topFraction * windowHeight - sunSize / 2, MIN_DISC_TOP),
           left:            sunCfg.leftFraction * windowWidth  - sunSize / 2,
           width:           sunSize,
           height:          sunSize,

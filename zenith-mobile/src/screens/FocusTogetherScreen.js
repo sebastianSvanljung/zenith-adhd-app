@@ -126,7 +126,7 @@ function UpcomingRow({ session, nowMs, onAccept, onDecline, onCancel }) {
 }
 
 export default function FocusTogetherScreen({ navigation }) {
-  const { user } = useUser() || {};
+  const { user, refreshToken } = useUser() || {};
   const { accentColor } = useTheme() || {};
   const activeAccentColor = accentColor || COLORS.accent;
   const isProPlus = (user?.account_tier ?? 0) >= 1;
@@ -160,9 +160,9 @@ export default function FocusTogetherScreen({ navigation }) {
     setRefreshing(false);
   };
 
-  const handleAccept = (id) => acceptFocusSession(id).then(refreshUpcoming).catch(() => {});
-  const handleDecline = (id) => declineFocusSession(id).then(refreshUpcoming).catch(() => {});
-  const handleCancel = (id) => cancelFocusSession(id).then(refreshUpcoming).catch(() => {});
+  const handleAccept = (id) => refreshToken().then(() => acceptFocusSession(id)).then(refreshUpcoming).catch(() => {});
+  const handleDecline = (id) => refreshToken().then(() => declineFocusSession(id)).then(refreshUpcoming).catch(() => {});
+  const handleCancel = (id) => refreshToken().then(() => cancelFocusSession(id)).then(refreshUpcoming).catch(() => {});
 
   return (
     <SafeAreaView style={styles.root}>

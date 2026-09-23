@@ -34,7 +34,8 @@ export default function MoreScreen({ navigation }) {
     {
       label: null,
       rows: [
-        { key: "Settings", label: "Settings", icon: "settings-outline", badge: false },
+        { key: "ReleaseNotes", label: "Release Notes", icon: "newspaper-outline", badge: false },
+        { key: "Settings",     label: "Settings",       icon: "settings-outline", badge: false },
       ],
     },
   ];

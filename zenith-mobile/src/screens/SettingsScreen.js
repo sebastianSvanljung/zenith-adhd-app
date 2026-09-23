@@ -188,18 +188,6 @@ export default function SettingsScreen({ navigation }) {
   const currentHour = new Date().getHours();
   const isRedZone   = currentHour >= 0 && currentHour < 5;
 
-  const NavRow = ({ label, screen }) => (
-    <TouchableOpacity
-      style={styles.navRow}
-      onPress={() => navigation.navigate(screen)}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Text style={styles.navLabel}>{label}</Text>
-      <Text style={styles.navArrow}>›</Text>
-    </TouchableOpacity>
-  );
-
   return (
     <SafeAreaView style={styles.root}>
       <ScreenHeader title="Settings" onBack={() => navigation.goBack()} />
@@ -352,12 +340,6 @@ export default function SettingsScreen({ navigation }) {
           ))}
         </View>
 
-        {/* Navigation links */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>More</Text>
-          <NavRow label="Release Notes" screen="ReleaseNotes" />
-        </View>
-
         {/* Account actions */}
         <View style={styles.actionCard}>
           <TouchableOpacity
@@ -490,16 +472,6 @@ const styles = StyleSheet.create({
   },
   statusDot: { width: 7, height: 7, borderRadius: 4 },
   statusText: { color: COLORS.textMuted, fontSize: 12, flex: 1 },
-  navRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.04)",
-  },
-  navLabel: { color: COLORS.text, fontSize: 14 },
-  navArrow: { color: COLORS.textMuted, fontSize: 18 },
   subscriptionTierRow: {
     flexDirection:  "row",
     justifyContent: "space-between",
