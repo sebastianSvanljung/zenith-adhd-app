@@ -41,6 +41,7 @@ import { COLORS }           from "../constants/colors";
 import { useTasks }         from "../context/TaskContext";
 import { useUser }          from "../context/UserContext";
 import { ScheduledSessionProvider } from "../context/ScheduledSessionContext";
+import { SocialProvider, useSocial } from "../context/SocialContext";
 
 // Lets OnboardingModal navigate (e.g. to Settings for the Neural Clock step)
 // without needing a navigation prop — it's mounted at the root, above every
@@ -135,7 +136,8 @@ function MoreStack() {
 
 function AppTabs() {
   const { accentColor } = useTheme();
-  const { achievementsUnseen } = useUser() || {};
+  const { achievementsUnseen, releaseNotesUnseen } = useUser() || {};
+  const { hasWaiting } = useSocial() || {};
   return (
     <Tab.Navigator
       id={undefined}
@@ -150,7 +152,7 @@ function AppTabs() {
         },
         tabBarActiveTintColor:   accentColor,
         tabBarInactiveTintColor: COLORS.textMuted,
-        tabBarLabelStyle: { fontSize: 10, marginBottom: 2, fontFamily: FONTS.semiBold, letterSpacing: 0.5 },
+        tabBarLabelStyle: { fontSize: 11, marginBottom: 2, fontFamily: FONTS.semiBold, letterSpacing: 0.5 },
         tabBarIcon: ({ focused, color, size }) => {
           const icons = {
             Home: focused ? "home"       : "home-outline",
@@ -168,9 +170,9 @@ function AppTabs() {
         component={MoreStack}
         options={{
           // Dot only — a count would imply a to-do list rather than a reward.
-          // Carries the same unseen-achievements signal the Awards tab used
-          // to show directly, now that Awards lives one level deeper.
-          tabBarBadge: achievementsUnseen ? "" : undefined,
+          // Lights for anything new inside: unseen achievements, a new version's
+          // release notes, or a friend request or session invite waiting on you.
+          tabBarBadge: (achievementsUnseen || releaseNotesUnseen || hasWaiting) ? "" : undefined,
           tabBarBadgeStyle: { backgroundColor: accentColor, minWidth: 10, maxHeight: 10, borderRadius: 5 },
         }}
       />
@@ -243,11 +245,13 @@ function RootStack() {
       {/* Held back while onboarding or What's New is on screen: a session that starts
           by itself opens full screen and could get stuck behind them. */}
       <ScheduledSessionProvider paused={showOnboarding || showWhatsNew}>
-        <Stack.Navigator id={undefined} screenOptions={stackOpts}>
-          <Stack.Screen name="Tabs"           component={AppTabs} />
-          <Stack.Screen name="PaymentSuccess" component={PaymentSuccessScreen} />
-          <Stack.Screen name="PaymentCancel"  component={PaymentCancelScreen} />
-        </Stack.Navigator>
+        <SocialProvider>
+          <Stack.Navigator id={undefined} screenOptions={stackOpts}>
+            <Stack.Screen name="Tabs"           component={AppTabs} />
+            <Stack.Screen name="PaymentSuccess" component={PaymentSuccessScreen} />
+            <Stack.Screen name="PaymentCancel"  component={PaymentCancelScreen} />
+          </Stack.Navigator>
+        </SocialProvider>
       </ScheduledSessionProvider>
 
       <NotificationToast notifications={notifications} />

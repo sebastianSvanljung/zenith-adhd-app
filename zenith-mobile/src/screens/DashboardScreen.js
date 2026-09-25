@@ -5,6 +5,8 @@ import {
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
+import IconLabel from "../components/IconLabel";
+import SocialEntryCard from "../components/SocialEntryCard";
 import { useUser } from "../context/UserContext";
 import { useTasks } from "../context/TaskContext";
 import { useTheme } from "../context/ThemeContext";
@@ -296,7 +298,7 @@ export default function DashboardScreen() {
             below the daily challenge and streak. */}
         {activeCount > 0 && (
           <View ref={onboardingRefs.contracts} onLayout={event => { onboardingRefs.sectionYs.current.contracts = event.nativeEvent.layout.y; }}>
-            <Text style={styles.sectionLabel}>ACTIVE TASKS</Text>
+            <IconLabel icon="flash-outline" textStyle={styles.sectionLabel}>ACTIVE TASKS</IconLabel>
             {contracts.map(contract => (
               <ContractCard
                 key={contract.id}
@@ -329,10 +331,12 @@ export default function DashboardScreen() {
 
         <StreakStrip last7Days={user?.last_7_days ?? []} />
 
+        <SocialEntryCard />
+
         {/* Skills grid */}
         {skills.length > 0 && (
           <View ref={onboardingRefs.skills} onLayout={event => { onboardingRefs.sectionYs.current.skills = event.nativeEvent.layout.y; }}>
-            <Text style={styles.sectionLabel}>SKILLS</Text>
+            <IconLabel icon="layers-outline" textStyle={styles.sectionLabel}>SKILLS</IconLabel>
             <View style={styles.skillGrid}>
               {skills.map(skill => (
                 <SkillCard
@@ -371,8 +375,8 @@ const styles = StyleSheet.create({
   hintText: { color: COLORS.textMuted, fontSize: 13, fontFamily: FONTS.semiBold },
 
   sectionLabel: {
-    color:         "rgba(255,255,255,0.3)",
-    fontSize:      9,
+    color:         "rgba(255,255,255,0.55)",
+    fontSize: 11,
     fontFamily:    FONTS.bold,
     letterSpacing: 2.5,
     marginBottom:  6,
