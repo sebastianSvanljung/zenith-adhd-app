@@ -11,6 +11,7 @@ import ScreenHeader from "../components/ScreenHeader";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import SkillIcon from "../components/SkillIcon";
 import ReflectionRow, { REFLECTION_LEVELS } from "../components/ReflectionRow";
+import IconLabel from "../components/IconLabel";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
 import { fetchSummitHistory, exportSessionsCsv } from "../services/api";
@@ -84,10 +85,10 @@ function groupSessionsByDay(sessions) {
   return groups;
 }
 
-function SectionLabel({ text, detail }) {
+function SectionLabel({ text, detail, icon }) {
   return (
     <View style={styles.sectionHeader}>
-      <Text style={styles.sectionLabel}>{text}</Text>
+      <IconLabel icon={icon} textStyle={styles.sectionLabel}>{text}</IconLabel>
       {detail ? <Text style={styles.sectionDetail}>{detail}</Text> : null}
     </View>
   );
@@ -298,14 +299,14 @@ export default function ArchivesScreen({ navigation }) {
         }
       >
 
-        <SectionLabel text="This week" detail={`${(weeklyMinutes / 60).toFixed(1)}h focused`} />
+        <SectionLabel icon="calendar-outline" text="This week" detail={`${(weeklyMinutes / 60).toFixed(1)}h focused`} />
         {loading ? (
           <ActivityIndicator color={accentColor} style={styles.sectionSpinner} />
         ) : (
           <WeeklyActivityChart days={weeklyActivity} accentColor={accentColor} />
         )}
 
-        <SectionLabel text="Performance" detail={historyLabel} />
+        <SectionLabel icon="speedometer-outline" text="Performance" detail={historyLabel} />
         {loading ? (
           <ActivityIndicator color={accentColor} style={styles.sectionSpinner} />
         ) : sessions.length === 0 ? (
@@ -327,7 +328,7 @@ export default function ArchivesScreen({ navigation }) {
         )}
         <PrestigeSummary skills={skills} accentColor={accentColor} />
 
-        <SectionLabel text="Sessions" detail={historyLabel} />
+        <SectionLabel icon="list-outline" text="Sessions" detail={historyLabel} />
         {loading ? (
           <ActivityIndicator color={accentColor} style={styles.sectionSpinner} />
         ) : sessionGroups.length === 0 ? (
@@ -441,12 +442,12 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     color:         COLORS.textMuted,
-    fontSize:      10,
+    fontSize: 11,
     letterSpacing: 2,
     textTransform: "uppercase",
     fontFamily:    FONTS.bold,
   },
-  sectionDetail:  { color: "rgba(255,255,255,0.25)", fontSize: 10, fontFamily: FONTS.regular },
+  sectionDetail:  { color: "rgba(255,255,255,0.55)", fontSize: 11, fontFamily: FONTS.regular },
   sectionSpinner: { marginVertical: 16 },
 
   chartCard: {
@@ -478,8 +479,8 @@ const styles = StyleSheet.create({
   },
   chartBar: { width: "62%", borderRadius: 3, minHeight: 2 },
   chartDay: {
-    color:         "rgba(255,255,255,0.35)",
-    fontSize:      10,
+    color:         "rgba(255,255,255,0.55)",
+    fontSize: 11,
     fontFamily:    FONTS.semiBold,
     letterSpacing: 0.3,
   },
@@ -510,7 +511,7 @@ const styles = StyleSheet.create({
   },
   prestigeTotal:     { color: COLORS.gold, fontSize: 22, fontFamily: FONTS.monoBold },
   prestigeBody:      { flex: 1, gap: 8 },
-  prestigeCaption:   { color: COLORS.textMuted, fontSize: 10, letterSpacing: 1.5, fontFamily: FONTS.monoBold },
+  prestigeCaption:   { color: COLORS.textMuted, fontSize: 11, letterSpacing: 1.5, fontFamily: FONTS.monoBold },
   prestigeSkills:    { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   prestigeSkill: {
     flexDirection:     "row",
@@ -530,7 +531,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   dayLabel: { color: COLORS.text, fontSize: 13, fontFamily: FONTS.semiBold },
-  dayTotal: { color: "rgba(255,255,255,0.3)", fontSize: 11, fontFamily: FONTS.monoBold },
+  dayTotal: { color: "rgba(255,255,255,0.55)", fontSize: 11, fontFamily: FONTS.monoBold },
   dayCard: {
     backgroundColor: SURFACE.card,
     borderWidth:     1,
@@ -581,7 +582,7 @@ const styles = StyleSheet.create({
     marginTop:       10,
   },
   upgradeNoticeText: {
-    color:      "rgba(255,255,255,0.3)",
+    color:      "rgba(255,255,255,0.55)",
     fontSize:   12,
     fontFamily: FONTS.regular,
     lineHeight: 18,

@@ -109,7 +109,7 @@ export default function AuthScreen() {
             <TextInput
               style={styles.input}
               placeholder="000000"
-              placeholderTextColor={COLORS.textMuted}
+              placeholderTextColor="rgba(255,255,255,0.5)"
               value={code}
               onChangeText={(t) => { setCode(t); clearError(); }}
               keyboardType="number-pad"
@@ -143,7 +143,7 @@ export default function AuthScreen() {
             <TextInput
               style={styles.input}
               placeholder="Email"
-              placeholderTextColor={COLORS.textMuted}
+              placeholderTextColor="rgba(255,255,255,0.5)"
               value={email}
               onChangeText={(t) => { setEmail(t); clearError(); }}
               keyboardType="email-address"

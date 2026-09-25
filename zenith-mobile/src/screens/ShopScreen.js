@@ -415,13 +415,13 @@ const styles = StyleSheet.create({
     flex: 1, paddingVertical: 12, alignItems: "center",
     borderBottomWidth: 2, borderBottomColor: "transparent",
   },
-  tabTxt: { color: "rgba(255,255,255,0.35)", fontSize: 11, fontFamily: FONTS.bold, letterSpacing: 1 },
+  tabTxt: { color: "rgba(255,255,255,0.55)", fontSize: 11, fontFamily: FONTS.bold, letterSpacing: 1 },
 
   scroll:  { flex: 1 },
   content: { padding: 16, paddingBottom: 40, gap: 12 },
 
   sectionLabel: {
-    color:         "rgba(255,255,255,0.35)",
+    color:         "rgba(255,255,255,0.55)",
     fontSize:      11,
     fontFamily:    FONTS.bold,
     letterSpacing: 2,
@@ -490,8 +490,8 @@ const styles = StyleSheet.create({
     paddingVertical:   8,
   },
   consumableBtnDisabled: { opacity: 0.4 },
-  consumableBtnTxt:      { color: "rgba(255,255,255,0.4)", fontSize: 12, fontFamily: FONTS.bold },
-  consumableBtnTxtDisabled: { color: "rgba(255,255,255,0.25)" },
+  consumableBtnTxt:      { color: "rgba(255,255,255,0.55)", fontSize: 12, fontFamily: FONTS.bold },
+  consumableBtnTxtDisabled: { color: "rgba(255,255,255,0.4)" },
 
   // Themes
   themeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
@@ -517,7 +517,7 @@ const styles = StyleSheet.create({
   },
   lockIcon:   { color: "#fff", fontSize: 9, fontFamily: FONTS.bold, letterSpacing: 1 },
   themeLabel: { color: "#f8fafc", fontSize: 11, fontFamily: FONTS.semiBold, marginTop: 7 },
-  themePrice: { color: "rgba(255,255,255,0.55)", fontSize: 10, fontFamily: FONTS.regular, marginTop: 2 },
+  themePrice: { color: "rgba(255,255,255,0.55)", fontSize: 11, fontFamily: FONTS.regular, marginTop: 2 },
   locked:     { opacity: 0.6 },
 
   // Upgrade
@@ -542,12 +542,12 @@ const styles = StyleSheet.create({
   maxed:      { alignItems: "center", paddingVertical: 48, gap: 10 },
   maxedIcon:  { fontSize: 36 },
   maxedTitle: { color: "#f8fafc", fontSize: 20, fontFamily: FONTS.bold },
-  maxedSub:   { color: "rgba(255,255,255,0.4)", fontSize: 14, fontFamily: FONTS.regular },
+  maxedSub:   { color: "rgba(255,255,255,0.55)", fontSize: 14, fontFamily: FONTS.regular },
 
   errorState: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 32 },
   errorIcon:  { fontSize: 32, color: "rgba(255,255,255,0.2)", marginBottom: 4 },
   errorText:  { color: "#f8fafc", fontSize: 16, fontFamily: FONTS.bold },
-  errorSub:   { color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: FONTS.regular, textAlign: "center" },
+  errorSub:   { color: "rgba(255,255,255,0.55)", fontSize: 13, fontFamily: FONTS.regular, textAlign: "center" },
   retryBtn:   { marginTop: 12, borderWidth: 1, borderRadius: 8, paddingHorizontal: 24, paddingVertical: 10 },
   retryTxt:   { fontSize: 14, fontFamily: FONTS.semiBold },
 });

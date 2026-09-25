@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     letterSpacing: -2,
     lineHeight:    68,
   },
-  xpLabel: { fontFamily: FONTS.monoBold, fontSize: 22, color: "rgba(255,255,255,0.3)", paddingBottom: 8 },
+  xpLabel: { fontFamily: FONTS.monoBold, fontSize: 22, color: "rgba(255,255,255,0.55)", paddingBottom: 8 },
 
   redzoneNotice: {
     backgroundColor:   "rgba(255,34,34,0.1)",
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   },
   achievementStar:    { fontSize: 20 },
   achievementBody:    { flex: 1 },
-  achievementCaption: { fontFamily: FONTS.monoBold, fontSize: 9, letterSpacing: 1.6, color: "rgba(255,255,255,0.45)" },
+  achievementCaption: { fontFamily: FONTS.monoBold, fontSize: 11, letterSpacing: 1.6, color: "rgba(255,255,255,0.55)" },
   achievementName:    { fontFamily: FONTS.bold, fontSize: 14, marginTop: 2 },
   achievementCredits: { fontFamily: FONTS.monoBold, fontSize: 13, color: COLORS.gold },
 

@@ -240,13 +240,13 @@ const styles = StyleSheet.create({
     marginBottom:   2,
   },
   categoryLabel: {
-    color:         "rgba(255,255,255,0.45)",
+    color:         "rgba(255,255,255,0.55)",
     fontSize:      11,
     fontFamily:    FONTS.monoBold,
     letterSpacing: 2.5,
   },
   categoryCount: {
-    color:      "rgba(255,255,255,0.28)",
+    color:      "rgba(255,255,255,0.55)",
     fontSize:   11,
     fontFamily: FONTS.monoBold,
   },
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   cardBody:        { flex: 1 },
   cardTitle:       { color: COLORS.text, fontSize: 14, fontFamily: FONTS.semiBold },
   cardDescription: { color: "rgba(255,255,255,0.5)", fontSize: 12, marginTop: 2, lineHeight: 17 },
-  textLocked:      { color: "rgba(255,255,255,0.35)" },
+  textLocked:      { color: "rgba(255,255,255,0.5)" },
 
   progressGroup: {
     flexDirection: "row",
@@ -291,15 +291,15 @@ const styles = StyleSheet.create({
   },
   progressFill:  { height: "100%", borderRadius: 2 },
   progressLabel: {
-    color:      "rgba(255,255,255,0.4)",
-    fontSize:   10,
+    color:      "rgba(255,255,255,0.55)",
+    fontSize: 11,
     fontFamily: FONTS.monoBold,
     flexShrink: 0,
   },
 
   unlockDate: {
-    color:      "rgba(255,255,255,0.3)",
-    fontSize:   10,
+    color:      "rgba(255,255,255,0.55)",
+    fontSize: 11,
     fontFamily: FONTS.regular,
     marginTop:  6,
   },

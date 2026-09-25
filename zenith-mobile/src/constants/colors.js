@@ -3,7 +3,7 @@ export const COLORS = {
   surface:    "#0f1420",
   border:     "rgba(255,255,255,0.07)",
   text:       "#e8eaf0",
-  textMuted:  "rgba(255,255,255,0.45)",
+  textMuted:  "rgba(255,255,255,0.7)",
   accent:     "#22d3ee",
   gold:       "#fbbf24",
   red:        "#ef4444",

@@ -4,6 +4,7 @@ import {
   StyleSheet, ActivityIndicator, SafeAreaView, RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import IconLabel from "../components/IconLabel";
 import { useFocusEffect } from "@react-navigation/native";
 import ScreenHeader from "../components/ScreenHeader";
 import { useUser } from "../context/UserContext";
@@ -191,7 +192,7 @@ export default function FocusTogetherScreen({ navigation }) {
         >
           {upcoming.length > 0 && (
             <>
-              <Text style={styles.sectionLabel}>Upcoming</Text>
+              <IconLabel icon="calendar-outline" textStyle={styles.sectionLabel}>Upcoming</IconLabel>
               <View style={styles.section}>
                 {upcoming.map((session, index) => (
                   <View key={session.id} style={index > 0 && styles.rowDivided}>
@@ -208,7 +209,7 @@ export default function FocusTogetherScreen({ navigation }) {
             </>
           )}
 
-          <Text style={styles.sectionLabel}>Right now</Text>
+          <IconLabel icon="pulse-outline" textStyle={styles.sectionLabel}>Right now</IconLabel>
           {sessions.length === 0 ? (
             <View style={styles.emptyState}>
               <Text style={styles.emptyTitle}>No friends focusing right now</Text>
@@ -253,7 +254,7 @@ const styles = StyleSheet.create({
 
   sectionLabel: {
     color:         COLORS.textMuted,
-    fontSize:      10,
+    fontSize: 11,
     letterSpacing: 2,
     textTransform: "uppercase",
     fontFamily:    FONTS.bold,
@@ -313,7 +314,7 @@ const styles = StyleSheet.create({
   declineBtnText: { color: COLORS.textMuted, fontSize: 12, fontFamily: FONTS.semiBold },
 
   upgradeHint: {
-    color:      "rgba(255,255,255,0.3)",
+    color:      "rgba(255,255,255,0.55)",
     fontSize:   11,
     fontFamily: FONTS.regular,
     marginTop:  10,

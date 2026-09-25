@@ -53,8 +53,8 @@ const styles = StyleSheet.create({
     gap:             10,
   },
   eyebrow: {
-    color:         "rgba(255,255,255,0.3)",
-    fontSize:      9,
+    color:         "rgba(255,255,255,0.55)",
+    fontSize: 11,
     fontFamily:    FONTS.bold,
     letterSpacing: 2.5,
   },
@@ -80,8 +80,8 @@ const styles = StyleSheet.create({
     borderColor: "#f8fafc",
   },
   dayLabel: {
-    color:      "rgba(255,255,255,0.35)",
-    fontSize:   10,
+    color:      "rgba(255,255,255,0.6)",
+    fontSize: 11,
     fontFamily: FONTS.semiBold,
   },
 });

@@ -117,7 +117,7 @@ export default function ReflectionRow({ taskId, skillColor, initialRating = null
           onChangeText={setNote}
           onBlur={saveNote}
           placeholder="One line about it"
-          placeholderTextColor="rgba(255,255,255,0.3)"
+          placeholderTextColor="rgba(255,255,255,0.45)"
           maxLength={NOTE_MAX_LENGTH}
           returnKeyType="done"
           autoFocus={!initialNote}
@@ -131,7 +131,7 @@ export default function ReflectionRow({ taskId, skillColor, initialRating = null
 const styles = StyleSheet.create({
   wrap:    { alignSelf: "stretch", alignItems: "center", gap: 8 },
   header: { alignSelf: "stretch", alignItems: "center", gap: 4 },
-  caption: { fontFamily: FONTS.monoBold, fontSize: 10, letterSpacing: 1.4, color: COLORS.textMuted },
+  caption: { fontFamily: FONTS.monoBold, fontSize: 11, letterSpacing: 1.4, color: COLORS.textMuted },
   chips:   { flexDirection: "row", alignSelf: "stretch", gap: 8 },
   chip: {
     flex:              1,

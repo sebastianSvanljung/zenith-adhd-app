@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
   },
   skillDot: {
-    color:      "rgba(255,255,255,0.25)",
+    color:      "rgba(255,255,255,0.4)",
     fontSize:   12,
   },
   // Matches SkillCard's prestige badge on the Dashboard — same "✦ N" gold pill,
@@ -502,9 +502,9 @@ const styles = StyleSheet.create({
   dataNode: { flex: 1, alignItems: "center", gap: 4 },
   dataLabel: {
     fontFamily:    FONTS.monoBold,
-    fontSize:      10,
+    fontSize: 11,
     fontWeight:    "700",
-    color:         "rgba(255,255,255,0.28)",
+    color:         "rgba(255,255,255,0.55)",
     letterSpacing: 1.5,
   },
   dataValue: {
@@ -537,7 +537,7 @@ const styles = StyleSheet.create({
     color:         "rgba(255,255,255,0.75)",
     letterSpacing: 1.5,
   },
-  pauseToggleTextDisabled: { color: "rgba(255,255,255,0.25)" },
+  pauseToggleTextDisabled: { color: "rgba(255,255,255,0.4)" },
 
   // ── REDZONE bar ──
   redzoneBar: {
@@ -582,7 +582,7 @@ const styles = StyleSheet.create({
     fontFamily:    FONTS.monoBold,
     fontSize:      12,
     fontWeight:    "700",
-    color:         "rgba(255,255,255,0.3)",
+    color:         "rgba(255,255,255,0.55)",
     letterSpacing: 1.5,
   },
   dropBtn: {
@@ -596,7 +596,7 @@ const styles = StyleSheet.create({
     fontFamily:    FONTS.monoBold,
     fontSize:      12,
     fontWeight:    "700",
-    color:         "rgba(255,255,255,0.25)",
+    color:         "rgba(255,255,255,0.55)",
     letterSpacing: 2,
   },
 });

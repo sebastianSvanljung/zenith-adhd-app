@@ -139,7 +139,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
       <TextInput
         style={[styles.input, { borderColor: skill ? SKILL_COLORS[skill.toUpperCase()] + "55" : "rgba(255,255,255,0.1)" }]}
         placeholder="What are you working on?"
-        placeholderTextColor="rgba(255,255,255,0.3)"
+        placeholderTextColor="rgba(255,255,255,0.45)"
         value={taskName}
         onChangeText={setTaskName}
         maxLength={120}
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
     textAlign:     "center",
   },
   skillPickerChevron: {
-    color:    "rgba(255,255,255,0.4)",
+    color:    "rgba(255,255,255,0.55)",
     fontSize: 13,
   },
 
@@ -330,8 +330,8 @@ const styles = StyleSheet.create({
   },
   templateChipMeta: {
     fontFamily: FONTS.regular,
-    fontSize:   10,
-    color:      "rgba(255,255,255,0.4)",
+    fontSize: 11,
+    color:      "rgba(255,255,255,0.55)",
     marginTop:  2,
   },
 

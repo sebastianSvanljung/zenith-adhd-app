@@ -139,8 +139,8 @@ const styles = StyleSheet.create({
 
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   eyebrow: {
-    color:         "rgba(255,255,255,0.3)",
-    fontSize:      9,
+    color:         "rgba(255,255,255,0.55)",
+    fontSize: 11,
     fontFamily:    FONTS.bold,
     letterSpacing: 2.5,
   },
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   assignmentText: { flex: 1, gap: 2 },
-  skillName:      { fontSize: 10, fontFamily: FONTS.monoBold, letterSpacing: 1.5 },
+  skillName:      { fontSize: 11, fontFamily: FONTS.monoBold, letterSpacing: 1.5 },
   taskTitle:      { color: COLORS.text, fontSize: 15, fontFamily: FONTS.semiBold, lineHeight: 20 },
   duration:       { color: COLORS.textMuted, fontSize: 12, fontFamily: FONTS.monoBold },
 

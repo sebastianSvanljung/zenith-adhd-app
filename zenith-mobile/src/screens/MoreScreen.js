@@ -17,14 +17,16 @@ export default function MoreScreen({ navigation }) {
   // problem once before (the MissionForm skill picker) for the same reason.
   const groups = [
     {
-      label: "SOCIAL",
+      label: "Social",
+      icon:  "people-outline",
       rows: [
         { key: "Leaderboard",   label: "Leaderboard",     icon: "podium-outline", badge: false },
         { key: "FocusTogether", label: "Focus Together",  icon: "pulse-outline",  badge: false },
       ],
     },
     {
-      label: "PERSONAL PROGRESS",
+      label: "Personal Progress",
+      icon:  "trending-up-outline",
       rows: [
         { key: "Awards",   label: "Achievements", icon: "trophy-outline",    badge: achievementsUnseen },
         { key: "Insights", label: "Insights",     icon: "analytics-outline", badge: false, proOnly: true },
@@ -32,7 +34,8 @@ export default function MoreScreen({ navigation }) {
       ],
     },
     {
-      label: null,
+      label: "About & Settings",
+      icon:  "options-outline",
       rows: [
         { key: "ReleaseNotes", label: "Release Notes", icon: "newspaper-outline", badge: releaseNotesUnseen },
         { key: "Settings",     label: "Settings",       icon: "settings-outline", badge: false },
@@ -46,7 +49,16 @@ export default function MoreScreen({ navigation }) {
       <View style={styles.content}>
         {groups.map((group, groupIndex) => (
           <View key={groupIndex} style={styles.group}>
-            {group.label && <Text style={styles.groupLabel}>{group.label}</Text>}
+            {group.label && (
+              <View style={styles.groupHeader} accessibilityRole="header">
+                <Ionicons
+                  name={/** @type {import("../types").IoniconName} */ (group.icon)}
+                  size={22}
+                  color={accentColor || COLORS.accent}
+                />
+                <Text style={styles.groupLabel}>{group.label}</Text>
+              </View>
+            )}
             <View style={styles.list}>
               {group.rows.map(row => (
                 <TouchableOpacity
@@ -85,12 +97,11 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 20 },
 
   group:      { gap: 8 },
+  groupHeader: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 4 },
   groupLabel: {
-    color:         "rgba(255,255,255,0.4)",
-    fontSize:      11,
-    fontFamily:    FONTS.monoBold,
-    letterSpacing: 2,
-    paddingLeft:   4,
+    color:      COLORS.text,
+    fontSize:   17,
+    fontFamily: FONTS.bold,
   },
 
   list: { gap: 10 },

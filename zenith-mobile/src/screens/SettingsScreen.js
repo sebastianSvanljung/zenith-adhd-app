@@ -431,7 +431,7 @@ const rowStyles = StyleSheet.create({
     borderTopColor: "rgba(255,255,255,0.04)",
   },
   label: {
-    color:         "rgba(255,255,255,0.3)",
+    color:         "rgba(255,255,255,0.55)",
     fontSize:      11,
     letterSpacing: 1,
     textTransform: "uppercase",
@@ -481,7 +481,7 @@ const styles = StyleSheet.create({
     borderTopColor:  "rgba(255,255,255,0.04)",
   },
   subscriptionTierLabel: {
-    color:         "rgba(255,255,255,0.3)",
+    color:         "rgba(255,255,255,0.55)",
     fontSize:      11,
     letterSpacing: 1,
     textTransform: "uppercase",
@@ -492,7 +492,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   subscriptionNote: {
-    color:      "rgba(255,255,255,0.28)",
+    color:      "rgba(255,255,255,0.55)",
     fontSize:   12,
     lineHeight: 18,
     marginTop:  4,
@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
     width:          "100%",
   },
   planPerks: {
-    color:      "rgba(255,255,255,0.3)",
+    color:      "rgba(255,255,255,0.55)",
     fontSize:   11,
     fontFamily: FONTS.regular,
     marginTop:  4,
@@ -554,7 +554,7 @@ const styles = StyleSheet.create({
     marginTop:      8,
   },
   legalLink:      { fontSize: 12, fontFamily: FONTS.semiBold },
-  legalSeparator: { color: "rgba(255,255,255,0.3)", fontSize: 12 },
+  legalSeparator: { color: "rgba(255,255,255,0.55)", fontSize: 12 },
   restoreBtn: {
     backgroundColor:   "rgba(5,8,15,0.7)",
     borderWidth:       1,

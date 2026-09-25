@@ -114,8 +114,8 @@ const styles = StyleSheet.create({
     alignItems:     "center",
   },
   eyebrow: {
-    color:         "rgba(255,255,255,0.3)",
-    fontSize:      9,
+    color:         "rgba(255,255,255,0.55)",
+    fontSize: 11,
     fontFamily:    FONTS.bold,
     letterSpacing: 2.5,
   },
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.bold,
   },
   progressOf: {
-    color:      "rgba(255,255,255,0.3)",
+    color:      "rgba(255,255,255,0.55)",
     fontSize:   14,
     fontFamily: FONTS.regular,
   },
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   },
   claimTxt: {
     color:         "#030712",
-    fontSize:      10,
+    fontSize: 11,
     fontFamily:    FONTS.bold,
     letterSpacing: 1,
   },
