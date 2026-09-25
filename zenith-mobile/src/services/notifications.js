@@ -47,7 +47,7 @@ export async function scheduleSessionCompleteNotification(taskId, deadline) {
   try {
     const identifier = await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'Session complete',
+        title: 'Session completed!',
         body: 'Come collect your reward before it disappears.',
         sound: SOUND,
       },
