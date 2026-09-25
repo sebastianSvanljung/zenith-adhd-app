@@ -2,18 +2,30 @@
 // shown every entry newer than the last one they saw, so someone who skipped a
 // version still hears about it. New users get the current feature set through
 // onboarding instead. Add the next release's entry at the END of the list.
+//
+// Each release is a headline icon and title plus a few short lines (`points`), each
+// with its own icon. People skim this on launch, so a line should be readable at a
+// glance: one idea, no full stop needed.
 export const WHATS_NEW_RELEASES = [
   {
     version: "1.3.0",
     icon:    "pulse-outline",
     title:   "Introducing: Focus Together!",
-    body:    "See when your friends are currently focusing, right from the app. PRO+ shows exactly which skill and how long they've been at it.",
+    points: [
+      { icon: "people-outline", text: "See when a friend is focusing right now" },
+      { icon: "eye-outline",    text: "PRO+ also shows their skill and how long they've been at it" },
+    ],
   },
   {
     version: "1.4.0",
     icon:    "calendar-outline",
     title:   "Plan it together",
-    body:    "Schedule a Focus session with a friend. Pick a time and a length, they say yes, and you both get a reminder. Shortly before it starts, a card on your Dashboard gives you both the same random focus, and the session begins on its own if the app is open. Finished sessions now end on a new reward screen too: your skill's bar fills and any loot is revealed right there.",
+    points: [
+      { icon: "calendar-outline",      text: "Schedule a session with a friend: pick a time and a length" },
+      { icon: "notifications-outline", text: "You both get a reminder, then a countdown card on your Dashboard" },
+      { icon: "shuffle-outline",       text: "Same random skill and task for you both, and it starts on its own if the app is open" },
+      { icon: "gift-outline",          text: "A new reward screen: your skill's bar fills and loot is revealed right there" },
+    ],
   },
 ];
 
