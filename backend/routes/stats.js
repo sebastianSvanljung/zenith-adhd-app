@@ -2,6 +2,7 @@ const express = require("express");
 const pool = require("../lib/db.js");
 const { requireAuth } = require("../lib/auth.js");
 const { FOCUS_TIME_MILESTONES } = require("../lib/economy.js");
+const { buildPatterns } = require("../lib/reflectionPatterns.js");
 
 const router = express.Router();
 
@@ -155,7 +156,7 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
     // not a different, disconnected stat.
     const isElite = accountTier >= 2;
 
-    const [summaryRes, heatmapRes, skillBreakdownRes, focusMilestonesRes] = await Promise.all([
+    const [summaryRes, heatmapRes, skillBreakdownRes, focusMilestonesRes, ratedSessionsRes] = await Promise.all([
       pool.query(
         `SELECT
            (SELECT EXTRACT(HOUR FROM completed_at AT TIME ZONE $2)::int AS hour
@@ -215,7 +216,47 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
         `SELECT minutes, claimed_at FROM focus_time_milestones WHERE user_id = $1 ORDER BY minutes ASC`,
         [userId],
       ),
+      // The rated sessions behind the pattern cards, same tier window as the
+      // heatmap. The start time is the end time minus the minutes actually credited,
+      // read in the user's own timezone. The note column is never selected. This
+      // query has its own catch: the cards are a bonus, and if it fails (a database
+      // that hasn't had the reflection columns yet, say) Insights must still load.
+      pool.query(
+        `SELECT
+           tasks.reflection_rating                         AS rating,
+           tasks.duration_minutes::int                     AS duration_minutes,
+           skills.name                                     AS skill_name,
+           EXTRACT(HOUR FROM (tasks.completed_at - make_interval(mins => tasks.credited_minutes::int)) AT TIME ZONE $2)::int AS start_hour
+         FROM tasks
+         LEFT JOIN skills ON skills.id = tasks.skill_id
+         WHERE tasks.user_id = $1
+           AND tasks.status = 'SUCCESS'
+           AND tasks.credited_minutes > 0
+           AND tasks.reflection_rating IS NOT NULL
+           AND tasks.completed_at >= NOW() - ($3::int * INTERVAL '1 day')`,
+        [String(userId), timezone, isElite ? 365 : 90],
+      ).catch(patternsErr => {
+        console.error("REFLECTION_PATTERNS_QUERY_FAILED:", patternsErr.message);
+        return null;
+      }),
     ]);
+
+    let reflectionPatterns = null;
+    if (ratedSessionsRes) {
+      try {
+        reflectionPatterns = buildPatterns(
+          ratedSessionsRes.rows.map(row => ({
+            rating:          row.rating,
+            startHour:       row.start_hour,
+            skillName:       row.skill_name,
+            durationMinutes: row.duration_minutes,
+          })),
+          { isElite },
+        );
+      } catch (patternsErr) {
+        console.error("REFLECTION_PATTERNS_ERROR:", patternsErr.message);
+      }
+    }
 
     res.json({
       best_hour:            summaryRes.rows[0]?.best_hour ?? null,
@@ -225,6 +266,7 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
       total_focus_minutes:  totalFocusMinutes,
       focus_milestones:     focusMilestonesRes.rows,
       focus_milestone_thresholds: FOCUS_TIME_MILESTONES,
+      reflection_patterns:  reflectionPatterns,
     });
   } catch (err) {
     console.error("INSIGHTS_ERROR:", err.message);
