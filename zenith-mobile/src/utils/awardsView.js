@@ -9,6 +9,8 @@
 // threshold, progress, unlocked_at }. `progress` counts toward `threshold`; a locked
 // award with no progress yet has 0.
 
+const { formatDuration } = require("./formatDuration");
+
 // What each category counts, so "2 to go" can say what is being counted.
 const UNITS = {
   sessions:   ["session", "sessions"],
@@ -28,20 +30,12 @@ function remainingAmount(award) {
   return Math.max(Number(award.threshold ?? 0) - Number(award.progress ?? 0), 0);
 }
 
-// Focus awards count minutes, which is unreadable as "399 to go".
-function formatMinutes(minutes) {
-  const hours = Math.floor(minutes / 60);
-  const rest  = minutes % 60;
-  if (hours === 0) return `${rest}m`;
-  if (rest === 0)  return `${hours}h`;
-  return `${hours}h ${rest}m`;
-}
-
 function remainingText(award) {
   const left     = remainingAmount(award);
   const category = String(award.category ?? "").toLowerCase();
 
-  if (category === "focus") return `${formatMinutes(left)} to go`;
+  // Focus awards count minutes, which is unreadable as "399 to go".
+  if (category === "focus") return `${formatDuration(left)} to go`;
 
   const unit = UNITS[category];
   if (!unit) return `${left} to go`;
