@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from "rea
 import { useTheme } from "../context/ThemeContext";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
+import { deviceLocalDate, challengeIndexFor } from "../utils/localDay";
 
 // metric drives which stat is used for progress:
 //   sessions → sessions_today (count of completed sessions)
@@ -18,16 +19,22 @@ const CHALLENGES = [
   { text: "Log 60 minutes of focus",    target: 60, metric: "minutes"  },
 ];
 
-function getTodayChallenge() {
-  const day = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86_400_000);
-  return CHALLENGES[day % CHALLENGES.length];
+// The server picks today's challenge for the player's own date and sends its index, so
+// the app and the claim check can never pick different ones. When a server doesn't send
+// it, the app works it out from the player's date the same way (utils/localDay.js).
+function getTodayChallenge(challengeIndex, today) {
+  const index = challengeIndex ?? challengeIndexFor(today ?? deviceLocalDate(), CHALLENGES.length);
+  return CHALLENGES[index % CHALLENGES.length];
 }
 
-export default function DailyChallenge({ sessionsToday = 0, minutesToday = 0, skillsToday = 0, claimedToday, onClaim }) {
+export default function DailyChallenge({
+  sessionsToday = 0, minutesToday = 0, skillsToday = 0, claimedToday, onClaim,
+  challengeIndex = null, today = null,
+}) {
   const { accentColor } = useTheme();
   const [claiming,      setClaiming]      = useState(false);
   const [localClaimed,  setLocalClaimed]  = useState(false);
-  const challenge = getTodayChallenge();
+  const challenge = getTodayChallenge(challengeIndex, today);
 
   const claimed = claimedToday || localClaimed;
 
