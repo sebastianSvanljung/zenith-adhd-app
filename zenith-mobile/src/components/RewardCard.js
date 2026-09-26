@@ -187,6 +187,7 @@ export default function RewardCard({ contract, skillColor, onComplete, onFinishe
     <View style={[styles.card, { borderColor: skillColor }]}>
       <View style={[styles.strip, { backgroundColor: skillColor }]} />
 
+      <Text style={styles.caption}>SESSION COMPLETED!</Text>
       <Text style={styles.title} numberOfLines={2}>{(contract.title || "").toUpperCase()}</Text>
 
       {idleWindow.isRedzone && (phase === "idle" || phase === "collecting") && (
@@ -274,10 +275,13 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderWidth:     1,
     borderRadius:    16,
-    padding:         24,
-    paddingTop:      28,
+    // Kept compact on purpose: the whole reveal, the reflection row and Continue must
+    // fit on one screen, because a card taller than the display makes the player scroll
+    // just to dismiss it. Every gap here is part of that height.
+    padding:         20,
+    paddingTop:      22,
     alignItems:      "center",
-    gap:             12,
+    gap:             10,
     overflow:        "hidden",
   },
   strip: {
@@ -287,6 +291,12 @@ const styles = StyleSheet.create({
     right:    0,
     height:   3,
     opacity:  0.8,
+  },
+  caption: {
+    fontFamily:    FONTS.monoBold,
+    fontSize:      11,
+    letterSpacing: 2.5,
+    color:         "rgba(255,255,255,0.55)",
   },
   title: {
     fontFamily:    FONTS.bold,
@@ -300,10 +310,10 @@ const styles = StyleSheet.create({
   xpRow:  { flexDirection: "row", alignItems: "baseline", gap: 10, marginTop: 4 },
   xpNum: {
     fontFamily:    FONTS.black,
-    fontSize:      64,
+    fontSize:      60,
     fontWeight:    "900",
     letterSpacing: -2,
-    lineHeight:    68,
+    lineHeight:    64,
   },
   xpLabel: { fontFamily: FONTS.monoBold, fontSize: 22, color: "rgba(255,255,255,0.55)", paddingBottom: 8 },
 

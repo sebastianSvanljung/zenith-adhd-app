@@ -5,6 +5,7 @@ import { useTheme } from "../context/ThemeContext";
 import { useTasks } from "../context/TaskContext";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
+import { estimatedXpLabel } from "../utils/estimatedXp";
 import RewardCard from "./RewardCard";
 import SkillIcon from "./SkillIcon";
 
@@ -122,7 +123,7 @@ export default function ContractCard({ contract, onComplete, onAbort }) {
           </View>
           <View style={styles.dataNode}>
             <Text style={styles.dataLabel}>REWARD</Text>
-            <Text style={[styles.dataValue, styles.rewardValue]}>+{contract.stake_amount} XP</Text>
+            <Text style={[styles.dataValue, styles.rewardValue]}>{estimatedXpLabel(contract)}</Text>
           </View>
         </View>
 
