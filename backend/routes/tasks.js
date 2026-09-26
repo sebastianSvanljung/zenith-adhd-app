@@ -425,10 +425,18 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
          AND created_at < $3 AND deadline > $4`,
       [String(task.userId), String(id), task.deadline, task.createdAt],
     );
-    const creditableMinutes = computeCreditableMinutes(
-      new Date(task.createdAt),
-      new Date(task.deadline),
-      overlappingRes.rows.map(row => ({ start: new Date(row.start), end: new Date(row.end) })),
+    // Resuming from a pause pushes the deadline out by the paused time but leaves
+    // created_at alone, so the window between them is longer than the session
+    // itself. Time spent paused is not focus time, so a session can never earn more
+    // than its own length, however long the window has stretched. Without this cap
+    // the payout grew with the pause, and the pause allowance depends on the plan.
+    const creditableMinutes = Math.min(
+      computeCreditableMinutes(
+        new Date(task.createdAt),
+        new Date(task.deadline),
+        overlappingRes.rows.map(row => ({ start: new Date(row.start), end: new Date(row.end) })),
+      ),
+      durationMins,
     );
     const overlapMinutes = durationMins - creditableMinutes;
     const creditRatio    = durationMins > 0 ? creditableMinutes / durationMins : 0;
