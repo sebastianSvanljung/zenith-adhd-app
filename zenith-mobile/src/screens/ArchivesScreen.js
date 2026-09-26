@@ -14,6 +14,7 @@ import ReflectionRow, { REFLECTION_LEVELS } from "../components/ReflectionRow";
 import IconLabel from "../components/IconLabel";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
+import { formatDuration } from "../utils/formatDuration";
 import { fetchSummitHistory, exportSessionsCsv } from "../services/api";
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -85,7 +86,7 @@ function groupSessionsByDay(sessions) {
   return groups;
 }
 
-function SectionLabel({ text, detail, icon }) {
+function SectionLabel({ text, detail = null, icon }) {
   return (
     <View style={styles.sectionHeader}>
       <IconLabel icon={icon} textStyle={styles.sectionLabel}>{text}</IconLabel>
@@ -109,40 +110,57 @@ function StatGrid({ tiles, accentColor }) {
   );
 }
 
-// Every skill that has been prestiged and how many times, in the same gold ✦ the
-// Dashboard's skill cards use, so the mark reads as one thing across the app.
-function PrestigeSummary({ skills, accentColor }) {
+// What belongs to the whole account rather than the time window shown above it:
+// lifetime XP, and every skill that has been prestiged and how many times, in the
+// same gold ✦ the Dashboard's skill cards use, so the mark reads as one thing across
+// the app. Lifetime XP used to sit in the Performance grid, under a label like
+// "Last 6 months", which made it look like it was counting only that window.
+function AllTimeSummary({ skills, lifetimeXP, accentColor }) {
   const prestiged = skills
     .filter(skill => (skill.prestige_level ?? 0) > 0)
     .sort((first, second) => second.prestige_level - first.prestige_level);
   const total = prestiged.reduce((sum, skill) => sum + skill.prestige_level, 0);
-  if (total === 0) return null;
+  if (total === 0 && lifetimeXP === 0) return null;
+
+  const lifetimeText = lifetimeXP.toLocaleString();
 
   return (
-    <View
-      style={styles.prestigeCard}
-      accessible
-      accessibilityLabel={`${total} ${total === 1 ? "prestige" : "prestiges"} earned across ${prestiged.length} ${prestiged.length === 1 ? "skill" : "skills"}`}
-    >
-      <Text style={styles.prestigeTotal}>✦ {total}</Text>
-      <View style={styles.prestigeBody}>
-        <Text style={styles.prestigeCaption}>{total === 1 ? "PRESTIGE" : "PRESTIGES"} EARNED</Text>
-        <View style={styles.prestigeSkills}>
-          {prestiged.map(skill => {
-            const skillKey = (skill.skill_name ?? "").toUpperCase();
-            const color    = SKILL_COLORS[skillKey] || accentColor;
-            return (
-              <View key={skill.skill_name} style={styles.prestigeSkill}>
-                <SkillIcon skill={skillKey} size={11} color={color} />
-                <Text style={[styles.prestigeSkillText, { color }]}>
-                  {skill.skill_name} ✦{skill.prestige_level}
-                </Text>
-              </View>
-            );
-          })}
+    <>
+      <SectionLabel icon="infinite-outline" text="All time" />
+
+      {total === 0 ? (
+        <StatGrid accentColor={accentColor} tiles={[{ label: "Lifetime XP", value: lifetimeText }]} />
+      ) : (
+        <View
+          style={styles.prestigeCard}
+          accessible
+          accessibilityLabel={`${total} ${total === 1 ? "prestige" : "prestiges"} earned across ${prestiged.length} ${prestiged.length === 1 ? "skill" : "skills"}. ${lifetimeText} lifetime XP`}
+        >
+          <Text style={styles.prestigeTotal}>✦ {total}</Text>
+          <View style={styles.prestigeBody}>
+            <Text style={styles.prestigeCaption}>{total === 1 ? "PRESTIGE" : "PRESTIGES"} EARNED</Text>
+            <View style={styles.prestigeSkills}>
+              {prestiged.map(skill => {
+                const skillKey = (skill.skill_name ?? "").toUpperCase();
+                const color    = SKILL_COLORS[skillKey] || accentColor;
+                return (
+                  <View key={skill.skill_name} style={styles.prestigeSkill}>
+                    <SkillIcon skill={skillKey} size={11} color={color} />
+                    <Text style={[styles.prestigeSkillText, { color }]}>
+                      {skill.skill_name} ✦{skill.prestige_level}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+          <View style={styles.lifetime}>
+            <Text style={styles.lifetimeValue}>{lifetimeText}</Text>
+            <Text style={styles.lifetimeLabel}>Lifetime XP</Text>
+          </View>
         </View>
-      </View>
-    </View>
+      )}
+    </>
   );
 }
 
@@ -259,7 +277,6 @@ export default function ArchivesScreen({ navigation }) {
   const lifetimeXP    = user?.total_xp ?? 0;
 
   const windowMinutes = sessions.reduce((total, session) => total + (Number(session.minutes) || 0), 0);
-  const windowHours   = (windowMinutes / 60).toFixed(1);
 
   const activeDayKeys = new Set(
     sessions.filter(session => session.completed_at)
@@ -299,7 +316,7 @@ export default function ArchivesScreen({ navigation }) {
         }
       >
 
-        <SectionLabel icon="calendar-outline" text="This week" detail={`${(weeklyMinutes / 60).toFixed(1)}h focused`} />
+        <SectionLabel icon="calendar-outline" text="This week" detail={`${formatDuration(weeklyMinutes)} focused`} />
         {loading ? (
           <ActivityIndicator color={accentColor} style={styles.sectionSpinner} />
         ) : (
@@ -320,13 +337,12 @@ export default function ArchivesScreen({ navigation }) {
             accentColor={accentColor}
             tiles={[
               { label: "Sessions",         value: String(sessions.length) },
-              { label: "Time focused",     value: `${windowHours}h` },
-              { label: "Avg / active day", value: `${minutesPerActive}m` },
-              { label: "Lifetime XP",      value: lifetimeXP.toLocaleString() },
+              { label: "Time focused",     value: formatDuration(windowMinutes) },
+              { label: "Avg / active day", value: formatDuration(minutesPerActive) },
             ]}
           />
         )}
-        <PrestigeSummary skills={skills} accentColor={accentColor} />
+        <AllTimeSummary skills={skills} lifetimeXP={lifetimeXP} accentColor={accentColor} />
 
         <SectionLabel icon="list-outline" text="Sessions" detail={historyLabel} />
         {loading ? (
@@ -345,7 +361,7 @@ export default function ArchivesScreen({ navigation }) {
               <View style={styles.dayHeader}>
                 <Text style={styles.dayLabel}>{group.label}</Text>
                 <Text style={styles.dayTotal}>
-                  {group.sessions.length} · {group.totalMinutes}m
+                  {group.sessions.length} · {formatDuration(group.totalMinutes)}
                 </Text>
               </View>
 
@@ -385,7 +401,7 @@ export default function ArchivesScreen({ navigation }) {
                             {feeling && <Text style={styles.sessionFeeling}>· {feeling.label}</Text>}
                           </View>
                         </View>
-                        <Text style={styles.sessionDuration}>{session.minutes}m</Text>
+                        <Text style={styles.sessionDuration}>{formatDuration(session.minutes)}</Text>
                       </TouchableOpacity>
 
                       {isExpanded && (
@@ -523,6 +539,9 @@ const styles = StyleSheet.create({
     paddingVertical:   4,
   },
   prestigeSkillText: { fontSize: 11, fontFamily: FONTS.semiBold },
+  lifetime:      { alignItems: "flex-end", gap: 2 },
+  lifetimeValue: { color: COLORS.text, fontSize: 15, fontFamily: FONTS.monoBold },
+  lifetimeLabel: { color: COLORS.textMuted, fontSize: 11, fontFamily: FONTS.regular },
 
   dayGroup:  { gap: 6, marginTop: 4 },
   dayHeader: {
