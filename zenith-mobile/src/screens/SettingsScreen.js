@@ -8,7 +8,7 @@ import Constants from "expo-constants";
 import { useUser } from "../context/UserContext";
 import { useTheme } from "../context/ThemeContext";
 import ScreenHeader from "../components/ScreenHeader";
-import { COLORS } from "../constants/colors";
+import { COLORS, WINDOW_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
 import onboardingRefs from "../utils/onboardingRefs";
@@ -17,10 +17,12 @@ import Purchases from "react-native-purchases";
 
 const WEBSITE_URL = process.env.EXPO_PUBLIC_WEBSITE_URL || "https://zenithapp.org";
 
+// Name and effect are separate so the row can color the name and set the effect in
+// mono, instead of one sentence with full stops.
 const CLOCK_ROWS = [
-  { time: "12AM – 5AM",  label: "Red Zone. Rewards ×0.5.",   color: "#ff3b3b" },
-  { time: "8AM – 11AM",  label: "Peak window. XP ×1.25.",    color: "#f5c518" },
-  { time: "10PM – 12AM", label: "Hyperfocus. XP ×1.5.",      color: "#a855f7" },
+  { time: "12AM – 5AM",  name: "Red Zone",    effect: "rewards ×0.5", color: WINDOW_COLORS.redZone },
+  { time: "8AM – 11AM",  name: "Peak window", effect: "XP ×1.25",     color: WINDOW_COLORS.peak },
+  { time: "10PM – 12AM", name: "Hyperfocus",  effect: "XP ×1.5",      color: WINDOW_COLORS.hyperfocus },
 ];
 
 const PLAN_DETAILS = {
@@ -289,13 +291,13 @@ export default function SettingsScreen({ navigation }) {
           <Text style={styles.subscriptionNote}>{BILLING_DISCLOSURE}</Text>
 
           <TouchableOpacity
-            style={[styles.restoreBtn, restoringPurchases && { opacity: 0.5 }]}
+            style={[styles.manageBtn, restoringPurchases && { opacity: 0.5 }]}
             onPress={restorePurchases}
             disabled={restoringPurchases}
             accessibilityRole="button"
             accessibilityLabel="Restore purchases"
           >
-            <Text style={styles.restoreBtnText}>
+            <Text style={styles.manageBtnText}>
               {restoringPurchases ? "Restoring…" : "Restore purchases"}
             </Text>
           </TouchableOpacity>
@@ -327,16 +329,11 @@ export default function SettingsScreen({ navigation }) {
           <View style={[styles.statusBadge, isRedZone && { borderColor: COLORS.red + "55" }]}>
             <View style={[styles.statusDot, { backgroundColor: isRedZone ? COLORS.red : COLORS.green }]} />
             <Text style={styles.statusText}>
-              {isRedZone ? "Red Zone active. Rewards halved until 5AM." : "Rewards shift with the time of day."}
+              {isRedZone ? "Red Zone active, rewards halved until 5AM" : "Rewards shift with the time of day"}
             </Text>
           </View>
           {CLOCK_ROWS.map(clockWindow => (
-            <Row
-              key={clockWindow.time}
-              label={clockWindow.time}
-              value={clockWindow.label}
-              valueColor={clockWindow.color}
-            />
+            <ClockRow key={clockWindow.time} {...clockWindow} />
           ))}
         </View>
 
@@ -419,6 +416,32 @@ function Row({ label, value, valueColor, numberOfLines }) {
     </View>
   );
 }
+
+// One Neural Clock window: when, what it is called (in its color), and what it does.
+/** @param {{ time: string, name: string, effect: string, color: string }} props */
+function ClockRow({ time, name, effect, color }) {
+  return (
+    <View style={clockStyles.row} accessible accessibilityLabel={`${time}, ${name}, ${effect}`}>
+      <Text style={clockStyles.time}>{time}</Text>
+      <Text style={[clockStyles.name, { color }]}>{name}</Text>
+      <Text style={clockStyles.effect}>{effect}</Text>
+    </View>
+  );
+}
+
+const clockStyles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 8,
+    paddingVertical: 9,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.04)",
+  },
+  time:   { width: 92, color: "rgba(255,255,255,0.55)", fontSize: 11, fontFamily: FONTS.monoBold, letterSpacing: 0.5 },
+  name:   { flex: 1, fontSize: 13, fontFamily: FONTS.bold },
+  effect: { color: COLORS.textMuted, fontSize: 11, fontFamily: FONTS.monoBold },
+});
 
 const rowStyles = StyleSheet.create({
   row: {
@@ -555,22 +578,6 @@ const styles = StyleSheet.create({
   },
   legalLink:      { fontSize: 12, fontFamily: FONTS.semiBold },
   legalSeparator: { color: "rgba(255,255,255,0.55)", fontSize: 12 },
-  restoreBtn: {
-    backgroundColor:   "rgba(5,8,15,0.7)",
-    borderWidth:       1,
-    borderColor:       "rgba(255,255,255,0.15)",
-    borderRadius:      10,
-    paddingVertical:   10,
-    paddingHorizontal: 16,
-    alignItems:        "center",
-    marginTop:         4,
-  },
-  restoreBtnText: {
-    color:         "#ffffff",
-    fontSize:      12,
-    fontFamily:    FONTS.regular,
-    letterSpacing: 0.5,
-  },
   actionCard: {
     backgroundColor: "rgba(0,0,0,0.25)",
     borderWidth:     1,

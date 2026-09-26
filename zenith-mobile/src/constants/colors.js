@@ -10,6 +10,14 @@ export const COLORS = {
   green:      "#22c55e",
 };
 
+// The three Neural Clock windows. One place, so the Dashboard hint line and the
+// Settings clock rows can't drift apart.
+export const WINDOW_COLORS = {
+  redZone:    "#ff3b3b",
+  peak:       "#f5c518",
+  hyperfocus: "#a855f7",
+};
+
 export const SKILL_COLORS = {
   "RESOLVE":     "#f87171",
   "LOGIC FLOW":  "#818cf8",
