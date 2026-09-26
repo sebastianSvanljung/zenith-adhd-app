@@ -51,13 +51,18 @@ export default function StatHUD({ user, accentColor = "#22d3ee" }) {
       </View>
 
       {/* ── Zone 2: Progress bar + symmetric XP stats ── */}
-      <View style={styles.progressTrack}>
-        <LinearGradient
-          colors={[accentColor, "rgba(255,255,255,0.85)"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={{ height: "100%", width: `${pct}%`, borderRadius: 50 }}
-        />
+      {/* The end label says what the bar is filling toward, in the same row so the card
+          gets no taller. It is read as "Next level", not as a second level. */}
+      <View style={styles.xpRow}>
+        <View style={styles.progressTrack}>
+          <LinearGradient
+            colors={[accentColor, "rgba(255,255,255,0.85)"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ height: "100%", width: `${pct}%`, borderRadius: 50 }}
+          />
+        </View>
+        <Text style={styles.nextLevel} accessibilityLabel={`Next level ${level + 1}`}>LVL {level + 1}</Text>
       </View>
 
       {/* ── Zone 3: Credits left · streak right ── */}
@@ -73,7 +78,15 @@ export default function StatHUD({ user, accentColor = "#22d3ee" }) {
             accessible
             accessibilityLabel={`${streak} day streak${streakInGrace ? ", on hold" : ""}${streakShield ? ", shield active" : ""}`}
           >
-            <Text style={styles.streakFlame}>{streakInGrace ? "⏳" : "🔥"}</Text>
+            {/* A vector icon like the rest of the app (Shop, the streak notes). The
+                container's label already says "on hold" out loud, so the icon is hidden. */}
+            <Ionicons
+              name={streakInGrace ? "hourglass-outline" : "flame"}
+              size={17}
+              color="#fb923c"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            />
             <Text style={[styles.streakCount, streakInGrace && { color: "#fb923c" }]}>{streak}</Text>
             {streakShield && (
               <Ionicons name="shield-checkmark" size={13} color="#3b82f6" style={styles.shieldIcon} />
@@ -109,7 +122,7 @@ const styles = StyleSheet.create({
   },
   rankName: {
     color:         "#ffffff",
-    fontSize:      15,
+    fontSize:      17,
     fontFamily:    FONTS.bold,
     letterSpacing: 0.2,
   },
@@ -131,7 +144,19 @@ const styles = StyleSheet.create({
   },
 
   // ── Zone 2: XP ──
+  xpRow: {
+    flexDirection: "row",
+    alignItems:    "center",
+    gap:           8,
+  },
+  nextLevel: {
+    color:         "rgba(255,255,255,0.55)",
+    fontSize:      10,
+    fontFamily:    FONTS.monoBold,
+    letterSpacing: 0.5,
+  },
   progressTrack: {
+    flex:            1,
     height:          6,
     backgroundColor: "rgba(255,255,255,0.07)",
     borderRadius:    50,
@@ -168,12 +193,8 @@ const styles = StyleSheet.create({
   // ── Streak ──
   streakGroup: {
     flexDirection: "row",
-    alignItems:    "baseline",
-    gap:           3,
-  },
-  streakFlame: {
-    fontSize:   15,
-    lineHeight: 20,
+    alignItems:    "center",
+    gap:           4,
   },
   streakCount: {
     color:         "#fb923c",

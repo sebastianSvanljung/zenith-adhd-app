@@ -18,7 +18,9 @@ import DailyChallenge   from "../components/DailyChallenge";
 import ScheduledSessionCard from "../components/ScheduledSessionCard";
 import StreakStrip      from "../components/StreakStrip";
 import onboardingRefs   from "../utils/onboardingRefs";
-import { COLORS } from "../constants/colors";
+import { COLORS, WINDOW_COLORS, SKILL_COLORS } from "../constants/colors";
+import { skillCardLook } from "../utils/skillCardLook";
+import { todayFor } from "../utils/localDay";
 import SkillIcon from "../components/SkillIcon";
 import { FONTS } from "../constants/fonts";
 import { RADIUS } from "../constants/layout";
@@ -38,9 +40,9 @@ function getContextHint(user) {
   // Grace state — streak is frozen, one session saves it.
   if (inGrace && streak > 0) return { icon: "hourglass-outline", text: `Your ${streak}-day streak is on hold. Complete one session to save it.`, color: "#fb923c" };
 
-  if (hour >= 0  && hour < 5)  return { icon: "warning-outline", text: "Red Zone active — rewards halved.",      color: "#ff3b3b" };
-  if (hour >= 8  && hour < 11) return { icon: "sunny-outline",   text: "Peak window. Best XP until 11am.",        color: "#f5c518" };
-  if (hour >= 22)               return { icon: "moon-outline",   text: "Hyperfocus window. Best XP of the day.", color: "#a855f7" };
+  if (hour >= 0  && hour < 5)  return { icon: "warning-outline", text: "Red Zone active — rewards halved.",      color: WINDOW_COLORS.redZone };
+  if (hour >= 8  && hour < 11) return { icon: "sunny-outline",   text: "Peak window. Best XP until 11am.",        color: WINDOW_COLORS.peak };
+  if (hour >= 22)               return { icon: "moon-outline",   text: "Hyperfocus window. Best XP of the day.", color: WINDOW_COLORS.hyperfocus };
   // Filled vs outline flame mirrors the app's own active/muted icon convention
   // elsewhere (e.g. the skill picker) — a 7+ day streak reads as more established.
   if (streak >= 7)              return { icon: "flame",         text: `${streak}-day streak. Don't break it.`,  color: "#fb923c" };
@@ -48,28 +50,25 @@ function getContextHint(user) {
   return null;
 }
 
-// ── Tier system (matches web getTier + TIER_STYLE) ───────────────────────────
-function getTierKey(level) {
-  if (level >= 50) return "vanguard";
-  if (level >= 10) return "adept";
-  return "novice";
-}
-
-const TIER_STYLES = {
-  novice:   { color: "rgba(255,255,255,0.28)", gradientColors: ["rgba(255,255,255,0.18)", "rgba(255,255,255,0.5)"],  borderColor: "rgba(255,255,255,0.07)",  cardBackground: "rgba(0,0,0,0.22)" },
-  adept:    { color: "#00f5ff",                gradientColors: ["#0096c7", "#00f5ff", "#ade8f4"],                     borderColor: "rgba(0,245,255,0.2)",      cardBackground: "rgba(0,18,28,0.26)" },
-  vanguard: { color: "#ff0040",                gradientColors: ["#c9184a", "#ff0040", "#ff758f"],                     borderColor: "rgba(255,0,64,0.3)",       cardBackground: "rgba(22,0,10,0.26)" },
-};
-
-// ── Skill card (matches SkillSideBar.css) ────────────────────────────────────
+// ── Skill card ───────────────────────────────────────────────────────────────
+// What the card looks like (border, tint, dimmed or not, the skill's color) is decided
+// in utils/skillCardLook.js; this only paints it. The skill's own color goes on the
+// icon and the bar so twelve cards can be told apart at a glance. The theme accent stays
+// on the level chip, so a bought theme still shows on Home.
 function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = "#22d3ee" }) {
   const currentLevel     = skill.current_level ?? 0;
   const currentXP        = skill.current_xp ?? 0;
   const nextLevelXP      = Math.max(skill.next_level_xp ?? 100, 1);
   const prestigeLevel    = skill.prestige_level ?? 0;
   const displayName      = (skill.skill_name || "").toUpperCase();
-  const tierStyle        = TIER_STYLES[getTierKey(currentLevel)];
   const canPrestige      = currentLevel >= 99;
+
+  const look = skillCardLook({
+    skill,
+    skillColor:    SKILL_COLORS[displayName],
+    fallbackColor: accentColor,
+    previewXP,
+  });
 
   const progressPercent  = Math.min((currentXP / nextLevelXP) * 100, 100);
   const projectedPercent = previewXP > 0
@@ -79,10 +78,17 @@ function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = "#22d3ee" }
   return (
     <View style={[
       skillCardStyles.card,
-      { borderColor: tierStyle.borderColor, backgroundColor: tierStyle.cardBackground },
+      { borderColor: look.borderColor, backgroundColor: look.backgroundColor },
     ]}>
 
-      <SkillIcon skill={skill.skill_name} size={13} color={accentColor} style={skillCardStyles.icon} />
+      <View style={skillCardStyles.headerRow}>
+        {/* Only the tile is dimmed on an untrained skill, never the name, so the text
+            keeps its contrast. */}
+        <View style={[skillCardStyles.iconTile, { backgroundColor: look.color + "26", opacity: look.iconOpacity }]}>
+          <SkillIcon skill={skill.skill_name} size={18} color={look.color} />
+        </View>
+        <Text style={skillCardStyles.skillName} numberOfLines={1}>{displayName}</Text>
+      </View>
 
       <View style={skillCardStyles.levelRow}>
         <View style={skillCardStyles.levelBadge}>
@@ -100,10 +106,6 @@ function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = "#22d3ee" }
           </View>
         )}
       </View>
-
-      <Text style={skillCardStyles.skillName}>
-        {displayName}
-      </Text>
 
       {canPrestige ? (
         <TouchableOpacity
@@ -123,7 +125,7 @@ function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = "#22d3ee" }
           )}
           <View style={[
             skillCardStyles.progressFill,
-            { width: `${progressPercent}%`, backgroundColor: accentColor },
+            { width: `${progressPercent}%`, backgroundColor: look.color },
           ]} />
         </View>
       )}
@@ -139,9 +141,10 @@ const skillCardStyles = StyleSheet.create({
     borderRadius:      RADIUS.medium,
     paddingVertical:   10,
     paddingHorizontal: 10,
-    minHeight:         90,
+    minHeight:         84,
   },
-  icon: { position: "absolute", top: 10, right: 10, opacity: 0.55 },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 6 },
+  iconTile:  { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" },
 
   levelRow:      { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 6, overflow: "hidden" },
   levelBadge:    { backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 5, paddingHorizontal: 6, paddingVertical: 2, flexShrink: 0 },
@@ -152,9 +155,9 @@ const skillCardStyles = StyleSheet.create({
   prestigeBadge:     { backgroundColor: "rgba(251,191,36,0.12)", borderRadius: 5, paddingHorizontal: 6, paddingVertical: 2, flexShrink: 1 },
   prestigeBadgeText: { color: "#fbbf24", fontSize: 9, fontFamily: FONTS.bold, fontWeight: "800", letterSpacing: 0.3 },
 
-  skillName:  { fontFamily: FONTS.bold, fontSize: 12, fontWeight: "700", color: "rgba(255,255,255,0.9)", letterSpacing: -0.1, marginBottom: 4 },
+  skillName:  { flex: 1, fontFamily: FONTS.bold, fontSize: 12, fontWeight: "700", color: "rgba(255,255,255,0.92)", letterSpacing: -0.1 },
 
-  progressTrack:     { height: 3, backgroundColor: "rgba(255,255,255,0.06)", borderRadius: 20, overflow: "hidden", marginTop: 6, marginBottom: 4 },
+  progressTrack:     { height: 4, backgroundColor: "rgba(255,255,255,0.07)", borderRadius: 20, overflow: "hidden", marginTop: 2 },
   progressFill:      { height: "100%", borderRadius: 20 },
   progressProjected: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)" },
 
@@ -195,8 +198,9 @@ export default function DashboardScreen() {
 
   const skills       = user?.mastery ?? [];
   const hint         = getContextHint(user);
+  const today        = todayFor(user);
   const claimedToday = !!user?.daily_challenge_claimed_date &&
-    user.daily_challenge_claimed_date.slice(0, 10) === new Date().toISOString().slice(0, 10);
+    user.daily_challenge_claimed_date.slice(0, 10) === today;
 
   const handleDailyChallengeClaim = async () => {
     try {
@@ -327,9 +331,11 @@ export default function DashboardScreen() {
           skillsToday={Number(user?.skills_today    ?? 0)}
           claimedToday={claimedToday}
           onClaim={handleDailyChallengeClaim}
+          challengeIndex={user?.daily_challenge_index ?? null}
+          today={today}
         />
 
-        <StreakStrip last7Days={user?.last_7_days ?? []} />
+        <StreakStrip last7Days={user?.last_7_days ?? []} today={today} />
 
         <SocialEntryCard />
 
