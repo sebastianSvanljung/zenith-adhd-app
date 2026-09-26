@@ -7,9 +7,10 @@ import ScreenHeader from "../components/ScreenHeader";
 import IconLabel from "../components/IconLabel";
 import { useUser } from "../context/UserContext";
 import { useTheme } from "../context/ThemeContext";
-import { COLORS } from "../constants/colors";
+import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
+import { formatDuration } from "../utils/formatDuration";
 import { fetchInsights } from "../services/api";
 
 function formatHour(hour) {
@@ -30,21 +31,14 @@ function chunkIntoWeeks(days) {
   return weeks;
 }
 
+// For a day with focus in it. Days without any get their own flat style, so an
+// empty day is still a visible square on any theme instead of a faint accent tint.
 function cellOpacity(minutes) {
-  if (minutes <= 0) return 0.15;
   return Math.min(1, 0.35 + minutes / 120);
 }
 
 function formatMilestoneHours(minutes) {
   return `${Math.round(minutes / 60)}h`;
-}
-
-function formatFocusDuration(minutes) {
-  const hours = Math.floor(minutes / 60);
-  const mins  = minutes % 60;
-  if (hours === 0) return `${mins} min`;
-  if (mins === 0)  return `${hours}h`;
-  return `${hours}h ${mins} min`;
 }
 
 // This week vs last week, computed entirely from the heatmap array already
@@ -112,7 +106,7 @@ function WeekTrend({ trend, accentColor }) {
     <View style={styles.trendRow}>
       <IconLabel icon="trending-up-outline" textStyle={styles.trendLabel}>THIS WEEK</IconLabel>
       <View style={styles.trendValueRow}>
-        <Text style={[styles.trendValue, { color: accentColor }]}>{formatFocusDuration(trend.thisWeek)}</Text>
+        <Text style={[styles.trendValue, { color: accentColor }]}>{formatDuration(trend.thisWeek)}</Text>
         {trend.isNew ? (
           <Text style={styles.trendChangeNew}>New this week!</Text>
         ) : (
@@ -128,20 +122,26 @@ function WeekTrend({ trend, accentColor }) {
 // ELITE-only — the full ranked breakdown behind the PRO-visible "TOP SKILL"
 // tile. Bar width is percent-of-total (not percent-of-max), so two bars'
 // lengths are directly comparable as "share of this month's focus time."
+// Each bar takes its skill's own color, the same one History and the session
+// screen use; the theme accent is only the fallback for a name with no color.
+// The percentages stay neutral so ten colored numbers don't compete with the bars.
 function SkillBreakdown({ rows, accentColor }) {
   return (
     <View style={styles.breakdownList}>
-      {rows.map((row) => (
-        <View key={row.name} style={styles.breakdownRow}>
-          <View style={styles.breakdownHeader}>
-            <Text style={styles.breakdownName} numberOfLines={1}>{row.name}</Text>
-            <Text style={[styles.breakdownPercent, { color: accentColor }]}>{row.percent}%</Text>
+      {rows.map((row) => {
+        const skillColor = SKILL_COLORS[(row.name ?? "").toUpperCase()] || accentColor;
+        return (
+          <View key={row.name} style={styles.breakdownRow}>
+            <View style={styles.breakdownHeader}>
+              <Text style={styles.breakdownName} numberOfLines={1}>{row.name}</Text>
+              <Text style={styles.breakdownPercent}>{row.percent}%</Text>
+            </View>
+            <View style={styles.breakdownTrack}>
+              <View style={[styles.breakdownFill, { backgroundColor: skillColor, width: `${row.percent}%` }]} />
+            </View>
           </View>
-          <View style={styles.breakdownTrack}>
-            <View style={[styles.breakdownFill, { backgroundColor: accentColor, width: `${row.percent}%` }]} />
-          </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }
@@ -275,7 +275,12 @@ function HeatmapGrid({ heatmap, accentColor }) {
             {week.map((day, dayIndex) => (
               <View
                 key={dayIndex}
-                style={[styles.heatmapCell, { backgroundColor: accentColor, opacity: cellOpacity(day.focus_minutes) }]}
+                style={[
+                  styles.heatmapCell,
+                  day.focus_minutes > 0
+                    ? { backgroundColor: accentColor, opacity: cellOpacity(day.focus_minutes) }
+                    : styles.heatmapCellEmpty,
+                ]}
               />
             ))}
           </View>
@@ -421,7 +426,7 @@ export default function InsightsScreen({ navigation }) {
           <Text style={[styles.activeDaysValue, { color: activeAccentColor }]}>
             {(insights?.heatmap ?? []).filter(day => day.focus_minutes > 0).length}
           </Text>
-          <Text style={styles.activeDaysLabel}>Days active!</Text>
+          <Text style={styles.activeDaysLabel}>Days active</Text>
           <HeatmapGrid heatmap={insights?.heatmap ?? []} accentColor={activeAccentColor} />
         </View>
 
@@ -490,7 +495,7 @@ const styles = StyleSheet.create({
   breakdownRow:     { gap: 6 },
   breakdownHeader:  { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   breakdownName:    { color: COLORS.text, fontSize: 13, fontFamily: FONTS.semiBold, flexShrink: 1 },
-  breakdownPercent: { fontSize: 13, fontFamily: FONTS.bold },
+  breakdownPercent: { color: COLORS.textMuted, fontSize: 13, fontFamily: FONTS.bold },
   breakdownTrack: {
     height:           6,
     borderRadius:     3,
@@ -539,6 +544,11 @@ const styles = StyleSheet.create({
   heatmapRow:    { flexDirection: "row", gap: 4 },
   heatmapColumn: { gap: 4 },
   heatmapCell:   { width: 16, height: 16, borderRadius: 4 },
+  heatmapCellEmpty: {
+    backgroundColor: "rgba(255,255,255,0.1)",
+    borderWidth:     1,
+    borderColor:     "rgba(255,255,255,0.12)",
+  },
 
   milestoneSection: { gap: 10 },
   milestoneList:    { gap: 14 },
