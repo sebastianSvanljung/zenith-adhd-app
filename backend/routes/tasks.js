@@ -4,9 +4,9 @@ const { requireAuth } = require("../lib/auth.js");
 const { mutationLimiter } = require("../lib/rateLimiters.js");
 const { pushUserPatch, presenceMap, broadcastPresence, setPresencePaused } = require("../lib/realtime.js");
 const {
-  calculateStake, getNeuralMult, getLocalHour, resolveSessionNeuralMult, skillProgressFraction, applyRankXpMultiplier, TIER_MAX_TASKS, LOOT_DROP_CHANCE, STREAK_MILESTONES,
+  calculateStake, getNeuralMult, getLocalHour, skillProgressFraction, applyRankXpMultiplier, TIER_MAX_TASKS, LOOT_DROP_CHANCE, STREAK_MILESTONES,
   FOCUS_TIME_MILESTONES, crossedFocusTimeMilestones,
-  SKILL_LEVEL_MILESTONES, crossedSkillLevelMilestones, SESSION_CR_BY_DURATION, computeCreditableMinutes,
+  SKILL_LEVEL_MILESTONES, crossedSkillLevelMilestones, computeCreditableMinutes, computeSessionReward,
   TIER_MAX_PAUSE_SECONDS,
 } = require("../lib/economy.js");
 const { VALID_DURATIONS } = require("../lib/validation.js");
@@ -18,6 +18,51 @@ const { evaluateAchievements } = require("../achievementService.js");
 const { track: trackEvent, captureException, identify: identifyUser } = require("../analytics.js");
 
 const router = express.Router();
+
+// Adds `estimated_xp` to each running task: the XP it is expected to pay if it
+// finishes as planned. It comes from the same function that pays the session
+// (computeSessionReward), fed with the skill's state right now, so what the screen
+// promises while a session runs is what completion pays, for every plan.
+//
+// Display only. It runs after a task has been committed, so it must never be the
+// reason a request fails: on any error the tasks come back without the field, and the
+// app shows a dash instead of a number.
+async function attachEstimatedXp(db, userId, tasks) {
+  try {
+    const skillIds = [...new Set(tasks.map(task => task.skill_id).filter(skillId => skillId != null))];
+    const skillRows = skillIds.length === 0 ? [] : (await db.query(
+      `SELECT skill_id, level, prestige_level, prestige_boost_until
+       FROM user_skills
+       WHERE user_id = $1 AND skill_id = ANY($2::int[])`,
+      [userId, skillIds],
+    )).rows;
+    const skillById = new Map(skillRows.map(row => [row.skill_id, row]));
+
+    return tasks.map(task => {
+      const skillRow        = skillById.get(task.skill_id);
+      const durationMinutes = Math.min(parseInt(task.duration_minutes) || 0, 180);
+      const reward = computeSessionReward({
+        stakeAmount:       task.stake_amount,
+        durationMinutes,
+        creditableMinutes: durationMinutes,
+        lockedNeuralMult:  task.neural_mult,
+        // A boost that ends before the session does stops counting at the deadline.
+        completesAt:       new Date(task.deadline),
+        skill: skillRow ? {
+          level:         parseInt(skillRow.level),
+          prestigeLevel: parseInt(skillRow.prestige_level || 0),
+          boostUntil:    skillRow.prestige_boost_until,
+        } : null,
+      });
+      // The total is what the running-session screens show; the skill's own part is what
+      // the Dashboard's skill bar previews, since only that part goes into the skill.
+      return { ...task, estimated_xp: reward.totalXp, estimated_skill_xp: reward.skillXp };
+    });
+  } catch (estimateError) {
+    console.error("[ESTIMATED_XP] Skipped:", estimateError.message);
+    return tasks;
+  }
+}
 
 // Locks the scheduled Focus Together session a task is being started for, and
 // checks this user may start it right now. Every time check here uses the
@@ -278,8 +323,9 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
     });
     broadcastPresence();
 
+    const [startedTask] = await attachEstimatedXp(taskClient, internalUserId, [newTask.rows[0]]);
     res.status(201).json({
-      ...newTask.rows[0],
+      ...startedTask,
       skill_name: resolvedSkillName,
     });
   } catch (err) {
@@ -312,7 +358,7 @@ router.get("/api/tasks", requireAuth, async (req, res) => {
        WHERE tasks.user_id = $1 AND tasks.status = 'ACTIVE'`,
       [tasksUserRes.rows[0].id],
     );
-    res.json(tasksListRes.rows);
+    res.json(await attachEstimatedXp(pool, tasksUserRes.rows[0].id, tasksListRes.rows));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -335,7 +381,8 @@ router.get("/api/tasks/active/:externalId", requireAuth, async (req, res) => {
     );
 
     if (activeTasksRes.rows.length > 0) {
-      res.json(activeTasksRes.rows[0]);
+      const [activeTask] = await attachEstimatedXp(pool, activeUserRes.rows[0].id, [activeTasksRes.rows[0]]);
+      res.json(activeTask);
     } else {
       res.status(404).json({ message: "NO ACTIVE MISSION!" });
     }
@@ -439,11 +486,18 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
       durationMins,
     );
     const overlapMinutes = durationMins - creditableMinutes;
-    const creditRatio    = durationMins > 0 ? creditableMinutes / durationMins : 0;
 
-    const stakeXp       = Math.floor(Math.floor(parseInt(task.stakeAmount || 0) * 1.5) * creditRatio);
-    let totalXpGained   = stakeXp;
-    const sessionCr     = Math.floor((SESSION_CR_BY_DURATION[durationMins] ?? 0) * creditRatio);
+    // What the session pays comes from one shared function (see economy.js), the same
+    // one the running-session estimate uses. With no skill it is the stake XP alone;
+    // once the skill row has been read below, it is worked out again with the skill.
+    const rewardInput = {
+      stakeAmount:      task.stakeAmount,
+      durationMinutes:  durationMins,
+      creditableMinutes,
+      lockedNeuralMult: task.neuralMult,
+    };
+    let reward = computeSessionReward({ ...rewardInput, skill: null });
+    const sessionCr = reward.sessionCredits;
 
     let completedSkillName         = null;
     let skillLeveledUp             = false;
@@ -465,16 +519,16 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
         const skillData = skillRow.rows[0];
         completedSkillName = skillData.skill_name;
         const skillLevel       = parseInt(skillData.level);
-        const levelMult  = 1 + (skillLevel * 0.05);
-        const baseSkillXp  = Math.floor(creditableMinutes * 50 * levelMult);
-        const prestigeMult = 1 + (parseInt(skillData.prestige_level || 0) * 0.10);
-        // 24h post-prestige boost: doubles skill XP for the first day of the new grind
-        const boostActive  = skillData.prestige_boost_until && new Date(skillData.prestige_boost_until) > new Date();
-        const boostMult    = boostActive ? 2.0 : 1.0;
-        const effectiveNeuralMult = resolveSessionNeuralMult(task.neuralMult, parseInt(skillData.prestige_level || 0));
-        appliedNeuralMult = effectiveNeuralMult;
-        const finalSkillXp = Math.round(baseSkillXp * prestigeMult * boostMult * effectiveNeuralMult);
-        totalXpGained += finalSkillXp;
+        reward = computeSessionReward({
+          ...rewardInput,
+          skill: {
+            level:         skillLevel,
+            prestigeLevel: parseInt(skillData.prestige_level || 0),
+            boostUntil:    skillData.prestige_boost_until,
+          },
+        });
+        appliedNeuralMult = reward.appliedNeuralMult;
+        const finalSkillXp = reward.skillXp;
         const skillXpBefore = parseInt(skillData.xp);
         let skillXp    = skillXpBefore + finalSkillXp;
         let newSkillLevel = skillLevel;
@@ -529,6 +583,7 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
       }
     }
 
+    const totalXpGained = reward.totalXp;
     let globalXp      = parseInt(xp) + applyRankXpMultiplier(totalXpGained);
     let globalLevel     = parseInt(level);
     let globalTotalXp = (parseInt(total_xp) || 0) + totalXpGained;

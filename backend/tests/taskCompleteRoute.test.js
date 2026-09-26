@@ -136,3 +136,58 @@ describe("POST /api/tasks/:id/complete — what a session pays", () => {
     expect(payouts).toEqual([[675, 25], [675, 25], [675, 25]]);
   });
 });
+
+// The number the app shows while a session runs must be the number it is paid, for
+// every plan and every way XP can be modified. Both come from computeSessionReward;
+// this is what keeps the two endpoints feeding it the same facts.
+describe("the estimate shown while a session runs matches what completion pays", () => {
+  const FAR_FUTURE = "2100-01-01T00:00:00Z";
+  const LONG_AGO   = "2000-01-01T00:00:00Z";
+
+  it.each([
+    ["FREE, plain",                       { tier: 0, role: "FREE" }],
+    ["PRO, level 20, prestiged twice",    { tier: 1, role: "PRO", skillLevel: 20, prestigeLevel: 2 }],
+    ["ELITE, post-prestige boost active", { tier: 2, role: "ELITE", prestigeLevel: 1, boostUntil: FAR_FUTURE }],
+    ["ELITE, boost already over",         { tier: 2, role: "ELITE", prestigeLevel: 1, boostUntil: LONG_AGO }],
+    ["PRO, started in the Peak window",   { tier: 1, role: "PRO", neuralMult: 1.25 }],
+    ["FREE, started in REDZONE",          { tier: 0, role: "FREE", neuralMult: 0.5 }],
+    ["ELITE, REDZONE but prestiged",      { tier: 2, role: "ELITE", neuralMult: 0.5, prestigeLevel: 1 }],
+    ["ELITE, paused for 15 minutes",      { tier: 2, role: "ELITE", pausedMinutes: 15 }],
+    ["PRO, paused for 8 minutes",         { tier: 1, role: "PRO", pausedMinutes: 8, skillLevel: 40 }],
+  ])("%s", async (name, options) => {
+    fakeDatabase(options);
+    const [listed] = await (await runningTasks()).json();
+
+    fakeDatabase(options);
+    const paid = await (await completeTask()).json();
+
+    expect(listed.estimated_xp).toBe(paid.xp_earned);
+  });
+
+  it("also sends the skill's own part, which is what the skill bar preview needs", async () => {
+    fakeDatabase();
+
+    const [listed] = await (await runningTasks()).json();
+
+    // stake 250 x 1.5 = 375 goes to the total only; 5 x 50 x 1.2 = 300 goes into the skill
+    expect(listed.estimated_xp).toBe(675);
+    expect(listed.estimated_skill_xp).toBe(300);
+  });
+
+  it("leaves the estimate out, and the session intact, if the skill lookup fails", async () => {
+    fakeDatabase();
+    const failingLookup = pool.query.getMockImplementation();
+    pool.query.mockImplementation(async (sql) => {
+      if (sql.includes("skill_id = ANY")) throw new Error("connection lost");
+      return failingLookup(sql);
+    });
+    jest.spyOn(console, "error").mockImplementation(() => {});
+
+    const response = await runningTasks();
+    const [listed] = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(listed.id).toBe(TASK_ID);
+    expect(listed.estimated_xp).toBeUndefined();
+  });
+});
