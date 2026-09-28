@@ -2,7 +2,7 @@
   "expo": {
     "name": "Zenith",
     "slug": "zenith-mobile",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/logo6.png",
     "userInterfaceStyle": "dark",
@@ -13,7 +13,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "13"
+      "buildNumber": "14"
     },
     "android": {
       "package": "org.zenithapp.mobile",

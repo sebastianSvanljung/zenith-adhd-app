@@ -27,6 +27,17 @@ export const WHATS_NEW_RELEASES = [
       { icon: "gift-outline",          text: "A new reward screen: your skill's bar fills and loot is revealed right there" },
     ],
   },
+  {
+    version: "1.5.0",
+    icon:    "happy-outline",
+    title:   "Tell Zenith how it went!",
+    points: [
+      { icon: "checkmark-circle-outline",    text: "Rate a session — Locked in, Okay, or Distracted — right on the reward screen" },
+      { icon: "create-outline",              text: "Add a private note only you ever see" },
+      { icon: "bulb-outline",                text: "Insights starts spotting patterns once you've rated a few" },
+      { icon: "gift-outline",                text: "Loot drops now open as a gift box in their rarity's color" },
+    ],
+  },
 ];
 
 export const LATEST_WHATS_NEW_VERSION = WHATS_NEW_RELEASES[WHATS_NEW_RELEASES.length - 1].version;

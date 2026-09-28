@@ -21,6 +21,23 @@ const TAG_COLORS = {
 // app.json is bumped to that version.
 const CHANGELOG = [
   {
+    version: "1.5.0",
+    title:   "Session Reflection & Home Refresh",
+    entries: [
+      { tag: "NEW",    text: "Rate how a session went right on the reward screen — Locked in, Okay, or Distracted — with an optional note only you ever see" },
+      { tag: "NEW",    text: "Insights (PRO+) starts spotting patterns in how your sessions feel once you've rated 10 of them" },
+      { tag: "NEW",    text: "A loot drop now opens as a gift box in its rarity's color, with the rarity's own shape riding along on it" },
+      { tag: "CHANGE", text: "Achievements redesigned: the ones closest to unlocking lead the screen, earned ones sit in their own shelf, and the rest fold into one list" },
+      { tag: "CHANGE", text: "Shop redesigned: themes now show a live preview of their actual sky and sit above consumables" },
+      { tag: "CHANGE", text: "Skill cards on Home take each skill's own color, and your profile card shows how close you are to your next level" },
+      { tag: "CHANGE", text: "History, Insights, Settings, More, and the session and reward screens all got a visual pass for consistency and readability" },
+      { tag: "CHANGE", text: "The reward screen and your Home skill preview now show what a session actually pays, live, not an estimate" },
+      { tag: "FIX",    text: "Fixed pausing a session inflating its reward — the payout is now the same whether you pause or not, on every plan" },
+      { tag: "FIX",    text: "Fixed the daily challenge, your 7-day strip, and Insights using server time instead of your own — your day now starts at your own midnight" },
+      { tag: "FIX",    text: "Fixed shared images — loot drops, level-ups, prestige, leaderboard wins — coming out on a blank white background" },
+    ],
+  },
+  {
     version: "1.4.0",
     title:   "Scheduled Focus Together",
     entries: [
