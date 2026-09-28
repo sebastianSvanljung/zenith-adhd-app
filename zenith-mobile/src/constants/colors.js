@@ -3,11 +3,19 @@ export const COLORS = {
   surface:    "#0f1420",
   border:     "rgba(255,255,255,0.07)",
   text:       "#e8eaf0",
-  textMuted:  "rgba(255,255,255,0.45)",
+  textMuted:  "rgba(255,255,255,0.7)",
   accent:     "#22d3ee",
   gold:       "#fbbf24",
   red:        "#ef4444",
   green:      "#22c55e",
+};
+
+// The three Neural Clock windows. One place, so the Dashboard hint line and the
+// Settings clock rows can't drift apart.
+export const WINDOW_COLORS = {
+  redZone:    "#ff3b3b",
+  peak:       "#f5c518",
+  hyperfocus: "#a855f7",
 };
 
 export const SKILL_COLORS = {

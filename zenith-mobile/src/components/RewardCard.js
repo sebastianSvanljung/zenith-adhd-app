@@ -8,6 +8,7 @@ import { getNeuralWindowForContract, getNeuralWindowForMult } from "../constants
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import SkillProgress from "./SkillProgress";
 import DropReveal from "./DropReveal";
+import ReflectionRow from "./ReflectionRow";
 
 const COUNT_MS  = 500;
 const EXTRAS_MS = 150;
@@ -140,7 +141,7 @@ function Extras({ result, color, onDone }) {
 // onComplete(taskId) runs the real completion and resolves with the server's
 // result (it throws if the completion genuinely failed). onFinished() is called
 // when the player taps Continue.
-export default function RewardCard({ contract, skillColor, onComplete, onFinished }) {
+export default function RewardCard({ contract, skillColor, onComplete, onFinished, onRevealed = null }) {
   const [phase,       setPhase]       = useState("idle"); // idle → collecting → revealing
   const [result,      setResult]      = useState(null);
   const [stepIndex,   setStepIndex]   = useState(0);
@@ -155,6 +156,12 @@ export default function RewardCard({ contract, skillColor, onComplete, onFinishe
   const reached = (step) => { const position = steps.indexOf(step); return position !== -1 && position <= stepIndex; };
   const isDone  = phase === "revealing" && stepIndex >= steps.length;
   const advance = useCallback(() => setStepIndex(index => index + 1), []);
+
+  // Tells the screen holding this card that the reveal is over and Continue is
+  // showing, so a screen whose card is taller than the display can scroll to it.
+  useEffect(() => {
+    if (isDone) onRevealed?.();
+  }, [isDone]);
 
   const handleCollect = async () => {
     if (phase !== "idle") return;
@@ -180,6 +187,7 @@ export default function RewardCard({ contract, skillColor, onComplete, onFinishe
     <View style={[styles.card, { borderColor: skillColor }]}>
       <View style={[styles.strip, { backgroundColor: skillColor }]} />
 
+      <Text style={styles.caption}>SESSION COMPLETED!</Text>
       <Text style={styles.title} numberOfLines={2}>{(contract.title || "").toUpperCase()}</Text>
 
       {idleWindow.isRedzone && (phase === "idle" || phase === "collecting") && (
@@ -235,20 +243,25 @@ export default function RewardCard({ contract, skillColor, onComplete, onFinishe
         </View>
       )}
 
+      {/* The reflection row appears together with Continue, once the whole reveal
+          has played, so nothing above it moves. Continue never waits on it. */}
       {isDone && (
-        <TouchableOpacity
-          style={[styles.continueBtn, { borderColor: skillColor }]}
-          onPress={handleContinue}
-          disabled={isFinishing}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel="Continue"
-        >
-          {isFinishing
-            ? <ActivityIndicator color={skillColor} />
-            : <Text style={[styles.continueText, { color: skillColor }]}>Continue</Text>
-          }
-        </TouchableOpacity>
+        <View style={styles.finishBlock}>
+          <ReflectionRow taskId={contract.id} skillColor={skillColor} />
+          <TouchableOpacity
+            style={[styles.continueBtn, { borderColor: skillColor }]}
+            onPress={handleContinue}
+            disabled={isFinishing}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Continue"
+          >
+            {isFinishing
+              ? <ActivityIndicator color={skillColor} />
+              : <Text style={[styles.continueText, { color: skillColor }]}>Continue</Text>
+            }
+          </TouchableOpacity>
+        </View>
       )}
     </View>
   );
@@ -262,10 +275,13 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderWidth:     1,
     borderRadius:    16,
-    padding:         28,
-    paddingTop:      32,
+    // Kept compact on purpose: the whole reveal, the reflection row and Continue must
+    // fit on one screen, because a card taller than the display makes the player scroll
+    // just to dismiss it. Every gap here is part of that height.
+    padding:         20,
+    paddingTop:      22,
     alignItems:      "center",
-    gap:             16,
+    gap:             10,
     overflow:        "hidden",
   },
   strip: {
@@ -275,6 +291,12 @@ const styles = StyleSheet.create({
     right:    0,
     height:   3,
     opacity:  0.8,
+  },
+  caption: {
+    fontFamily:    FONTS.monoBold,
+    fontSize:      11,
+    letterSpacing: 2.5,
+    color:         "rgba(255,255,255,0.55)",
   },
   title: {
     fontFamily:    FONTS.bold,
@@ -288,12 +310,12 @@ const styles = StyleSheet.create({
   xpRow:  { flexDirection: "row", alignItems: "baseline", gap: 10, marginTop: 4 },
   xpNum: {
     fontFamily:    FONTS.black,
-    fontSize:      64,
+    fontSize:      60,
     fontWeight:    "900",
     letterSpacing: -2,
-    lineHeight:    68,
+    lineHeight:    64,
   },
-  xpLabel: { fontFamily: FONTS.monoBold, fontSize: 22, color: "rgba(255,255,255,0.3)", paddingBottom: 8 },
+  xpLabel: { fontFamily: FONTS.monoBold, fontSize: 22, color: "rgba(255,255,255,0.55)", paddingBottom: 8 },
 
   redzoneNotice: {
     backgroundColor:   "rgba(255,34,34,0.1)",
@@ -332,7 +354,7 @@ const styles = StyleSheet.create({
   },
   achievementStar:    { fontSize: 20 },
   achievementBody:    { flex: 1 },
-  achievementCaption: { fontFamily: FONTS.monoBold, fontSize: 9, letterSpacing: 1.6, color: "rgba(255,255,255,0.45)" },
+  achievementCaption: { fontFamily: FONTS.monoBold, fontSize: 11, letterSpacing: 1.6, color: "rgba(255,255,255,0.55)" },
   achievementName:    { fontFamily: FONTS.bold, fontSize: 14, marginTop: 2 },
   achievementCredits: { fontFamily: FONTS.monoBold, fontSize: 13, color: COLORS.gold },
 
@@ -351,6 +373,7 @@ const styles = StyleSheet.create({
     color:         "#000",
     textTransform: "uppercase",
   },
+  finishBlock: { alignSelf: "stretch", gap: 12 },
   continueBtn: {
     width:           "100%",
     paddingVertical: 16,

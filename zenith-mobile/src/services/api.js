@@ -37,6 +37,7 @@ export const completeTask  = (taskId)  => api.post(`/api/tasks/${taskId}/complet
 export const failTask      = (taskId)  => api.post(`/api/tasks/${taskId}/fail`, {});
 export const pauseTask     = (taskId)  => api.post(`/api/tasks/${taskId}/pause`, {});
 export const resumeTask    = (taskId)  => api.post(`/api/tasks/${taskId}/resume`, {});
+export const setSessionReflection = (taskId, data) => api.patch(`/api/tasks/${taskId}/reflection`, data);
 
 // ── Task templates (PRO+) ────────────────────────────────────────────────────
 export const fetchTaskTemplates  = ()       => api.get("/api/task-templates");

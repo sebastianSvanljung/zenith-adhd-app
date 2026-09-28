@@ -28,6 +28,7 @@ export default function PrivacyPage() {
             <ul>
               <li><strong>Account info.</strong> Your email address and username, provided when you sign up.</li>
               <li><strong>Task data.</strong> Task names, durations, timestamps, and completion status. This is what drives your XP and skill progression.</li>
+              <li><strong>Session reflections.</strong> How a session felt, and a short note if you choose to add one. Only you can see them, and your note is never sent as analytics.</li>
               <li><strong>Progress data.</strong> XP, skill levels, streak count, credits, and inventory items.</li>
               <li><strong>Scheduled sessions.</strong> Who you invite to a Focus Together session, the time and length you pick, and whether it's accepted.</li>
               <li><strong>Notification data.</strong> Your push token and time zone, only stored if you opt in to push notifications.</li>
@@ -40,7 +41,7 @@ export default function PrivacyPage() {
             <ul>
               <li>To run Zenith and give you your XP, loot, and skill progress.</li>
               <li>To send session reminders and Focus Together invites if you have notifications turned on.</li>
-              <li>To improve the app. We look at how people use Zenith in aggregate, never at what you personally typed into your tasks.</li>
+              <li>To improve the app. We look at how people use Zenith in aggregate, never at what you personally typed into your tasks or notes.</li>
               <li>With friends — if you add someone, they can see your weekly leaderboard ranking and active-days count, when you're currently focusing (PRO+ friends also see the skill and how long), and any Focus Together sessions you schedule with them, including whether you've started. You can see the same about them.</li>
             </ul>
             <p>We don't sell your data. We don't use it for ads, and we don't track you across other apps or websites.</p>
@@ -83,7 +84,7 @@ export default function PrivacyPage() {
             <hr className="legal-divider" />
 
             <h2>Data retention</h2>
-            <p>We keep your data for as long as your account is active. Delete your account and everything goes with it: task history, XP,subscription info, all of it. Once it's gone, it's gone.</p>
+            <p>We keep your data for as long as your account is active. Delete your account and everything goes with it: task history, session reflections, XP, subscription info, all of it. Once it's gone, it's gone.</p>
             <p>Encrypted database backups may hold deleted data for up to 30 days before they roll over. Analytics events are retained for 12 months.</p>
 
             <hr className="legal-divider" />

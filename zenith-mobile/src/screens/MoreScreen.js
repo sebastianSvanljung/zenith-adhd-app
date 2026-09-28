@@ -2,10 +2,12 @@ import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import ScreenHeader from "../components/ScreenHeader";
+import IconLabel from "../components/IconLabel";
 import { useUser } from "../context/UserContext";
 import { useTheme } from "../context/ThemeContext";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
+import { RADIUS, SURFACE } from "../constants/layout";
 
 export default function MoreScreen({ navigation }) {
   const { achievementsUnseen, releaseNotesUnseen, user } = useUser() || {};
@@ -17,14 +19,16 @@ export default function MoreScreen({ navigation }) {
   // problem once before (the MissionForm skill picker) for the same reason.
   const groups = [
     {
-      label: "SOCIAL",
+      label: "Social",
+      icon:  "people-outline",
       rows: [
         { key: "Leaderboard",   label: "Leaderboard",     icon: "podium-outline", badge: false },
         { key: "FocusTogether", label: "Focus Together",  icon: "pulse-outline",  badge: false },
       ],
     },
     {
-      label: "PERSONAL PROGRESS",
+      label: "Personal Progress",
+      icon:  "trending-up-outline",
       rows: [
         { key: "Awards",   label: "Achievements", icon: "trophy-outline",    badge: achievementsUnseen },
         { key: "Insights", label: "Insights",     icon: "analytics-outline", badge: false, proOnly: true },
@@ -32,7 +36,8 @@ export default function MoreScreen({ navigation }) {
       ],
     },
     {
-      label: null,
+      label: "About & Settings",
+      icon:  "options-outline",
       rows: [
         { key: "ReleaseNotes", label: "Release Notes", icon: "newspaper-outline", badge: releaseNotesUnseen },
         { key: "Settings",     label: "Settings",       icon: "settings-outline", badge: false },
@@ -46,7 +51,13 @@ export default function MoreScreen({ navigation }) {
       <View style={styles.content}>
         {groups.map((group, groupIndex) => (
           <View key={groupIndex} style={styles.group}>
-            {group.label && <Text style={styles.groupLabel}>{group.label}</Text>}
+            {group.label && (
+              <View style={styles.groupHeader} accessibilityRole="header">
+                <IconLabel icon={/** @type {import("../types").IoniconName} */ (group.icon)} textStyle={styles.groupLabel}>
+                  {group.label}
+                </IconLabel>
+              </View>
+            )}
             <View style={styles.list}>
               {group.rows.map(row => (
                 <TouchableOpacity
@@ -68,7 +79,7 @@ export default function MoreScreen({ navigation }) {
                   </View>
                   <View style={styles.rowRight}>
                     {row.badge && <View style={[styles.dot, { backgroundColor: accentColor || COLORS.accent }]} />}
-                    <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.25)" />
+                    <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.55)" />
                   </View>
                 </TouchableOpacity>
               ))}
@@ -85,12 +96,14 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 20 },
 
   group:      { gap: 8 },
+  groupHeader: { paddingLeft: 4 },
+  // The same small section label History, Insights and Shop use.
   groupLabel: {
-    color:         "rgba(255,255,255,0.4)",
+    color:         COLORS.textMuted,
     fontSize:      11,
-    fontFamily:    FONTS.monoBold,
     letterSpacing: 2,
-    paddingLeft:   4,
+    textTransform: "uppercase",
+    fontFamily:    FONTS.bold,
   },
 
   list: { gap: 10 },
@@ -98,10 +111,10 @@ const styles = StyleSheet.create({
     flexDirection:     "row",
     alignItems:        "center",
     justifyContent:    "space-between",
-    backgroundColor:   "rgba(15,20,32,0.85)",
+    backgroundColor:   SURFACE.card,
     borderWidth:       1,
-    borderColor:       COLORS.border,
-    borderRadius:      12,
+    borderColor:       SURFACE.cardBorder,
+    borderRadius:      RADIUS.medium,
     paddingVertical:   16,
     paddingHorizontal: 16,
   },

@@ -5,6 +5,7 @@ import ScreenHeader from "../components/ScreenHeader";
 import { useUser } from "../context/UserContext";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
+import { RADIUS, SURFACE } from "../constants/layout";
 import { compareVersions } from "../constants/whatsNew";
 
 const TAG_COLORS = {
@@ -23,9 +24,11 @@ const CHANGELOG = [
     version: "1.4.0",
     title:   "Scheduled Focus Together",
     entries: [
-      { tag: "NEW",    text: "Schedule a Focus Together session with a friend — pick a time (In 30 min, This evening, Tomorrow morning) and a length, they accept or decline, and you both get a reminder 5 minutes before it starts" },
-      { tag: "NEW",    text: "Shortly before the start, a card appears on your Dashboard with a countdown. You and your friend get the same random skill and task to start on (re-roll it up to 3 times if it doesn't suit you), and if the app is open at the scheduled time your session begins on its own. If it isn't, tap Begin on the card. It shows whether your friend has started too, and if they haven't joined you get a 10 minute window before it just says so. In the last 5 minutes before it starts you can't begin a session of your own, so nobody is left waiting" },
-      { tag: "NEW",    text: "A new session-complete screen: your XP counts up, your skill's bar fills (with a level-up moment when it crosses one), and any loot drop is revealed on the same screen instead of a separate pop-up" },
+      { tag: "NEW",    text: "Schedule a Focus Together session with a friend. Pick a time and a length, they accept or decline, and you both get a reminder 5 minutes before it starts" },
+      { tag: "NEW",    text: "A card on your Dashboard counts down to the start. You and your friend get the same random skill and task, with 3 re-rolls" },
+      { tag: "NEW",    text: "If the app is open at the start time your session begins on its own, otherwise tap Begin. The card shows whether your friend has started too, and after 10 minutes without them it just says so" },
+      { tag: "NEW",    text: "In the last 5 minutes before a scheduled session you can't begin one of your own, so nobody is left waiting" },
+      { tag: "NEW",    text: "A new session-complete screen: XP counts up, your skill's bar fills (with a level-up moment), and any loot drop is revealed on the same screen" },
       { tag: "CHANGE", text: "Loot drops start as a sealed emblem and flip to the real rarity — the rarer the drop, the longer the wait. Rarity now has a big vector emblem instead of a small symbol" },
       { tag: "CHANGE", text: "Your timezone, which sets your Neural Clock windows, now only updates once every 24 hours, so a session can't be moved into a better window by changing it" },
       { tag: "CHANGE", text: "The Neural Clock multiplier is locked in when a session starts, so what you see at the beginning is what your skill XP gets, even if the session runs into another window" },
@@ -139,20 +142,26 @@ export default function ReleaseNotesScreen({ navigation }) {
             <View style={styles.versionRow}>
               <Text style={styles.version}>v{entry.version}</Text>
               {isDraft(entry) && <Text style={styles.draftTag}>DRAFT</Text>}
-              <Text style={styles.date}>{entry.date}</Text>
+              {entry.date && <Text style={styles.date}>{entry.date}</Text>}
             </View>
             <Text style={styles.entryTitle}>{entry.title}</Text>
             {entry.description && (
               <Text style={styles.description}>{entry.description}</Text>
             )}
-            {entry.entries.map((e, j) => (
-              <View key={j} style={styles.entryRow}>
-                <Text style={[styles.tag, { color: TAG_COLORS[e.tag] || COLORS.textMuted }]}>
-                  {e.tag}
+            {entry.entries.map((e, j) => {
+              // The tag is a colored label at the start of the line, not a column of its
+              // own, so the sentence gets the card's full width. Text can't have padding
+              // inside a line, so the non-breaking spaces around the word stand in for it.
+              const tagColor = TAG_COLORS[e.tag];
+              return (
+                <Text key={j} style={styles.entryText}>
+                  <Text style={[styles.tag, { color: tagColor || COLORS.textMuted }, tagColor && { backgroundColor: tagColor + "2E" }]}>
+                    {" "}{e.tag}{" "}
+                  </Text>
+                  {"  "}{e.text}
                 </Text>
-                <Text style={styles.entryText}>{e.text}</Text>
-              </View>
-            ))}
+              );
+            })}
           </View>
         ))}
       </ScrollView>
@@ -164,26 +173,23 @@ const styles = StyleSheet.create({
   root:      { flex: 1, backgroundColor: "transparent" },
   content:    { padding: 16, gap: 20, paddingBottom: 32 },
   block: {
-    backgroundColor: "rgba(15,20,32,0.85)",
+    backgroundColor: SURFACE.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
+    borderColor: SURFACE.cardBorder,
+    borderRadius: RADIUS.medium,
     padding: 16,
-    gap: 8,
+    gap: 10,
   },
   versionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  version:    { color: COLORS.accent, fontSize: 14, fontWeight: "700" },
-  date:       { color: COLORS.textMuted, fontSize: 12 },
-  entryTitle: { color: COLORS.text, fontSize: 15, fontWeight: "700", marginBottom: 4 },
-  entryRow:   { flexDirection: "row", gap: 8, alignItems: "center" },
+  version:    { color: COLORS.accent, fontSize: 14, fontFamily: FONTS.monoBold },
+  date:       { color: COLORS.textMuted, fontSize: 12, fontFamily: FONTS.regular },
+  entryTitle: { color: COLORS.text, fontSize: 15, fontFamily: FONTS.bold, marginBottom: 4 },
   tag: {
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1,
-    width: 68,
-    textAlign: "center",
+    fontSize: 11,
+    fontFamily: FONTS.monoBold,
+    letterSpacing: 1.2,
   },
   draftTag: { color: COLORS.gold, fontSize: 10, fontFamily: FONTS.monoBold, letterSpacing: 2 },
-  entryText:   { color: COLORS.textMuted, fontSize: 13, flex: 1, lineHeight: 18 },
-  description: { color: COLORS.textMuted, fontSize: 13, lineHeight: 20, marginBottom: 4, fontStyle: "italic" },
+  entryText:   { color: COLORS.textMuted, fontSize: 13, fontFamily: FONTS.regular, lineHeight: 19 },
+  description: { color: COLORS.textMuted, fontSize: 13, fontFamily: FONTS.regular, lineHeight: 20, marginBottom: 4, fontStyle: "italic" },
 });

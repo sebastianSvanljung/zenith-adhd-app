@@ -1,6 +1,6 @@
 import React, { createContext, useState, useEffect, useContext, useCallback } from "react";
 import { useUser } from "./UserContext";
-import { fetchTasks, createTask, completeTask, failTask, pauseTask, resumeTask } from "../services/api";
+import { fetchTasks, createTask, completeTask, failTask, pauseTask, resumeTask, setSessionReflection } from "../services/api";
 import { beginSessionActivity, endSessionActivity } from "../services/liveActivity";
 import { scheduleSessionCompleteNotification, cancelSessionCompleteNotification } from "../services/notifications";
 import { CREDITS_ICON } from "../constants/currency";
@@ -14,6 +14,9 @@ const FINISH_FALLBACK_MS = 60000;
 // a moment so it isn't asked to open while that one is still sliding away, which
 // iOS can silently refuse.
 const MODAL_SETTLE_MS = 500;
+
+// One quiet second try for saving how a session went, after a short pause.
+const REFLECTION_RETRY_MS = 3000;
 
 export function TaskProvider({ children }) {
   const { user, fetchUser, refreshToken, userId, markAchievementsUnseen } = useUser();
@@ -269,6 +272,32 @@ export function TaskProvider({ children }) {
     }
   }, [refreshToken, addNotification, contracts]);
 
+  // Saving how a session went is best-effort: nothing about the reward depends on
+  // it, so a failure never shows the user an error. A server refusal (a 4xx other
+  // than "slow down") would fail the same way again, so it stops there; anything
+  // else (no signal, a timeout, a 5xx) gets exactly one more try after a pause.
+  const handleSaveReflection = useCallback(async (taskId, data) => {
+    const attemptSave = async () => {
+      await refreshToken();
+      await setSessionReflection(String(taskId), data);
+    };
+
+    try {
+      await attemptSave();
+    } catch (firstError) {
+      const status = firstError.response?.status;
+      const refusedForGood = status >= 400 && status < 500 && status !== 429;
+      if (refusedForGood) return;
+
+      await new Promise(resolve => setTimeout(resolve, REFLECTION_RETRY_MS));
+      try {
+        await attemptSave();
+      } catch {
+        // Optional data, so give up quietly.
+      }
+    }
+  }, [refreshToken]);
+
   const dismissLevelUp = useCallback(() => {
     // If the user manually taps to dismiss before the auto-dismiss fires, cancel
     // any pending milestone so it doesn't appear several seconds later unexpectedly.
@@ -283,6 +312,7 @@ export function TaskProvider({ children }) {
       levelUpData, setLevelUpData, dismissLevelUp,
       prestigeData, setPrestigeData,
       handleCreateTask, handleComplete, handleAbort, handlePause, handleResume,
+      handleSaveReflection,
     }}>
       {children}
     </TaskContext.Provider>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View, Text, TouchableOpacity, StyleSheet,
   SafeAreaView, AppState, ActivityIndicator, ScrollView,
@@ -12,30 +12,9 @@ import { useUser } from "../context/UserContext";
 import RewardCard from "../components/RewardCard";
 import SkillIcon from "../components/SkillIcon";
 import { getNeuralWindowForContract } from "../constants/neural";
+import { estimatedXpLabel } from "../utils/estimatedXp";
 
 const TIER_MAX_PAUSE_SECONDS = { 0: 180, 1: 480, 2: 900 };
-
-// ── Solar phase accent for the "REMAINING" label ──────────────────────────────
-// Colors sampled from the sky palette bottom gradients so the label feels
-// part of the backdrop rather than floating over it.
-const PHASE_LABEL_COLOR = {
-  morning: "#ffb3a0",
-  day:     "#60a5fa",
-  noon:    "#38bdf8",
-  evening: "#fb923c",
-  sunset:  "#f97316",
-  night:   "#94a3b8",
-};
-
-function getSolarLabelColor() {
-  const hour = new Date().getHours();
-  if (hour >= 6  && hour < 9)  return PHASE_LABEL_COLOR.morning;
-  if (hour >= 9  && hour < 12) return PHASE_LABEL_COLOR.day;
-  if (hour >= 12 && hour < 17) return PHASE_LABEL_COLOR.noon;
-  if (hour >= 17 && hour < 20) return PHASE_LABEL_COLOR.evening;
-  if (hour >= 20 && hour < 22) return PHASE_LABEL_COLOR.sunset;
-  return PHASE_LABEL_COLOR.night;
-}
 
 function formatTime(totalSeconds) {
   const m = Math.floor(totalSeconds / 60);
@@ -49,17 +28,40 @@ function formatTime(totalSeconds) {
 // then plays any level-up / milestone celebrations that were held for after it.
 function DoneOverlay({ contract, skillColor, onComplete }) {
   const { finishCompletion } = useTasks();
+  const scrollRef = useRef(null);
+  const revealed  = useRef(false);
+
+  const scrollToBottom = () => scrollRef.current?.scrollToEnd({ animated: true });
 
   return (
+    // "handled" so the first tap on Continue or a rating isn't spent only on
+    // dismissing the keyboard; the inset keeps the reflection note field visible
+    // above the keyboard when it opens.
+    //
+    // A tall reveal (a loot drop especially) makes the card taller than the
+    // screen. Once the reveal has played, the view follows the bottom of the card
+    // so Continue is already in sight instead of the player having to scroll for
+    // it — both when the reveal finishes and when the content grows afterwards
+    // (the note field opening).
     <ScrollView
+      ref={scrollRef}
       contentContainerStyle={overlay.content}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      onContentSizeChange={() => { if (revealed.current) scrollToBottom(); }}
     >
       <RewardCard
         contract={contract}
         skillColor={skillColor}
         onComplete={onComplete}
         onFinished={() => finishCompletion(contract.id)}
+        onRevealed={() => {
+          revealed.current = true;
+          // The new height arrives in a later layout pass, so try once more after it.
+          scrollToBottom();
+          setTimeout(scrollToBottom, 150);
+        }}
       />
     </ScrollView>
   );
@@ -100,7 +102,6 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
   const [timeLeft,      setTimeLeft]      = useState(getInitial);
   const [confirmDrop,   setConfirmDrop]   = useState(false);
   const neural = getNeuralWindowForContract(contract);
-  const [labelColor,   setLabelColor]    = useState(getSolarLabelColor);
   const [pauseBusy,     setPauseBusy]     = useState(false);
   const [pauseTimeLeft, setPauseTimeLeft] = useState(getInitialPauseTimeLeft);
 
@@ -186,14 +187,6 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
     return () => sub.remove();
   }, [isPaused, contract.paused_at]);
 
-  // Re-check the solar label color every minute
-  useEffect(() => {
-    const id = setInterval(() => {
-      setLabelColor(getSolarLabelColor());
-    }, 60_000);
-    return () => clearInterval(id);
-  }, []);
-
   const handleAbort = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     onAbort(contract.id);
@@ -222,140 +215,148 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
       <View style={[styles.tint, { backgroundColor: skillColor, opacity: neural.isRedzone ? 0 : 0.05 }]} />
       {neural.isRedzone && <View style={styles.rezoneTint} />}
 
-      {/* ── Header ── */}
-      <View style={styles.header}>
-        {/* Skill + prestige row — centred */}
-        <View style={styles.skillRow}>
-          <SkillIcon skill={contract.skill_name} size={18} color={skillColor} />
-          <Text style={[styles.skillName, { color: skillColor }]}>
-            {(contract.skill_name || "GENERAL").toUpperCase()}
+      {/* The padding lives on this inner view. iOS's built-in SafeAreaView replaces its
+          own padding with the safe-area insets, so padding set on it never applied and the
+          cards ran edge to edge. */}
+      <View style={styles.content}>
+        {/* ── Header ── */}
+        <View style={styles.header}>
+          {/* Skill + prestige row — centred */}
+          <View style={styles.skillRow}>
+            <SkillIcon skill={contract.skill_name} size={18} color={skillColor} />
+            <Text style={[styles.skillName, { color: skillColor }]}>
+              {(contract.skill_name || "GENERAL").toUpperCase()}
+            </Text>
+            {prestige > 0 && (
+              <>
+                <Text style={styles.skillDot}>·</Text>
+                <View style={styles.prestigeBadge} accessible accessibilityLabel={`Prestige ${prestige}`}>
+                  <Text style={styles.prestigeText} numberOfLines={1}>
+                    ✦ {prestige}
+                  </Text>
+                </View>
+              </>
+            )}
+          </View>
+
+          {/* Mission title — centred, dominant */}
+          <Text style={styles.missionTitle} numberOfLines={3}>
+            {(contract.title || "").toUpperCase()}
           </Text>
-          {prestige > 0 && (
-            <>
-              <Text style={styles.skillDot}>·</Text>
-              <View style={styles.prestigeBadge} accessible accessibilityLabel={`Prestige ${prestige}`}>
-                <Text style={styles.prestigeText} numberOfLines={1}>
-                  ✦ {prestige}
+        </View>
+
+        {/* ── Timer ── */}
+        <View style={styles.timerBlock}>
+          <Text style={[styles.timer, { color: isPaused ? "rgba(255,255,255,0.35)" : timerColor }]}>
+            {formatTime(timeLeft)}
+          </Text>
+          {/* Quieter than the timer above it, so the countdown stays the one bright thing.
+              It used to take a color from the time of day, which made it a third accent
+              next to the skill's own color. */}
+          <Text style={[styles.timerLabel, { color: isPaused ? "rgba(255,255,255,0.35)" : COLORS.textMuted }]}>
+            {isPaused ? "PAUSED" : "REMAINING"}
+          </Text>
+
+          {!confirmDrop && (
+            <TouchableOpacity
+              style={[
+                styles.pauseToggle,
+                { borderColor: isPaused ? accentColor : "rgba(255,255,255,0.18)" },
+                !isPaused && pauseSecondsRemaining <= 0 && styles.pauseToggleDisabled,
+              ]}
+              onPress={handlePauseToggle}
+              disabled={(!isPaused && pauseSecondsRemaining <= 0) || pauseBusy}
+              accessibilityRole="button"
+              accessibilityLabel={isPaused ? "Resume session" : "Pause session"}
+            >
+              {pauseBusy ? (
+                <ActivityIndicator color={isPaused ? accentColor : "rgba(255,255,255,0.6)"} size="small" />
+              ) : (
+                <Text
+                  style={[
+                    styles.pauseToggleText,
+                    isPaused ? { color: accentColor } : pauseSecondsRemaining <= 0 && styles.pauseToggleTextDisabled,
+                  ]}
+                >
+                  {isPaused ? `PAUSED · ${formatTime(pauseTimeLeft)}` : `PAUSE · ${formatTime(pauseSecondsRemaining)} LEFT`}
                 </Text>
-              </View>
-            </>
+              )}
+            </TouchableOpacity>
           )}
         </View>
 
-        {/* Mission title — centred, dominant */}
-        <Text style={styles.missionTitle} numberOfLines={3}>
-          {(contract.title || "").toUpperCase()}
-        </Text>
-      </View>
-
-      {/* ── Timer ── */}
-      <View style={styles.timerBlock}>
-        <Text style={[styles.timer, { color: isPaused ? "rgba(255,255,255,0.35)" : timerColor }]}>
-          {formatTime(timeLeft)}
-        </Text>
-        <Text style={[styles.timerLabel, { color: isPaused ? "rgba(255,255,255,0.35)" : labelColor }]}>
-          {isPaused ? "PAUSED" : "REMAINING"}
-        </Text>
-
-        {!confirmDrop && (
-          <TouchableOpacity
-            style={[
-              styles.pauseToggle,
-              { borderColor: isPaused ? accentColor : "rgba(255,255,255,0.18)" },
-              !isPaused && pauseSecondsRemaining <= 0 && styles.pauseToggleDisabled,
-            ]}
-            onPress={handlePauseToggle}
-            disabled={(!isPaused && pauseSecondsRemaining <= 0) || pauseBusy}
-            accessibilityRole="button"
-            accessibilityLabel={isPaused ? "Resume session" : "Pause session"}
-          >
-            {pauseBusy ? (
-              <ActivityIndicator color={isPaused ? accentColor : "rgba(255,255,255,0.6)"} size="small" />
-            ) : (
-              <Text
-                style={[
-                  styles.pauseToggleText,
-                  isPaused ? { color: accentColor } : pauseSecondsRemaining <= 0 && styles.pauseToggleTextDisabled,
-                ]}
-              >
-                {isPaused ? `PAUSED · ${formatTime(pauseTimeLeft)}` : `PAUSE · ${formatTime(pauseSecondsRemaining)} LEFT`}
-              </Text>
-            )}
-          </TouchableOpacity>
-        )}
-      </View>
-
-      {/* ── Progress bar ── */}
-      <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, {
-          width:           `${remaining}%`,
-          backgroundColor: progressColor,
-          shadowColor:     progressColor,
-        }]} />
-      </View>
-
-      {/* ── Data row ── */}
-      <View style={styles.dataRow}>
-        <View style={styles.dataNode}>
-          <Text style={styles.dataLabel}>REWARD</Text>
-          <Text style={[styles.dataValue, { color: skillColor }]}>+{contract.stake_amount} XP</Text>
+        {/* ── Progress bar ── */}
+        <View style={styles.progressTrack}>
+          <View style={[styles.progressFill, {
+            width:           `${remaining}%`,
+            backgroundColor: progressColor,
+            shadowColor:     progressColor,
+          }]} />
         </View>
-        <View style={styles.dataDivider} />
-        <View style={styles.dataNode}>
-          <Text style={styles.dataLabel}>NEURAL</Text>
-          <Text style={[styles.dataValue, { color: neural.label === "PEAK" ? (accentColor || neural.color) : neural.color }]}>
-            ×{neural.mult} {neural.label}
-          </Text>
-        </View>
-        <View style={styles.dataDivider} />
-        <View style={styles.dataNode}>
-          <Text style={styles.dataLabel}>DURATION</Text>
-          <Text style={styles.dataValue}>{duration}M</Text>
-        </View>
-      </View>
 
-      {/* ── REDZONE warning ── */}
-      {neural.isRedzone && (
-        <View style={styles.redzoneBar}>
-          <Text style={styles.redzoneText}>⚠ REDZONE ACTIVE — REWARDS HALVED</Text>
-        </View>
-      )}
-
-      {/* ── Drop / confirm ── */}
-      <View style={styles.dropArea}>
-        {confirmDrop ? (
-          <View style={styles.confirmRow}>
-            <TouchableOpacity
-              style={styles.dropConfirmBtn}
-              onPress={handleAbort}
-              accessibilityRole="button"
-              accessibilityLabel="Confirm drop session"
-              accessibilityHint="Ends this session early and forfeits its XP and credits"
-            >
-              <Text style={styles.dropConfirmText}>DROP SESSION</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.keepBtn}
-              onPress={() => setConfirmDrop(false)}
-              accessibilityRole="button"
-              accessibilityLabel="Keep session running"
-            >
-              <Text style={styles.keepText}>KEEP GOING</Text>
-            </TouchableOpacity>
+        {/* ── Data row ── */}
+        <View style={styles.dataRow}>
+          <View style={styles.dataNode}>
+            <Text style={styles.dataLabel}>REWARD</Text>
+            <Text style={[styles.dataValue, { color: skillColor }]}>{estimatedXpLabel(contract)}</Text>
           </View>
-        ) : (
-          <TouchableOpacity
-            style={styles.dropBtn}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              setConfirmDrop(true);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Drop session"
-          >
-            <Text style={styles.dropText}>DROP</Text>
-          </TouchableOpacity>
+          <View style={styles.dataDivider} />
+          <View style={styles.dataNode}>
+            <Text style={styles.dataLabel}>NEURAL</Text>
+            <Text style={[styles.dataValue, { color: neural.label === "PEAK" ? (accentColor || neural.color) : neural.color }]}>
+              ×{neural.mult} {neural.label}
+            </Text>
+          </View>
+          <View style={styles.dataDivider} />
+          <View style={styles.dataNode}>
+            <Text style={styles.dataLabel}>DURATION</Text>
+            <Text style={styles.dataValue}>{duration}M</Text>
+          </View>
+        </View>
+
+        {/* ── REDZONE warning ── */}
+        {neural.isRedzone && (
+          <View style={styles.redzoneBar}>
+            <Text style={styles.redzoneText}>⚠ REDZONE ACTIVE — REWARDS HALVED</Text>
+          </View>
         )}
+
+        {/* ── Drop / confirm ── */}
+        <View style={styles.dropArea}>
+          {confirmDrop ? (
+            <View style={styles.confirmRow}>
+              <TouchableOpacity
+                style={styles.dropConfirmBtn}
+                onPress={handleAbort}
+                accessibilityRole="button"
+                accessibilityLabel="Confirm drop session"
+                accessibilityHint="Ends this session early and forfeits its XP and credits"
+              >
+                <Text style={styles.dropConfirmText}>DROP SESSION</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.keepBtn}
+                onPress={() => setConfirmDrop(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Keep session running"
+              >
+                <Text style={styles.keepText}>KEEP GOING</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <TouchableOpacity
+              style={styles.dropBtn}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                setConfirmDrop(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Drop session"
+            >
+              <Text style={styles.dropText}>DROP</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -366,9 +367,11 @@ const styles = StyleSheet.create({
   root: {
     flex:            1,
     backgroundColor: "transparent",
+  },
+  content: {
+    flex:              1,
     paddingHorizontal: 24,
-    paddingVertical:   16,
-    gap:             24,
+    gap:               24,
   },
   tint: {
     ...StyleSheet.absoluteFill,
@@ -397,7 +400,7 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
   },
   skillDot: {
-    color:      "rgba(255,255,255,0.25)",
+    color:      "rgba(255,255,255,0.4)",
     fontSize:   12,
   },
   // Matches SkillCard's prestige badge on the Dashboard — same "✦ N" gold pill,
@@ -479,9 +482,9 @@ const styles = StyleSheet.create({
   dataNode: { flex: 1, alignItems: "center", gap: 4 },
   dataLabel: {
     fontFamily:    FONTS.monoBold,
-    fontSize:      10,
+    fontSize: 11,
     fontWeight:    "700",
-    color:         "rgba(255,255,255,0.28)",
+    color:         "rgba(255,255,255,0.55)",
     letterSpacing: 1.5,
   },
   dataValue: {
@@ -514,7 +517,7 @@ const styles = StyleSheet.create({
     color:         "rgba(255,255,255,0.75)",
     letterSpacing: 1.5,
   },
-  pauseToggleTextDisabled: { color: "rgba(255,255,255,0.25)" },
+  pauseToggleTextDisabled: { color: "rgba(255,255,255,0.4)" },
 
   // ── REDZONE bar ──
   redzoneBar: {
@@ -559,7 +562,7 @@ const styles = StyleSheet.create({
     fontFamily:    FONTS.monoBold,
     fontSize:      12,
     fontWeight:    "700",
-    color:         "rgba(255,255,255,0.3)",
+    color:         "rgba(255,255,255,0.55)",
     letterSpacing: 1.5,
   },
   dropBtn: {
@@ -573,7 +576,7 @@ const styles = StyleSheet.create({
     fontFamily:    FONTS.monoBold,
     fontSize:      12,
     fontWeight:    "700",
-    color:         "rgba(255,255,255,0.25)",
+    color:         "rgba(255,255,255,0.55)",
     letterSpacing: 2,
   },
 });

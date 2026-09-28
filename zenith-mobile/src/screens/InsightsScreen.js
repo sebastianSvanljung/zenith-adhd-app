@@ -1,14 +1,16 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView,
   StyleSheet, ActivityIndicator, SafeAreaView, RefreshControl,
 } from "react-native";
 import ScreenHeader from "../components/ScreenHeader";
+import IconLabel from "../components/IconLabel";
 import { useUser } from "../context/UserContext";
 import { useTheme } from "../context/ThemeContext";
-import { COLORS } from "../constants/colors";
+import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
+import { formatDuration } from "../utils/formatDuration";
 import { fetchInsights } from "../services/api";
 
 function formatHour(hour) {
@@ -29,21 +31,14 @@ function chunkIntoWeeks(days) {
   return weeks;
 }
 
+// For a day with focus in it. Days without any get their own flat style, so an
+// empty day is still a visible square on any theme instead of a faint accent tint.
 function cellOpacity(minutes) {
-  if (minutes <= 0) return 0.15;
   return Math.min(1, 0.35 + minutes / 120);
 }
 
 function formatMilestoneHours(minutes) {
   return `${Math.round(minutes / 60)}h`;
-}
-
-function formatFocusDuration(minutes) {
-  const hours = Math.floor(minutes / 60);
-  const mins  = minutes % 60;
-  if (hours === 0) return `${mins} min`;
-  if (mins === 0)  return `${hours}h`;
-  return `${hours}h ${mins} min`;
 }
 
 // This week vs last week, computed entirely from the heatmap array already
@@ -109,9 +104,9 @@ function WeekTrend({ trend, accentColor }) {
 
   return (
     <View style={styles.trendRow}>
-      <Text style={styles.trendLabel}>THIS WEEK</Text>
+      <IconLabel icon="trending-up-outline" textStyle={styles.trendLabel}>THIS WEEK</IconLabel>
       <View style={styles.trendValueRow}>
-        <Text style={[styles.trendValue, { color: accentColor }]}>{formatFocusDuration(trend.thisWeek)}</Text>
+        <Text style={[styles.trendValue, { color: accentColor }]}>{formatDuration(trend.thisWeek)}</Text>
         {trend.isNew ? (
           <Text style={styles.trendChangeNew}>New this week!</Text>
         ) : (
@@ -127,35 +122,165 @@ function WeekTrend({ trend, accentColor }) {
 // ELITE-only — the full ranked breakdown behind the PRO-visible "TOP SKILL"
 // tile. Bar width is percent-of-total (not percent-of-max), so two bars'
 // lengths are directly comparable as "share of this month's focus time."
+// Each bar takes its skill's own color, the same one History and the session
+// screen use; the theme accent is only the fallback for a name with no color.
+// The percentages stay neutral so ten colored numbers don't compete with the bars.
 function SkillBreakdown({ rows, accentColor }) {
   return (
     <View style={styles.breakdownList}>
-      {rows.map((row) => (
-        <View key={row.name} style={styles.breakdownRow}>
-          <View style={styles.breakdownHeader}>
-            <Text style={styles.breakdownName} numberOfLines={1}>{row.name}</Text>
-            <Text style={[styles.breakdownPercent, { color: accentColor }]}>{row.percent}%</Text>
+      {rows.map((row) => {
+        const skillColor = SKILL_COLORS[(row.name ?? "").toUpperCase()] || accentColor;
+        return (
+          <View key={row.name} style={styles.breakdownRow}>
+            <View style={styles.breakdownHeader}>
+              <Text style={styles.breakdownName} numberOfLines={1}>{row.name}</Text>
+              <Text style={styles.breakdownPercent}>{row.percent}%</Text>
+            </View>
+            <View style={styles.breakdownTrack}>
+              <View style={[styles.breakdownFill, { backgroundColor: skillColor, width: `${row.percent}%` }]} />
+            </View>
           </View>
-          <View style={styles.breakdownTrack}>
-            <View style={[styles.breakdownFill, { backgroundColor: accentColor, width: `${row.percent}%` }]} />
-          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+// "Your Locked in sessions tended to ..." — always worded as a tendency so far,
+// never as a cause ("you focus better when") and never about the worst case.
+function describePattern(pattern) {
+  if (pattern.dimension === "time_of_day") {
+    return `Your Locked in sessions tended to start in the ${pattern.label.toLowerCase()}`;
+  }
+  return `Your Locked in sessions tended to be ${pattern.label} sessions`;
+}
+
+const TALLY_GROUPS = [
+  { key: "time_of_day", title: "TIME OF DAY" },
+  { key: "skill",       title: "SKILL" },
+  { key: "duration",    title: "SESSION LENGTH" },
+];
+
+// ELITE: the raw counts behind the patterns, biggest sample first, so it never
+// ranks anyone's worst hour at them. A bar is how many of that bucket's sessions
+// were Locked in; the faded ones are still too few sessions to read much into.
+function PatternTallies({ full, minBucket, accentColor }) {
+  return (
+    <View style={styles.tallyList}>
+      {TALLY_GROUPS.map(group => full[group.key]?.length > 0 && (
+        <View key={group.key} style={styles.tallyGroup}>
+          <Text style={styles.tileLabel}>{group.title}</Text>
+          {full[group.key].map(bucket => (
+            <View key={bucket.label} style={styles.breakdownRow}>
+              <View style={styles.breakdownHeader}>
+                <Text style={styles.breakdownName} numberOfLines={1}>{bucket.label}</Text>
+                <Text style={styles.tallyCount}>{bucket.locked_in} of {bucket.n} Locked in</Text>
+              </View>
+              <View style={styles.breakdownTrack}>
+                <View
+                  style={[
+                    styles.breakdownFill,
+                    {
+                      backgroundColor: accentColor,
+                      width:           `${(bucket.locked_in / bucket.n) * 100}%`,
+                      opacity:         bucket.n < minBucket ? 0.4 : 1,
+                    },
+                  ]}
+                />
+              </View>
+            </View>
+          ))}
         </View>
       ))}
+      <Text style={styles.patternMeta}>Faded bars are still fewer than {minBucket} sessions.</Text>
+    </View>
+  );
+}
+
+// Rendered from whatever the server sent, and nothing at all if it sent nothing
+// usable (an older backend, or the server skipping it after an error).
+function PatternsSection({ patterns, isElite, accentColor }) {
+  if (!patterns || typeof patterns !== "object") return null;
+
+  const rated    = patterns.rated_sessions ?? 0;
+  const needed   = patterns.min_needed ?? 10;
+  const headline = Array.isArray(patterns.headline) ? patterns.headline : [];
+
+  return (
+    <View style={styles.patternsSection}>
+      <IconLabel icon="bulb-outline" textStyle={styles.tileLabel}>PATTERNS</IconLabel>
+
+      {!patterns.ready ? (
+        <View style={styles.patternCard}>
+          <Text style={styles.patternText}>
+            Rate a few more sessions and patterns in how they feel will start to show
+          </Text>
+          <View style={styles.milestoneTrack}>
+            <View style={[styles.milestoneFill, { backgroundColor: accentColor, width: `${Math.min(100, (rated / needed) * 100)}%` }]} />
+          </View>
+          <Text style={styles.patternMeta}>{Math.min(rated, needed)} of {needed} rated sessions</Text>
+        </View>
+      ) : headline.length === 0 ? (
+        <View style={styles.patternCard}>
+          <Text style={styles.patternText}>No clear pattern yet, which is normal</Text>
+          <Text style={styles.patternMeta}>Keep rating and it will sharpen. {rated} rated sessions so far.</Text>
+        </View>
+      ) : (
+        headline.map(pattern => (
+          <View key={pattern.dimension} style={styles.patternCard}>
+            <Text style={styles.patternText}>{describePattern(pattern)}</Text>
+            <Text style={[styles.patternMeta, { color: accentColor }]}>
+              {pattern.locked_in} of {pattern.n} Locked in there, {pattern.rest_locked_in} of {pattern.rest_n} elsewhere, so far
+            </Text>
+          </View>
+        ))
+      )}
+
+      {patterns.ready && isElite && patterns.full && (
+        <PatternTallies full={patterns.full} minBucket={patterns.min_bucket ?? 5} accentColor={accentColor} />
+      )}
+
+      {patterns.ready && !isElite && (
+        <View style={[styles.eliteTease, { borderColor: accentColor + "33" }]}>
+          <Text style={styles.eliteTeaseText}>
+            See every time of day, skill and session length, tallied
+          </Text>
+          <View style={[styles.eliteTag, { borderColor: accentColor + "55" }]}>
+            <Text style={[styles.eliteTagText, { color: accentColor }]}>ELITE</Text>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
 
 function HeatmapGrid({ heatmap, accentColor }) {
   const weeks = chunkIntoWeeks(heatmap);
+  const scrollRef = useRef(null);
+
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+    // Starts on the newest week. ELITE's grid is a full year wide, wider than the
+    // screen, and from the left edge it showed only the oldest weeks — empty for
+    // anyone whose account is younger than a year — with every recent day hidden
+    // off to the right.
+    <ScrollView
+      ref={scrollRef}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
+    >
       <View style={styles.heatmapRow}>
         {weeks.map((week, weekIndex) => (
           <View key={weekIndex} style={styles.heatmapColumn}>
             {week.map((day, dayIndex) => (
               <View
                 key={dayIndex}
-                style={[styles.heatmapCell, { backgroundColor: accentColor, opacity: cellOpacity(day.focus_minutes) }]}
+                style={[
+                  styles.heatmapCell,
+                  day.focus_minutes > 0
+                    ? { backgroundColor: accentColor, opacity: cellOpacity(day.focus_minutes) }
+                    : styles.heatmapCellEmpty,
+                ]}
               />
             ))}
           </View>
@@ -209,7 +334,7 @@ export default function InsightsScreen({ navigation }) {
         <View style={styles.upgradeState}>
           <Text style={styles.upgradeTitle}>Insights is a PRO+ feature</Text>
           <Text style={styles.upgradeDetail}>
-            See your best focus hour, your top skill this month, and a 90-day activity heatmap.
+            See your best focus hour, your top skill this month, a 90-day activity heatmap, and how your sessions tend to feel.
           </Text>
           <TouchableOpacity
             style={[styles.upgradeButton, { borderColor: activeAccentColor }]}
@@ -262,13 +387,13 @@ export default function InsightsScreen({ navigation }) {
       >
         <View style={styles.tileRow}>
           <View style={styles.tile}>
-            <Text style={styles.tileLabel}>BEST HOUR</Text>
+            <IconLabel icon="time-outline" textStyle={styles.tileLabel}>BEST HOUR</IconLabel>
             <Text style={[styles.tileValue, { color: activeAccentColor }]}>
               {formatHour(insights?.best_hour)}
             </Text>
           </View>
           <View style={styles.tile}>
-            <Text style={styles.tileLabel}>TOP SKILL</Text>
+            <IconLabel icon="ribbon-outline" textStyle={styles.tileLabel}>TOP SKILL</IconLabel>
             <Text style={[styles.tileValue, { color: activeAccentColor }]} numberOfLines={1}>
               {insights?.top_skill_this_month ?? "—"}
             </Text>
@@ -277,10 +402,12 @@ export default function InsightsScreen({ navigation }) {
 
         {isElite && <WeekTrend trend={weekTrend} accentColor={activeAccentColor} />}
 
+        <PatternsSection patterns={insights?.reflection_patterns} isElite={isElite} accentColor={activeAccentColor} />
+
         {isElite ? (
           insights?.skill_breakdown?.length > 0 && (
             <View style={styles.breakdownSection}>
-              <Text style={styles.tileLabel}>SKILL BREAKDOWN</Text>
+              <IconLabel icon="bar-chart-outline" textStyle={styles.tileLabel}>SKILL BREAKDOWN</IconLabel>
               <SkillBreakdown rows={insights.skill_breakdown} accentColor={activeAccentColor} />
             </View>
           )
@@ -299,13 +426,13 @@ export default function InsightsScreen({ navigation }) {
           <Text style={[styles.activeDaysValue, { color: activeAccentColor }]}>
             {(insights?.heatmap ?? []).filter(day => day.focus_minutes > 0).length}
           </Text>
-          <Text style={styles.activeDaysLabel}>Days active!</Text>
+          <Text style={styles.activeDaysLabel}>Days active</Text>
           <HeatmapGrid heatmap={insights?.heatmap ?? []} accentColor={activeAccentColor} />
         </View>
 
         {insights?.focus_milestone_thresholds && (
           <View style={styles.milestoneSection}>
-            <Text style={styles.tileLabel}>FOCUS MILESTONES</Text>
+            <IconLabel icon="flag-outline" textStyle={styles.tileLabel}>FOCUS MILESTONES</IconLabel>
             <FocusMilestones
               thresholds={insights.focus_milestone_thresholds}
               claimed={insights.focus_milestones ?? []}
@@ -335,8 +462,8 @@ const styles = StyleSheet.create({
     gap:              6,
   },
   tileLabel: {
-    color:         "rgba(255,255,255,0.4)",
-    fontSize:      10,
+    color:         "rgba(255,255,255,0.55)",
+    fontSize: 11,
     fontFamily:    FONTS.monoBold,
     letterSpacing: 1,
   },
@@ -351,8 +478,8 @@ const styles = StyleSheet.create({
     gap:              6,
   },
   trendLabel: {
-    color:         "rgba(255,255,255,0.4)",
-    fontSize:      10,
+    color:         "rgba(255,255,255,0.55)",
+    fontSize: 11,
     fontFamily:    FONTS.monoBold,
     letterSpacing: 1,
   },
@@ -368,7 +495,7 @@ const styles = StyleSheet.create({
   breakdownRow:     { gap: 6 },
   breakdownHeader:  { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   breakdownName:    { color: COLORS.text, fontSize: 13, fontFamily: FONTS.semiBold, flexShrink: 1 },
-  breakdownPercent: { fontSize: 13, fontFamily: FONTS.bold },
+  breakdownPercent: { color: COLORS.textMuted, fontSize: 13, fontFamily: FONTS.bold },
   breakdownTrack: {
     height:           6,
     borderRadius:     3,
@@ -391,10 +518,25 @@ const styles = StyleSheet.create({
   eliteTag: { borderWidth: 1, borderRadius: RADIUS.small, paddingHorizontal: 8, paddingVertical: 3 },
   eliteTagText: { fontSize: 10, fontFamily: FONTS.monoBold, letterSpacing: 1 },
 
+  patternsSection: { gap: 10 },
+  patternCard: {
+    backgroundColor:  SURFACE.card,
+    borderWidth:      1,
+    borderColor:      SURFACE.cardBorder,
+    borderRadius:     RADIUS.medium,
+    padding:          14,
+    gap:              8,
+  },
+  patternText: { color: COLORS.text, fontSize: 14, fontFamily: FONTS.semiBold, lineHeight: 20 },
+  patternMeta: { color: "rgba(255,255,255,0.5)", fontSize: 12, fontFamily: FONTS.regular, lineHeight: 17 },
+  tallyList:   { gap: 16 },
+  tallyGroup:  { gap: 10 },
+  tallyCount:  { color: "rgba(255,255,255,0.5)", fontSize: 12, fontFamily: FONTS.monoBold },
+
   heatmapSection:  { alignItems: "center", gap: 4 },
   activeDaysValue: { fontSize: 40, fontFamily: FONTS.bold },
   activeDaysLabel: {
-    color:      "rgba(255,255,255,0.4)",
+    color:      "rgba(255,255,255,0.55)",
     fontSize:   12,
     fontFamily: FONTS.regular,
     marginBottom: 14,
@@ -402,13 +544,18 @@ const styles = StyleSheet.create({
   heatmapRow:    { flexDirection: "row", gap: 4 },
   heatmapColumn: { gap: 4 },
   heatmapCell:   { width: 16, height: 16, borderRadius: 4 },
+  heatmapCellEmpty: {
+    backgroundColor: "rgba(255,255,255,0.1)",
+    borderWidth:     1,
+    borderColor:     "rgba(255,255,255,0.12)",
+  },
 
   milestoneSection: { gap: 10 },
   milestoneList:    { gap: 14 },
   milestoneRow:     { gap: 6 },
   milestoneHeader:  { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   milestoneLabel:   { color: COLORS.text, fontSize: 13, fontFamily: FONTS.semiBold },
-  milestoneStatus:  { color: "rgba(255,255,255,0.4)", fontSize: 12, fontFamily: FONTS.regular },
+  milestoneStatus:  { color: "rgba(255,255,255,0.55)", fontSize: 12, fontFamily: FONTS.regular },
   milestoneTrack: {
     height:           6,
     borderRadius:     3,

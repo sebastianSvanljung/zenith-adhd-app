@@ -2,15 +2,14 @@ import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTheme } from "../context/ThemeContext";
 import { FONTS } from "../constants/fonts";
+import { deviceLocalDate, weekdayLetter } from "../utils/localDay";
 
-const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
-
-function isToday(dateString) {
-  return dateString === new Date().toISOString().slice(0, 10);
-}
-
-export default function StreakStrip({ last7Days = [] }) {
+// `today` is the player's own date from the server (see utils/localDay.js). It is
+// compared as plain calendar dates, never through a UTC timestamp, so the ring lands
+// on the right dot at every hour of the day.
+export default function StreakStrip({ last7Days = [], today = null }) {
   const { accentColor } = useTheme();
+  const todayDate = today ?? deviceLocalDate();
 
   if (last7Days.length === 0) return null;
 
@@ -19,8 +18,8 @@ export default function StreakStrip({ last7Days = [] }) {
       <Text style={styles.eyebrow}>LAST 7 DAYS</Text>
       <View style={styles.row}>
         {last7Days.map(dayEntry => {
-          const dayLetter = DAY_LETTERS[new Date(dayEntry.day).getDay()];
-          const today     = isToday(dayEntry.day);
+          const dayLetter = weekdayLetter(dayEntry.day);
+          const isToday   = dayEntry.day.slice(0, 10) === todayDate;
           return (
             <View key={dayEntry.day} style={styles.dayColumn}>
               <View
@@ -29,10 +28,10 @@ export default function StreakStrip({ last7Days = [] }) {
                   dayEntry.completed
                     ? { backgroundColor: accentColor, borderColor: accentColor }
                     : styles.dotMissed,
-                  today && styles.dotToday,
+                  isToday && styles.dotToday,
                 ]}
               />
-              <Text style={[styles.dayLabel, today && { color: accentColor }]}>
+              <Text style={[styles.dayLabel, isToday && { color: accentColor }]}>
                 {dayLetter}
               </Text>
             </View>
@@ -53,8 +52,8 @@ const styles = StyleSheet.create({
     gap:             10,
   },
   eyebrow: {
-    color:         "rgba(255,255,255,0.3)",
-    fontSize:      9,
+    color:         "rgba(255,255,255,0.55)",
+    fontSize: 11,
     fontFamily:    FONTS.bold,
     letterSpacing: 2.5,
   },
@@ -71,7 +70,8 @@ const styles = StyleSheet.create({
     height:       16,
     borderRadius: 8,
     borderWidth:  1.5,
-    borderColor:  "rgba(255,255,255,0.15)",
+    // A missed day is only this ring, so it has to stay visible on a bright sky.
+    borderColor:  "rgba(255,255,255,0.3)",
   },
   dotMissed: {
     backgroundColor: "transparent",
@@ -80,8 +80,8 @@ const styles = StyleSheet.create({
     borderColor: "#f8fafc",
   },
   dayLabel: {
-    color:      "rgba(255,255,255,0.35)",
-    fontSize:   10,
+    color:      "rgba(255,255,255,0.6)",
+    fontSize: 11,
     fontFamily: FONTS.semiBold,
   },
 });

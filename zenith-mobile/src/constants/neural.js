@@ -6,7 +6,7 @@ export const NEURAL_WINDOWS = {
   0.5:  { mult: 0.5,  label: "REDZONE",    color: "#ff4444", isRedzone: true  },
   1.25: { mult: 1.25, label: "PEAK",       color: "#22d3ee", isRedzone: false },
   1.5:  { mult: 1.5,  label: "HYPERFOCUS", color: "#a78bfa", isRedzone: false },
-  1:    { mult: 1.0,  label: "STANDARD",   color: "rgba(255,255,255,0.25)", isRedzone: false },
+  1:    { mult: 1.0,  label: "STANDARD",   color: "rgba(255,255,255,0.6)", isRedzone: false },
 };
 
 export function getNeuralWindowForMult(mult) {

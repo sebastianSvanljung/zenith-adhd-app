@@ -8,7 +8,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { useUser } from "../context/UserContext";
 import { useTheme, THEME_DATA } from "../context/ThemeContext";
 import { fetchShopState, purchaseCosmetic, purchaseConsumable } from "../services/api";
+import { LinearGradient } from "expo-linear-gradient";
 import ScreenHeader from "../components/ScreenHeader";
+import IconLabel from "../components/IconLabel";
+import { skyGradientFor, mixHex } from "../utils/themePreview";
+import { SURFACE } from "../constants/layout";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
@@ -254,8 +258,88 @@ export default function ShopScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={accentColor} />}
       >
 
+        {/* ── THEMES ──────────────────────────────────────────────────────── */}
+        <IconLabel icon="color-palette-outline" textStyle={styles.sectionLabel}>THEMES</IconLabel>
+        <View style={styles.themeGrid}>
+          {THEMES.map(item => {
+            const themeData  = THEME_DATA[item.id] ?? THEME_DATA.default;
+            const themeColor = themeData.accent;
+            const unlocked   = isUnlocked(item, owned);
+            const active     = activeTheme === item.id;
+            const canBuy     = item.price && !unlocked && credits >= item.price;
+            const isBuying   = buying === item.id;
+
+            return (
+              <TouchableOpacity
+                key={item.id}
+                style={[
+                  styles.themeCard,
+                  { backgroundColor: themeColor + "26", borderColor: themeColor + "55" },
+                  (active && !previewId) && { borderColor: themeColor, borderWidth: 2 },
+                  previewId === item.id   && { borderColor: themeColor, borderWidth: 2 },
+                ]}
+                onPress={() => {
+                  if (unlocked) handleApplyTheme(item.id);
+                  else if (canBuy) handleBuyTheme(item);
+                  else handlePreview(item);
+                }}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  unlocked
+                    ? (active ? `${item.label} theme, currently active` : `Apply ${item.label} theme`)
+                    : `${item.label} theme, ${item.price} Credits${canBuy ? "" : ", not enough credits"}`
+                }
+              >
+                {/* A small sky in the theme's own colors, so you see what you'd get. */}
+                <View style={styles.sky}>
+                  <LinearGradient colors={skyGradientFor(themeData)} style={StyleSheet.absoluteFill} />
+                  <View style={[styles.skyDisc, { backgroundColor: mixHex(themeColor, "#ffffff", 0.75) }]} />
+                  <View style={styles.skyStrip}>
+                    <View style={[styles.skyStripBar, { backgroundColor: themeColor }]} />
+                  </View>
+                  {active && !previewId && <Ionicons name="checkmark-circle" size={20} color={themeColor} style={styles.skyBadge} />}
+                  {previewId === item.id && <Ionicons name="eye" size={18} color={themeColor} style={styles.skyBadge} />}
+                  {!unlocked && !canBuy && previewId !== item.id && (
+                    <Ionicons name="lock-closed" size={14} color="rgba(255,255,255,0.75)" style={styles.skyBadge} />
+                  )}
+                </View>
+
+                <View style={styles.themeInfo}>
+                  <Text style={[styles.themeLabel, active && { color: themeColor }]} numberOfLines={1}>
+                    {item.label}
+                  </Text>
+
+                  {/* Price or status */}
+                  {previewId === item.id ? (
+                    <Text style={[styles.themePrice, { color: themeColor }]}>Preview</Text>
+                  ) : !unlocked && item.price ? (
+                    <Text style={[styles.themePrice, canBuy && { color: themeColor }]}>
+                      {isBuying ? "···" : canBuy ? `BUY · ${CREDITS_ICON} ${item.price}` : `${CREDITS_ICON} ${item.price}`}
+                    </Text>
+                  ) : unlocked && active ? (
+                    <Text style={[styles.themePrice, { color: themeColor }]}>Active</Text>
+                  ) : (
+                    <Text style={styles.themePrice}>Apply</Text>
+                  )}
+
+                  {/* How far off a theme is, not just a price that reads as out of reach. */}
+                  {!unlocked && item.price && !canBuy && (
+                    <>
+                      <View style={styles.miniTrack}>
+                        <View style={[styles.miniFill, { width: `${Math.max(2, Math.min(100, Math.round((100 * credits) / item.price)))}%` }]} />
+                      </View>
+                      <Text style={styles.togo}>{(item.price - credits).toLocaleString()} to go</Text>
+                    </>
+                  )}
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
         {/* ── CONSUMABLES ─────────────────────────────────────────────────── */}
-        <Text style={styles.sectionLabel}>CONSUMABLES</Text>
+        <IconLabel icon="flask-outline" textStyle={styles.sectionLabel}>CONSUMABLES</IconLabel>
 
         {/* Streak shield passive status — earned at 30-day milestone, not purchasable */}
         <View style={[
@@ -313,72 +397,12 @@ export default function ShopScreen() {
                   canAfford && { color: accentColor },
                   !canAfford && styles.consumableBtnTxtDisabled,
                 ]}>
-                  {isPurchasing ? "···" : unavailable ? "STREAK ACTIVE" : `${CREDITS_ICON} ${item.price}`}
+                  {isPurchasing ? "···" : unavailable ? "Not needed" : `${CREDITS_ICON} ${item.price}`}
                 </Text>
               </TouchableOpacity>
             </View>
           );
         })}
-
-        {/* ── THEMES ──────────────────────────────────────────────────────── */}
-        <Text style={styles.sectionLabel}>THEMES</Text>
-        <View style={styles.themeGrid}>
-          {THEMES.map(item => {
-            const themeColor = THEME_DATA[item.id]?.accent ?? "#22d3ee";
-            const unlocked   = isUnlocked(item, owned);
-            const active     = activeTheme === item.id;
-            const canBuy     = item.price && !unlocked && credits >= item.price;
-            const isBuying   = buying === item.id;
-
-            return (
-              <TouchableOpacity
-                key={item.id}
-                style={[
-                  styles.themeCard,
-                  (active && !previewId) && { borderColor: themeColor, borderWidth: 2 },
-                  previewId === item.id   && { borderColor: themeColor, borderWidth: 2 },
-                  !unlocked && !canBuy   && styles.locked,
-                ]}
-                onPress={() => {
-                  if (unlocked) handleApplyTheme(item.id);
-                  else if (canBuy) handleBuyTheme(item);
-                  else handlePreview(item);
-                }}
-                activeOpacity={0.75}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  unlocked
-                    ? (active ? `${item.label} theme, currently active` : `Apply ${item.label} theme`)
-                    : `${item.label} theme, ${item.price} Credits${canBuy ? "" : ", not enough credits"}`
-                }
-              >
-                {/* Color swatch */}
-                <View style={[styles.swatch, { backgroundColor: themeColor }]}>
-                  {active && !previewId && <Text style={styles.activeCheck}>✓</Text>}
-                  {previewId === item.id && <Text style={styles.activeCheck}>◉</Text>}
-                </View>
-
-                {/* Label */}
-                <Text style={[styles.themeLabel, active && { color: themeColor }]} numberOfLines={1}>
-                  {item.label}
-                </Text>
-
-                {/* Price or status */}
-                {previewId === item.id ? (
-                  <Text style={[styles.themePrice, { color: themeColor }]}>Preview</Text>
-                ) : !unlocked && item.price ? (
-                  <Text style={[styles.themePrice, canBuy && { color: themeColor }]}>
-                    {isBuying ? "···" : canBuy ? `BUY · ${CREDITS_ICON} ${item.price}` : `${CREDITS_ICON} ${item.price}`}
-                  </Text>
-                ) : unlocked && active ? (
-                  <Text style={[styles.themePrice, { color: themeColor }]}>Active</Text>
-                ) : (
-                  <Text style={styles.themePrice}>Apply</Text>
-                )}
-              </TouchableOpacity>
-            );
-          })}
-        </View>
 
       </ScrollView>
     </SafeAreaView>
@@ -415,13 +439,13 @@ const styles = StyleSheet.create({
     flex: 1, paddingVertical: 12, alignItems: "center",
     borderBottomWidth: 2, borderBottomColor: "transparent",
   },
-  tabTxt: { color: "rgba(255,255,255,0.35)", fontSize: 11, fontFamily: FONTS.bold, letterSpacing: 1 },
+  tabTxt: { color: "rgba(255,255,255,0.55)", fontSize: 11, fontFamily: FONTS.bold, letterSpacing: 1 },
 
   scroll:  { flex: 1 },
   content: { padding: 16, paddingBottom: 40, gap: 12 },
 
   sectionLabel: {
-    color:         "rgba(255,255,255,0.35)",
+    color:         "rgba(255,255,255,0.55)",
     fontSize:      11,
     fontFamily:    FONTS.bold,
     letterSpacing: 2,
@@ -462,7 +486,7 @@ const styles = StyleSheet.create({
     flexDirection:  "row",
     alignItems:     "center",
     justifyContent: "space-between",
-    backgroundColor: "rgba(0,0,0,0.40)",
+    backgroundColor: SURFACE.card,
     borderWidth:    1,
     borderColor:    "rgba(255,255,255,0.07)",
     borderRadius:   12,
@@ -490,35 +514,60 @@ const styles = StyleSheet.create({
     paddingVertical:   8,
   },
   consumableBtnDisabled: { opacity: 0.4 },
-  consumableBtnTxt:      { color: "rgba(255,255,255,0.4)", fontSize: 12, fontFamily: FONTS.bold },
-  consumableBtnTxtDisabled: { color: "rgba(255,255,255,0.25)" },
+  consumableBtnTxt:      { color: "rgba(255,255,255,0.55)", fontSize: 12, fontFamily: FONTS.bold },
+  consumableBtnTxtDisabled: { color: "rgba(255,255,255,0.4)" },
 
   // Themes
   themeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   themeCard: {
-    width:           "30%",
+    width:           "31%",
     backgroundColor: "rgba(0,0,0,0.45)",
     borderWidth:     1,
     borderColor:     "rgba(255,255,255,0.07)",
     borderRadius:    14,
     overflow:        "hidden",
-    alignItems:      "center",
-    paddingBottom:   10,
   },
-  swatch: {
-    width: "100%", height: 70,
-    alignItems: "center", justifyContent: "center",
+
+  // The sky preview: gradient underneath, a sun or moon disc, and a small strip that
+  // stands in for a card so the accent shows.
+  sky: { width: "100%", height: 76 },
+  skyDisc: {
+    position:     "absolute",
+    top:          10,
+    right:        12,
+    width:        20,
+    height:       20,
+    borderRadius: 10,
+    opacity:      0.95,
   },
-  activeCheck: { color: "#030712", fontSize: 18, fontFamily: FONTS.bold },
+  skyStrip: {
+    position:        "absolute",
+    left:            8,
+    right:           8,
+    bottom:          7,
+    height:          14,
+    borderRadius:    5,
+    backgroundColor: "rgba(8,16,28,0.6)",
+    borderWidth:     1,
+    borderColor:     "rgba(255,255,255,0.12)",
+    justifyContent:  "center",
+  },
+  skyStripBar: { width: "46%", height: 3, marginLeft: 6, borderRadius: 2 },
+  skyBadge:    { position: "absolute", top: 7, left: 8 },
+
+  themeInfo: { paddingHorizontal: 8, paddingTop: 7, paddingBottom: 9, gap: 3 },
+
+  miniTrack: { height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.1)", overflow: "hidden", marginTop: 2 },
+  miniFill:  { height: "100%", backgroundColor: COLORS.gold },
+  togo:      { color: "rgba(255,255,255,0.6)", fontSize: 10, fontFamily: FONTS.regular },
   lockOverlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0,0,0,0.55)",
     alignItems: "center", justifyContent: "center",
   },
   lockIcon:   { color: "#fff", fontSize: 9, fontFamily: FONTS.bold, letterSpacing: 1 },
-  themeLabel: { color: "#f8fafc", fontSize: 11, fontFamily: FONTS.semiBold, marginTop: 7 },
-  themePrice: { color: "rgba(255,255,255,0.55)", fontSize: 10, fontFamily: FONTS.regular, marginTop: 2 },
-  locked:     { opacity: 0.6 },
+  themeLabel: { color: "#f8fafc", fontSize: 12, fontFamily: FONTS.semiBold },
+  themePrice: { color: "rgba(255,255,255,0.6)", fontSize: 11, fontFamily: FONTS.monoBold },
 
   // Upgrade
   upgradeCard: {
@@ -542,12 +591,12 @@ const styles = StyleSheet.create({
   maxed:      { alignItems: "center", paddingVertical: 48, gap: 10 },
   maxedIcon:  { fontSize: 36 },
   maxedTitle: { color: "#f8fafc", fontSize: 20, fontFamily: FONTS.bold },
-  maxedSub:   { color: "rgba(255,255,255,0.4)", fontSize: 14, fontFamily: FONTS.regular },
+  maxedSub:   { color: "rgba(255,255,255,0.55)", fontSize: 14, fontFamily: FONTS.regular },
 
   errorState: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 32 },
   errorIcon:  { fontSize: 32, color: "rgba(255,255,255,0.2)", marginBottom: 4 },
   errorText:  { color: "#f8fafc", fontSize: 16, fontFamily: FONTS.bold },
-  errorSub:   { color: "rgba(255,255,255,0.4)", fontSize: 13, fontFamily: FONTS.regular, textAlign: "center" },
+  errorSub:   { color: "rgba(255,255,255,0.55)", fontSize: 13, fontFamily: FONTS.regular, textAlign: "center" },
   retryBtn:   { marginTop: 12, borderWidth: 1, borderRadius: 8, paddingHorizontal: 24, paddingVertical: 10 },
   retryTxt:   { fontSize: 14, fontFamily: FONTS.semiBold },
 });

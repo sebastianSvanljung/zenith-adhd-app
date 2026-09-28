@@ -48,7 +48,7 @@ function UsernameGate({ onSet }) {
       <TextInput
         style={styles.input}
         placeholder="Enter Your Username"
-        placeholderTextColor="rgba(255,255,255,0.3)"
+        placeholderTextColor="rgba(255,255,255,0.45)"
         value={value}
         onChangeText={setValue}
         autoCorrect={false}

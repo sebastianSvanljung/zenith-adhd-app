@@ -29,7 +29,9 @@ const LOOT_SOUND_SOURCE = {
 // almost instantly, a Mythic makes you wait for it.
 const SUSPENSE_MS = { junk: 200, uncommon: 250, rare: 450, epic: 650, legendary: 850, mythic: 1000 };
 const EMBLEM_SIZE = { junk: 64,  uncommon: 72,  rare: 84,  epic: 96,  legendary: 104,  mythic: 112 };
-const STAGE_PADDING = 48; // room around the emblem for the glow and sparks
+const STAGE_PADDING = 32;       // room around the gift for the glow and sparks
+const QUIET_STAGE_PADDING = 8;  // a drop with no glow or sparks needs almost none, which keeps the card short
+const GIFT_SCALE = 0.95;        // the gift fills nearly all of its box; the icon glyph already has a margin
 const SETTLE_MS = 250;    // pause after the flip before the reward screen moves on
 
 // Epic/Legendary/Mythic each get a bigger celebration than the last, not the
@@ -58,7 +60,7 @@ function DropSound({ rarityKey, play }) {
   return null;
 }
 
-// A loot drop shown inside the reward screen: a sealed emblem that pulses for a
+// A loot drop shown inside the reward screen: a sealed gift box that pulses for a
 // beat, then flips to the real rarity. onDone fires once, shortly after the flip.
 export default function DropReveal({ drop, onDone }) {
   const reduceMotion = useReducedMotion();
@@ -66,8 +68,8 @@ export default function DropReveal({ drop, onDone }) {
   const color        = RARITY_COLORS[rarityKey] ?? RARITY_COLORS.common;
   const emblemName   = RARITY_EMBLEMS[rarityKey] ?? RARITY_EMBLEMS.junk;
   const size         = EMBLEM_SIZE[rarityKey] ?? EMBLEM_SIZE.junk;
-  const stageSize    = size + STAGE_PADDING;
   const celebration  = CELEBRATION_BY_RARITY[rarityKey] ?? null;
+  const stageSize    = size + (celebration ? STAGE_PADDING : QUIET_STAGE_PADDING);
   const isShareable  = celebration !== null && celebration.sparkCount > 0;
   const rarityName   = rarityKey.toUpperCase();
 
@@ -117,7 +119,9 @@ export default function DropReveal({ drop, onDone }) {
 
   const sealedScale   = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.06] });
   const sealedOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] });
-  const emblemBox     = { width: size, height: size, borderRadius: size / 2 };
+  const emblemBox     = { width: size, height: size };
+  const badgeSize     = Math.round(size * 0.38);
+  const badgeBox      = { width: badgeSize, height: badgeSize, borderRadius: badgeSize / 2 };
 
   return (
     <View style={styles.wrap}>
@@ -140,12 +144,19 @@ export default function DropReveal({ drop, onDone }) {
           )}
 
           {revealed ? (
-            <Animated.View style={[styles.emblem, emblemBox, { borderColor: color, backgroundColor: color + "22", transform: [{ scale: pop }] }]}>
-              <Ionicons name={emblemName} size={size * 0.5} color={color} />
+            // The drop is a gift box in the rarity's color. The rarity's own shape
+            // (star, diamond, bolt...) rides on its corner, so the rarity still
+            // doesn't live in hue alone.
+            <Animated.View style={[styles.gift, emblemBox, { transform: [{ scale: pop }] }]}>
+              <Ionicons name="gift" size={size * GIFT_SCALE} color={color} />
+              <View style={[styles.badge, badgeBox, { borderColor: color }]}>
+                <Ionicons name={emblemName} size={badgeSize * 0.55} color={color} />
+              </View>
             </Animated.View>
           ) : (
-            <Animated.View style={[styles.emblem, emblemBox, styles.sealed, { opacity: sealedOpacity, transform: [{ scale: sealedScale }] }]}>
-              <Ionicons name="help" size={size * 0.5} color="rgba(255,255,255,0.45)" />
+            // Sealed: the same box, unopened and colorless, breathing until it flips.
+            <Animated.View style={[styles.gift, emblemBox, { opacity: sealedOpacity, transform: [{ scale: sealedScale }] }]}>
+              <Ionicons name="gift-outline" size={size * GIFT_SCALE} color="rgba(255,255,255,0.45)" />
             </Animated.View>
           )}
         </View>
@@ -172,18 +183,23 @@ export default function DropReveal({ drop, onDone }) {
 }
 
 const styles = StyleSheet.create({
-  wrap:      { alignSelf: "stretch", alignItems: "center", gap: 10 },
-  shareable: { alignSelf: "stretch", alignItems: "center", gap: 6 },
+  wrap:      { alignSelf: "stretch", alignItems: "center", gap: 8 },
+  shareable: { alignSelf: "stretch", alignItems: "center", gap: 4 },
   glow:      { position: "absolute" },
-  emblem: {
-    borderWidth:    2,
+  gift: {
     alignItems:     "center",
     justifyContent: "center",
   },
-  sealed: {
-    borderColor:     "rgba(255,255,255,0.25)",
-    borderStyle:     "dashed",
-    backgroundColor: "rgba(255,255,255,0.05)",
+  // The rarity's shape on the gift's lower corner. A solid dark disc, so it reads on
+  // any gift color.
+  badge: {
+    position:        "absolute",
+    right:           -4,
+    bottom:          -2,
+    borderWidth:     1.5,
+    backgroundColor: "rgba(9,12,19,0.95)",
+    alignItems:      "center",
+    justifyContent:  "center",
   },
   rarityName: { fontFamily: FONTS.monoBold, fontSize: 18, letterSpacing: 4 },
   credits:    { color: COLORS.gold, fontFamily: FONTS.monoBold, fontSize: 24 },

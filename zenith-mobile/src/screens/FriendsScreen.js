@@ -4,6 +4,7 @@ import {
   StyleSheet, ActivityIndicator, ScrollView, SafeAreaView, Share,
 } from "react-native";
 import * as Clipboard from "expo-clipboard";
+import IconLabel from "../components/IconLabel";
 import ScreenHeader from "../components/ScreenHeader";
 import { useTheme } from "../context/ThemeContext";
 import { COLORS } from "../constants/colors";
@@ -15,8 +16,8 @@ import {
   fetchInviteCode, redeemInviteCode,
 } from "../services/api";
 
-function SectionLabel({ text }) {
-  return <Text style={styles.sectionLabel}>{text}</Text>;
+function SectionLabel({ text, icon }) {
+  return <IconLabel icon={icon} textStyle={styles.sectionLabel}>{text}</IconLabel>;
 }
 
 // Returns the message to show for a known error code from the friends API,
@@ -174,7 +175,7 @@ export default function FriendsScreen({ navigation }) {
       <ScreenHeader title="Friends" onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <SectionLabel text="Your invite code" />
+        <SectionLabel icon="key-outline" text="Your invite code" />
         <View style={styles.inviteCard}>
           <Text style={styles.inviteCode}>{inviteCode ?? "…"}</Text>
           <View style={styles.inviteActions}>
@@ -198,12 +199,12 @@ export default function FriendsScreen({ navigation }) {
         </View>
         <Text style={styles.inviteHint}>Send this to a friend — no need to remember their username.</Text>
 
-        <SectionLabel text="Have a code?" />
+        <SectionLabel icon="enter-outline" text="Have a code?" />
         <View style={styles.redeemRow}>
           <TextInput
             style={[styles.input, styles.redeemInput]}
             placeholder="Enter a friend's code"
-            placeholderTextColor="rgba(255,255,255,0.3)"
+            placeholderTextColor="rgba(255,255,255,0.45)"
             value={redeemValue}
             onChangeText={setRedeemValue}
             autoCorrect={false}
@@ -229,11 +230,11 @@ export default function FriendsScreen({ navigation }) {
           </Text>
         )}
 
-        <SectionLabel text="Or search by username" />
+        <SectionLabel icon="search-outline" text="Or search by username" />
         <TextInput
           style={styles.input}
           placeholder="Search by username"
-          placeholderTextColor="rgba(255,255,255,0.3)"
+          placeholderTextColor="rgba(255,255,255,0.45)"
           value={query}
           onChangeText={setQuery}
           autoCorrect={false}
@@ -277,7 +278,7 @@ export default function FriendsScreen({ navigation }) {
           <>
             {incoming.length > 0 && (
               <>
-                <SectionLabel text="Requests" />
+                <SectionLabel icon="mail-unread-outline" text="Requests" />
                 <View style={styles.section}>
                   {incoming.map(row => (
                     <View key={row.id} style={styles.row}>
@@ -311,7 +312,7 @@ export default function FriendsScreen({ navigation }) {
 
             {outgoing.length > 0 && (
               <>
-                <SectionLabel text="Sent" />
+                <SectionLabel icon="paper-plane-outline" text="Sent" />
                 <View style={styles.section}>
                   {outgoing.map(row => (
                     <View key={row.id} style={styles.row}>
@@ -326,7 +327,7 @@ export default function FriendsScreen({ navigation }) {
               </>
             )}
 
-            <SectionLabel text="Friends" />
+            <SectionLabel icon="people-outline" text="Friends" />
             {friends.length === 0 ? (
               <View style={styles.emptyState}>
                 <Text style={styles.emptyTitle}>No friends yet</Text>
@@ -395,7 +396,7 @@ const styles = StyleSheet.create({
   },
   inviteActions: { flexDirection: "row", gap: 8 },
   inviteHint: {
-    color:      "rgba(255,255,255,0.3)",
+    color:      "rgba(255,255,255,0.55)",
     fontSize:   11,
     fontFamily: FONTS.regular,
     marginTop:  -2,
@@ -407,7 +408,7 @@ const styles = StyleSheet.create({
 
   sectionLabel: {
     color:         COLORS.textMuted,
-    fontSize:      10,
+    fontSize: 11,
     letterSpacing: 2,
     textTransform: "uppercase",
     fontFamily:    FONTS.bold,
@@ -444,7 +445,7 @@ const styles = StyleSheet.create({
   },
   actionButtonDisabled: { opacity: 0.5 },
   actionButtonText: { color: COLORS.text, fontSize: 11, fontFamily: FONTS.semiBold },
-  pendingLabel: { color: "rgba(255,255,255,0.3)", fontSize: 11, fontFamily: FONTS.regular },
+  pendingLabel: { color: "rgba(255,255,255,0.55)", fontSize: 11, fontFamily: FONTS.regular },
 
   emptyState:  { alignItems: "center", paddingVertical: 32, gap: 6 },
   emptyTitle:  { color: COLORS.text, fontSize: 14, fontFamily: FONTS.semiBold },

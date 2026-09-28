@@ -10,18 +10,18 @@ export const DEFAULT_SKILL  = "Resolve";
 
 // Short examples shown in MissionForm when a skill is selected
 export const SKILL_INFO = {
-  "Resolve":     "A task you've been avoiding, pushing through frustration, finishing when drained",
-  "Logic Flow":  "Solving a tricky problem, breaking tasks into steps, researching before deciding",
-  "Creativity":  "Drawing, writing, designing, brainstorming, building something",
-  "Discipline":  "Sticking to a routine, waking up on time, not skipping a habit",
-  "Vitality":    "Working out, going for a walk, stretching, playing a sport",
+  "Resolve":     "A task you've been avoiding, Pushing through frustration, Starting when you don't feel like it",
+  "Logic Flow":  "Solving a tricky problem, Breaking tasks into small steps, Researching before deciding",
+  "Creativity":  "Drawing, Writing, Designing, Brainstorming, Building something",
+  "Discipline":  "Sticking to a routine, Waking up on time, Not skipping a habit",
+  "Vitality":    "Working out, Going for a walk, Stretching, Playing a sport",
   "Momentum":    "Knocking out a few small tasks back to back!",
-  "Nutrition":   "Cooking a meal, drinking enough water, meal prepping",
-  "Logistics":   "Booking an appointment, packing a bag, sorting your schedule",
-  "Presence":    "Meditating, journalling, a walk without your phone",
-  "Recovery":    "Sleeping on time, taking a proper break, decompressing",
-  "Learning":    "Studying, reading, practising a skill, taking a course",
-  "Environment": "Cleaning your desk, organising your room, decluttering",
+  "Nutrition":   "Cooking a meal, Drinking enough water, Meal prepping",
+  "Logistics":   "Booking an appointment, Packing a bag, Sorting your schedule",
+  "Presence":    "Meditating, Journalling, Taking a walk without your phone",
+  "Recovery":    "Sleeping on time, Taking a proper break, Decompressing",
+  "Learning":    "Studying, Reading, Practising a skill, Taking a course",
+  "Environment": "Clean your desk, Organise your room, Declutter",
 };
 
 // Vector icons, not plain glyphs — a real icon font always respects the `color`

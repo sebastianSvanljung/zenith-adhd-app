@@ -5,6 +5,7 @@ import { useTheme } from "../context/ThemeContext";
 import { useTasks } from "../context/TaskContext";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
+import { estimatedXpLabel } from "../utils/estimatedXp";
 import RewardCard from "./RewardCard";
 import SkillIcon from "./SkillIcon";
 
@@ -122,7 +123,7 @@ export default function ContractCard({ contract, onComplete, onAbort }) {
           </View>
           <View style={styles.dataNode}>
             <Text style={styles.dataLabel}>REWARD</Text>
-            <Text style={[styles.dataValue, styles.rewardValue]}>+{contract.stake_amount} XP</Text>
+            <Text style={[styles.dataValue, styles.rewardValue]}>{estimatedXpLabel(contract)}</Text>
           </View>
         </View>
 
@@ -210,10 +211,10 @@ const styles = StyleSheet.create({
   },
   missionId: {
     fontFamily:    FONTS.monoBold,
-    fontSize:      10,
+    fontSize: 11,
     fontWeight:    "700",
     letterSpacing: 1,
-    color:         "rgba(255,255,255,0.18)",
+    color:         "rgba(255,255,255,0.55)",
     flexShrink:    0,
   },
   skillTag: {
@@ -257,9 +258,9 @@ const styles = StyleSheet.create({
   dataNode: { gap: 3 },
   dataLabel: {
     fontFamily:    FONTS.monoBold,
-    fontSize:      10,
+    fontSize: 11,
     fontWeight:    "700",
-    color:         "rgba(255,255,255,0.28)",
+    color:         "rgba(255,255,255,0.55)",
     letterSpacing: 1.5,
     textTransform: "uppercase",
   },
@@ -310,7 +311,7 @@ const styles = StyleSheet.create({
   },
   abortText: {
     fontFamily:    FONTS.monoBold,
-    fontSize:      10,
+    fontSize: 11,
     fontWeight:    "900",
     color:         "rgba(251,113,133,0.7)",
     letterSpacing: 1,
@@ -333,16 +334,16 @@ const styles = StyleSheet.create({
   },
   abortConfirmText: {
     fontFamily:    FONTS.monoBold,
-    fontSize:      10,
+    fontSize: 11,
     fontWeight:    "900",
     color:         "#fb7185",
     letterSpacing: 1,
   },
   cancelText: {
     fontFamily:    FONTS.monoBold,
-    fontSize:      10,
+    fontSize: 11,
     fontWeight:    "700",
-    color:         "rgba(255,255,255,0.3)",
+    color:         "rgba(255,255,255,0.55)",
     letterSpacing: 1,
   },
 });
