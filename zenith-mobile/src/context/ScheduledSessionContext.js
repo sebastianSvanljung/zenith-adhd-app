@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AppState } from "react-native";
+import * as Notifications from "expo-notifications";
 import { useUser } from "./UserContext";
 import { useTasks } from "./TaskContext";
 import { fetchUpcomingFocusSessions, rerollFocusSession } from "../services/api";
@@ -18,6 +19,12 @@ const MINUTE_MS = 60 * 1000;
 // ticks the clock every second.
 const SLOW_POLL_MS = 30 * 1000;
 const FAST_POLL_MS = 10 * 1000;
+
+// The partner's phone only learns a re-roll (or an invite being accepted) happened
+// through this push — it never refreshes on its own from it, only from the poll above,
+// which can leave the two phones showing different skills/tasks for up to 30 seconds.
+// Refreshing the instant the push arrives, not just when it's tapped, closes that gap.
+const REFRESH_ON_NOTIFICATION_TYPES = new Set(["focus_together_rerolled", "focus_together_accepted"]);
 const TICK_MS = 1000;
 
 // Polling and ticking speed up this long before a start: a little before the card
@@ -124,6 +131,17 @@ export function ScheduledSessionProvider({ paused = false, children }) {
     const id = setInterval(refresh, hasSoon ? FAST_POLL_MS : SLOW_POLL_MS);
     return () => clearInterval(id);
   }, [userId, appIsActive, hasSoon, refresh]);
+
+  // Reacts to the push arriving, not just being tapped — this fires whether the app
+  // is foregrounded or backgrounded-but-running, unlike a tap-response listener.
+  useEffect(() => {
+    if (!userId) return undefined;
+    const subscription = Notifications.addNotificationReceivedListener((notification) => {
+      const type = notification.request.content.data?.type;
+      if (typeof type === "string" && REFRESH_ON_NOTIFICATION_TYPES.has(type)) refresh();
+    });
+    return () => subscription.remove();
+  }, [userId, refresh]);
 
   // The countdown clock only ticks while a start is close, so a person with nothing
   // scheduled costs no timers at all.
