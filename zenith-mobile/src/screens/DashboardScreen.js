@@ -21,6 +21,7 @@ import onboardingRefs   from "../utils/onboardingRefs";
 import { COLORS, WINDOW_COLORS, SKILL_COLORS } from "../constants/colors";
 import { skillCardLook } from "../utils/skillCardLook";
 import { todayFor } from "../utils/localDay";
+import { estimatedSkillXp } from "../utils/estimatedXp";
 import SkillIcon from "../components/SkillIcon";
 import { FONTS } from "../constants/fonts";
 import { RADIUS } from "../constants/layout";
@@ -269,7 +270,10 @@ export default function DashboardScreen() {
   }, [contracts]);
 
   const activeSkillName = contracts[0]?.skill_name?.toUpperCase();
-  const activeStake     = contracts[0]?.stake_amount || 0;
+  // The skill's own share of the reward, not the stake — the stake is the account-wide
+  // XP, and previewing it here overstated the bar by roughly the size of the skill
+  // bonus itself. Comes from the same estimate the session screen's REWARD reads.
+  const activeSkillXp   = estimatedSkillXp(contracts[0]);
 
   return (
     <SafeAreaView style={styles.root}>
@@ -352,7 +356,7 @@ export default function DashboardScreen() {
                   accentColor={accentColor}
                   previewXP={
                     activeSkillName === skill.skill_name?.toUpperCase()
-                      ? Math.floor(activeStake * elapsedFraction)
+                      ? Math.floor(activeSkillXp * elapsedFraction)
                       : 0
                   }
                 />
