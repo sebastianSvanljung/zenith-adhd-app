@@ -240,7 +240,44 @@ function computeCreditableMinutes(taskStart, taskEnd, otherCompletedWindows) {
   return Math.floor(creditableMs / 60000);
 }
 
+// What a session pays in XP and credits. The one place this is worked out: the
+// completion route calls it with what really happened, and the running-session
+// estimate calls it with what is expected to, so the number shown while a session
+// runs and the number paid at the end can never come from two different formulas.
+//
+//   stakeXp   the stake x 1.5, scaled by how much of the session was credited
+//   skillXp   the session's minutes x 50, scaled by the skill's level, prestige and
+//             the 24 hour post-prestige boost, and by the Neural Clock multiplier
+//             locked when the session started (prestige immunity applied on top)
+//
+// Nothing here reads the player's plan: FREE, PRO and ELITE are paid the same.
+//
+// skill is null when the task has no skill; otherwise
+// { level, prestigeLevel, boostUntil }. completesAt is when the session is paid, which
+// decides whether a boost is still running: now at completion, the deadline for an
+// estimate.
+function computeSessionReward({ stakeAmount, durationMinutes, creditableMinutes, skill, lockedNeuralMult, completesAt = new Date() }) {
+  const creditRatio    = durationMinutes > 0 ? creditableMinutes / durationMinutes : 0;
+  const stakeXp        = Math.floor(Math.floor(parseInt(stakeAmount || 0) * 1.5) * creditRatio);
+  const sessionCredits = Math.floor((SESSION_CR_BY_DURATION[durationMinutes] ?? 0) * creditRatio);
+
+  if (!skill) {
+    return { stakeXp, skillXp: 0, totalXp: stakeXp, sessionCredits, appliedNeuralMult: null };
+  }
+
+  const levelMult    = 1 + (skill.level * 0.05);
+  const baseSkillXp  = Math.floor(creditableMinutes * 50 * levelMult);
+  const prestigeMult = 1 + ((skill.prestigeLevel || 0) * 0.10);
+  const boostActive  = skill.boostUntil && new Date(skill.boostUntil) > completesAt;
+  const boostMult    = boostActive ? 2.0 : 1.0;
+  const appliedNeuralMult = resolveSessionNeuralMult(lockedNeuralMult, skill.prestigeLevel || 0);
+  const skillXp      = Math.round(baseSkillXp * prestigeMult * boostMult * appliedNeuralMult);
+
+  return { stakeXp, skillXp, totalXp: stakeXp + skillXp, sessionCredits, appliedNeuralMult };
+}
+
 module.exports = {
+  computeSessionReward,
   STAKE_BY_DURATION, SESSION_CR_BY_DURATION, calculateStake, getNeuralMult, getLocalHour, resolveSessionNeuralMult, skillProgressFraction, applyPrestigeImmunity, applyRankXpMultiplier,
   REENGAGEMENT_THRESHOLD_DAYS, isEligibleForReengagementPush,
   TIER_MAX_TASKS, TIER_MAX_TEMPLATES, TIER_MAX_PAUSE_SECONDS, LOOT_DROP_CHANCE, COSMETICS_PRICES, CONSUMABLE_PRICES, STREAK_MILESTONES,
