@@ -1,10 +1,5 @@
 {
   "cleanUrls": true,
-  "git": {
-    "deploymentEnabled": {
-      "feature/*": false
-    }
-  },
   "rewrites": [
     { "source": "/((?!.*\\..*).*)", "destination": "/shell.html" }
   ],
