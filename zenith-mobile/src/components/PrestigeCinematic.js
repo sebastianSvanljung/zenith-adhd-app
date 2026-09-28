@@ -333,10 +333,13 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   glow: { ...StyleSheet.absoluteFill, borderRadius: 16 },
+  // Matches `card`'s own background, since a screenshot of just this view
+  // otherwise loses it and comes out on a plain white canvas.
   shareableContent: {
     width: "100%",
     alignItems: "center",
     gap: 12,
+    backgroundColor: COLORS.surface,
   },
   eyebrow: { color: COLORS.textMuted, fontSize: 11, letterSpacing: 3, fontFamily: FONTS.bold },
 

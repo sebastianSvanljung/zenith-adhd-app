@@ -184,7 +184,10 @@ export default function DropReveal({ drop, onDone }) {
 
 const styles = StyleSheet.create({
   wrap:      { alignSelf: "stretch", alignItems: "center", gap: 8 },
-  shareable: { alignSelf: "stretch", alignItems: "center", gap: 4 },
+  // Shared as an image on its own, outside the app, so it needs its own real
+  // background — it normally just shows the dark card behind it (RewardCard's
+  // own COLORS.surface), which a capture of this view alone would otherwise miss.
+  shareable: { alignSelf: "stretch", alignItems: "center", gap: 4, backgroundColor: COLORS.surface },
   glow:      { position: "absolute" },
   gift: {
     alignItems:     "center",
