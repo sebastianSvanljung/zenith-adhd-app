@@ -221,10 +221,14 @@ const styles = StyleSheet.create({
     gap:             10,
   },
   // Everything captured for sharing — the Share button and "tap to dismiss"
-  // hint live outside this, so a shared image never includes UI chrome.
+  // hint live outside this, so a shared image never includes UI chrome. The card
+  // behind it is only a faint tint over the modal's dark overlay (see `dimBg`),
+  // which a capture of just this view wouldn't include, so this gets its own
+  // solid dark background instead — visually near-identical to what's already there.
   shareableContent: {
-    alignItems: "center",
-    gap:        10,
+    alignItems:      "center",
+    gap:             10,
+    backgroundColor: COLORS.surface,
   },
   wordmark: {
     color:         "rgba(255,255,255,0.25)",

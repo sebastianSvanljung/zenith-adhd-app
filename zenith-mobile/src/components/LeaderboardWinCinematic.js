@@ -96,11 +96,13 @@ const styles = StyleSheet.create({
   },
   glow: { ...StyleSheet.absoluteFill, borderRadius: 16 },
   // Everything captured for sharing — buttons live outside this in `actionRow`
-  // so a shared image never includes "SHARE"/"CONTINUE" chrome.
+  // so a shared image never includes "SHARE"/"CONTINUE" chrome. Matches `card`'s
+  // own background, since a screenshot of just this view otherwise loses it.
   shareableContent: {
     width: "100%",
     alignItems: "center",
     gap: 12,
+    backgroundColor: COLORS.surface,
   },
   eyebrow: { color: COLORS.textMuted, fontSize: 11, letterSpacing: 3, fontFamily: FONTS.bold },
   rankLabel: { fontSize: 56, fontFamily: FONTS.bold, letterSpacing: 4 },
