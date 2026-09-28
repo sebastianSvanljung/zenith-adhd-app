@@ -5,6 +5,8 @@ const { requireAuth } = require("../lib/auth.js");
 const { mutationLimiter } = require("../lib/rateLimiters.js");
 const { pushUserPatch } = require("../lib/realtime.js");
 const { isReservedUsername } = require("../lib/validation.js");
+const { LOCAL_TODAY, LOCAL_COMPLETED_DAY, LOCAL_TODAY_TEXT } = require("../lib/localDay.js");
+const { challengeIndexFor } = require("../lib/dailyChallenge.js");
 
 const router = express.Router();
 
@@ -85,18 +87,19 @@ router.get("/user/:externalId", requireAuth, async (req, res) => {
               COALESCE(system_credits, 0) AS system_credits,
               COALESCE(role, 'FREE')      AS role,
               COALESCE(account_tier, 0)  AS account_tier,
+              ${LOCAL_TODAY_TEXT}         AS local_today,
               (SELECT COUNT(*) FROM tasks
                WHERE user_id::text = users.id::text
                  AND status = 'SUCCESS' AND credited_minutes > 0
-                 AND completed_at::date = CURRENT_DATE) AS sessions_today,
+                 AND ${LOCAL_COMPLETED_DAY} = ${LOCAL_TODAY}) AS sessions_today,
               (SELECT COALESCE(SUM(credited_minutes), 0) FROM tasks
                WHERE user_id::text = users.id::text
                  AND status = 'SUCCESS'
-                 AND completed_at::date = CURRENT_DATE) AS minutes_today,
+                 AND ${LOCAL_COMPLETED_DAY} = ${LOCAL_TODAY}) AS minutes_today,
               (SELECT COUNT(DISTINCT skill_id) FROM tasks
                WHERE user_id::text = users.id::text
                  AND status = 'SUCCESS' AND credited_minutes > 0
-                 AND completed_at::date = CURRENT_DATE) AS skills_today,
+                 AND ${LOCAL_COMPLETED_DAY} = ${LOCAL_TODAY}) AS skills_today,
               CASE
                 WHEN streak_last_updated IS NULL THEN 0
                 ELSE FLOOR(EXTRACT(EPOCH FROM (NOW() - streak_last_updated)) / 86400)::int
@@ -109,9 +112,9 @@ router.get("/user/:externalId", requireAuth, async (req, res) => {
                      SELECT 1 FROM tasks
                      WHERE user_id::text = users.id::text
                        AND status = 'SUCCESS'
-                       AND completed_at::date = gs.day::date
+                       AND ${LOCAL_COMPLETED_DAY} = gs.day::date
                    ) AS completed
-                 FROM generate_series(CURRENT_DATE - INTERVAL '6 days', CURRENT_DATE, INTERVAL '1 day') AS gs(day)
+                 FROM generate_series(${LOCAL_TODAY} - INTERVAL '6 days', ${LOCAL_TODAY}, INTERVAL '1 day') AS gs(day)
                ) day_flags
               ) AS last_7_days,
               (SELECT json_build_object(
@@ -146,6 +149,7 @@ router.get("/user/:externalId", requireAuth, async (req, res) => {
       [activeUser.id],
     );
     activeUser.mastery = activeMasteryRes.rows;
+    activeUser.daily_challenge_index = challengeIndexFor(activeUser.local_today);
 
     res.json(activeUser);
   } catch (err) {

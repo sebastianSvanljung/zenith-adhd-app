@@ -172,6 +172,9 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
               LIMIT 1)                                   AS top_skill_this_month`,
         [String(userId), timezone],
       ),
+      // The window ends on the player's own today. daily_stats rows are keyed by the
+      // player's own calendar day too (tasks.js), so both sides of the join agree; a
+      // UTC series would drop today's row for a few hours a day.
       // daily_stats only gets a row on days with a completed session, so a
       // plain SELECT would leave gaps. generate_series + LEFT JOIN guarantees
       // one row per day for the full window, same fill-the-gaps pattern
@@ -185,10 +188,14 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
         `SELECT
            date_series.day::date                      AS date,
            COALESCE(daily_stats.focus_minutes, 0)::int AS focus_minutes
-         FROM generate_series(CURRENT_DATE - ($2::int * INTERVAL '1 day'), CURRENT_DATE, INTERVAL '1 day') AS date_series(day)
+         FROM generate_series(
+           (NOW() AT TIME ZONE $3)::date - ($2::int * INTERVAL '1 day'),
+           (NOW() AT TIME ZONE $3)::date,
+           INTERVAL '1 day'
+         ) AS date_series(day)
          LEFT JOIN daily_stats ON daily_stats.user_id = $1::int AND daily_stats.date = date_series.day::date
          ORDER BY date_series.day ASC`,
-        [userId, isElite ? 364 : 89],
+        [userId, isElite ? 364 : 89, timezone],
       ),
       isElite
         ? pool.query(
