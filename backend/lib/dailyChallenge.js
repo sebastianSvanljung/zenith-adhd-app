@@ -1,7 +1,10 @@
-// Mirrors zenith-mobile/src/components/DailyChallenge.js exactly — same array,
-// same day-selection formula (just pinned to UTC instead of device-local time,
-// matching how every other "once per day" check in this backend already works).
-// Keep both files in sync if the challenge list ever changes.
+// Mirrors zenith-mobile/src/components/DailyChallenge.js — same array, same
+// day-selection formula. Keep both files in sync if the challenge list ever changes.
+//
+// Which challenge is "today's" depends on the player's own calendar day (see
+// lib/localDay.js), so the server and the app agree with each other and with the
+// player's midnight. The server also sends the index it picked, so the app can just
+// use it instead of working it out again.
 const CHALLENGES = [
   { text: "Complete 3 sessions today", target: 3,  metric: "sessions" },
   { text: "Log 60 minutes of focus",   target: 60, metric: "minutes"  },
@@ -12,11 +15,21 @@ const CHALLENGES = [
   { text: "Log 60 minutes of focus",   target: 60, metric: "minutes"  },
 ];
 
-function getTodayChallenge() {
-  const now = new Date();
-  const startOfYearUtc = Date.UTC(now.getUTCFullYear(), 0, 0);
-  const day = Math.floor((Date.now() - startOfYearUtc) / 86_400_000);
-  return CHALLENGES[day % CHALLENGES.length];
+// How many days into the year a calendar date is (January 1 is 1). Worked out from the
+// date's own year, month and day, so the time of day and daylight saving can't move it.
+function dayOfYear(dateString) {
+  const [year, month, day] = dateString.split("-").map(Number);
+  return Math.floor((Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 0)) / 86_400_000);
 }
 
-module.exports = { CHALLENGES, getTodayChallenge };
+function challengeIndexFor(dateString) {
+  return dayOfYear(dateString) % CHALLENGES.length;
+}
+
+// localDate is the player's own "YYYY-MM-DD". Without one it is today in UTC, which
+// is what this used to be for everyone.
+function getTodayChallenge(localDate = new Date().toISOString().slice(0, 10)) {
+  return CHALLENGES[challengeIndexFor(localDate)];
+}
+
+module.exports = { CHALLENGES, dayOfYear, challengeIndexFor, getTodayChallenge };

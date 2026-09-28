@@ -4,33 +4,33 @@ const { requireAuth } = require("../lib/auth.js");
 const { bonusLimiter } = require("../lib/rateLimiters.js");
 const { sseClients, sseTokens, presenceMap, broadcastPresence, pushUserPatch } = require("../lib/realtime.js");
 const { getTodayChallenge } = require("../lib/dailyChallenge.js");
+const { LOCAL_TODAY, LOCAL_COMPLETED_DAY, LOCAL_TODAY_TEXT } = require("../lib/localDay.js");
 
 const router = express.Router();
 
 // ── Daily challenge reward ─────────────────────────────────────────────────────
-// Awards 150 CR once per calendar day (UTC). Re-derives which challenge is
-// active today and checks the matching stat — computed from real completed
+// Awards 150 CR once per calendar day, the player's own (see lib/localDay.js).
+// Re-derives which challenge is active today and checks the matching stat — computed from real completed
 // tasks, same as /user/:externalId — before paying out, so this can't be
 // claimed by calling the endpoint directly without meeting the requirement.
 router.post("/api/daily-challenge/claim", requireAuth, bonusLimiter, async (req, res) => {
   const clerkId = req.auth.userId;
   try {
-    const challenge = getTodayChallenge();
-
     const statsRes = await pool.query(
       `SELECT
+         ${LOCAL_TODAY_TEXT} AS local_today,
          (SELECT COUNT(*) FROM tasks
           WHERE user_id::text = users.id::text
             AND status = 'SUCCESS' AND credited_minutes > 0
-            AND completed_at::date = CURRENT_DATE) AS sessions_today,
+            AND ${LOCAL_COMPLETED_DAY} = ${LOCAL_TODAY}) AS sessions_today,
          (SELECT COALESCE(SUM(credited_minutes), 0) FROM tasks
           WHERE user_id::text = users.id::text
             AND status = 'SUCCESS'
-            AND completed_at::date = CURRENT_DATE) AS minutes_today,
+            AND ${LOCAL_COMPLETED_DAY} = ${LOCAL_TODAY}) AS minutes_today,
          (SELECT COUNT(DISTINCT skill_id) FROM tasks
           WHERE user_id::text = users.id::text
             AND status = 'SUCCESS' AND credited_minutes > 0
-            AND completed_at::date = CURRENT_DATE) AS skills_today
+            AND ${LOCAL_COMPLETED_DAY} = ${LOCAL_TODAY}) AS skills_today
        FROM users WHERE external_id = $1`,
       [clerkId],
     );
@@ -38,6 +38,7 @@ router.post("/api/daily-challenge/claim", requireAuth, bonusLimiter, async (req,
       return res.status(404).json({ error: "USER_NOT_FOUND" });
     }
 
+    const challenge = getTodayChallenge(statsRes.rows[0].local_today);
     const progress = challenge.metric === "minutes" ? parseInt(statsRes.rows[0].minutes_today, 10)
                     : challenge.metric === "skills"  ? parseInt(statsRes.rows[0].skills_today, 10)
                     : parseInt(statsRes.rows[0].sessions_today, 10);
@@ -49,10 +50,10 @@ router.post("/api/daily-challenge/claim", requireAuth, bonusLimiter, async (req,
     const result = await pool.query(
       `UPDATE users
           SET system_credits             = system_credits + 150,
-              daily_challenge_claimed_date = CURRENT_DATE
+              daily_challenge_claimed_date = ${LOCAL_TODAY}
         WHERE external_id = $1
           AND (daily_challenge_claimed_date IS NULL
-               OR daily_challenge_claimed_date < CURRENT_DATE)
+               OR daily_challenge_claimed_date < ${LOCAL_TODAY})
         RETURNING system_credits, daily_challenge_claimed_date`,
       [clerkId],
     );
