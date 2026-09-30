@@ -209,7 +209,7 @@ export default function ShopScreen() {
     return (
       <SafeAreaView style={styles.root}>
         <View style={styles.errorState}>
-          <Text style={styles.errorIcon}>◈</Text>
+          <Ionicons name="storefront-outline" size={32} color="rgba(255,255,255,0.2)" style={styles.errorIcon} />
           <Text style={styles.errorText}>Couldn't load the shop</Text>
           <Text style={styles.errorSub}>Check your connection and try again</Text>
           <TouchableOpacity

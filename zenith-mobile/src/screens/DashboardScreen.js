@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   scroll:        { flex: 1 },
   scrollContent: { padding: 16, gap: 14, paddingBottom: 40 },
 
-  hint: { flexDirection: "row", alignItems: "center", gap: 8 },
+  hint: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   hintText: { color: COLORS.textMuted, fontSize: 13, fontFamily: FONTS.semiBold },
 
   sectionLabel: {

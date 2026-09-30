@@ -361,7 +361,7 @@ export default function SettingsScreen({ navigation }) {
         </Text>
 
         <View style={styles.versionBadge}>
-          <Text style={styles.versionText}>v{Constants.expoConfig?.version ?? "1.4.0"}</Text>
+          <Text style={styles.versionText}>v{Constants.expoConfig?.version ?? "1.5.0"}</Text>
         </View>
       </ScrollView>
 

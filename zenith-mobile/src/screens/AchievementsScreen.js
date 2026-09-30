@@ -184,7 +184,7 @@ export default function AchievementsScreen({ navigation }) {
       <SafeAreaView style={styles.root}>
         <ScreenHeader title="Awards" onBack={() => navigation.goBack()} />
         <View style={styles.errorState}>
-          <Text style={styles.errorIcon}>☆</Text>
+          <Ionicons name="trophy-outline" size={32} color="rgba(255,255,255,0.2)" style={styles.errorIcon} />
           <Text style={styles.errorTitle}>Couldn't load awards</Text>
           <Text style={styles.errorDetail}>Check your connection and try again</Text>
           <TouchableOpacity

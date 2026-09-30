@@ -50,6 +50,8 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
   // While a scheduled Focus Together session is about to begin, starting a different
   // one is refused by the server too; saying so here beats a failed tap.
   const canStart = hasName && !startLock;
+  const buttonColor   = skill ? SKILL_COLORS[skill.toUpperCase()] : accentColor;
+  const durationLabel = DURATIONS.find(d => d.mins === duration)?.label ?? `${duration} Min`;
 
   const handleStart = async () => {
     if (!canStart || busy) return;
@@ -138,7 +140,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
       {/* Task name input */}
       <TextInput
         style={[styles.input, { borderColor: skill ? SKILL_COLORS[skill.toUpperCase()] + "55" : "rgba(255,255,255,0.1)" }]}
-        placeholder="What are you working on?"
+        placeholder="Today I'll focus on..."
         placeholderTextColor="rgba(255,255,255,0.45)"
         value={taskName}
         onChangeText={setTaskName}
@@ -181,8 +183,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
         {[DURATIONS.slice(0, 3), DURATIONS.slice(3)].map((row, rowIndex) => (
           <View key={rowIndex} style={styles.durRow}>
             {row.map(dur => {
-              const isActive    = duration === dur.mins;
-              const buttonColor = skill ? SKILL_COLORS[skill.toUpperCase()] : accentColor;
+              const isActive = duration === dur.mins;
               return (
                 <TouchableOpacity
                   key={dur.mins}
@@ -221,25 +222,29 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
         </TouchableOpacity>
       )}
 
-      {/* Start button */}
+      {/* Start button. Disabled state gets a faint outline in the active skill's color —
+          a preview of what it becomes the moment a task name is typed, rather than the
+          flat gray of something broken. Enabled repeats duration + skill (not the task
+          name, which has no length limit and would risk wrapping in an all-caps button)
+          so the two easiest things to mis-tap get one last glance before committing. */}
       <TouchableOpacity
         style={[
           styles.startBtn,
           canStart
             ? { backgroundColor: accentColor, borderColor: accentColor }
-            : { borderColor: "rgba(255,255,255,0.18)", backgroundColor: "rgba(255,255,255,0.04)" },
+            : { borderColor: buttonColor + "55", backgroundColor: "rgba(255,255,255,0.04)" },
         ]}
         onPress={handleStart}
         disabled={!canStart || busy}
         activeOpacity={0.8}
         accessibilityRole="button"
-        accessibilityLabel={startLock ? "A Focus Together session is about to start" : canStart ? `Begin ${duration} minute session` : "Name your task to begin"}
+        accessibilityLabel={startLock ? "A Focus Together session is about to start" : canStart ? `Begin ${durationLabel} ${skill} session` : "Type a task above to begin"}
         accessibilityState={{ disabled: !canStart || busy }}
       >
         {busy
           ? <ActivityIndicator color={canStart ? "#030712" : accentColor} />
-          : <Text style={[styles.startText, { color: canStart ? "#030712" : "rgba(255,255,255,0.55)" }]}>
-              {startLock ? "Focus Together starts soon" : canStart ? `Begin ${duration} Min Session →` : "Name your task to begin"}
+          : <Text style={[styles.startText, { color: canStart ? "#030712" : COLORS.textMuted }]}>
+              {startLock ? "Focus Together starts soon" : canStart ? `Begin ${durationLabel} · ${skill.toUpperCase()} →` : "Type a task above to begin"}
             </Text>
         }
       </TouchableOpacity>

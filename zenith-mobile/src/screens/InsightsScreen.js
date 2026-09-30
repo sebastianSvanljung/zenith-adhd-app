@@ -3,6 +3,7 @@ import {
   View, Text, TouchableOpacity, ScrollView,
   StyleSheet, ActivityIndicator, SafeAreaView, RefreshControl,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import ScreenHeader from "../components/ScreenHeader";
 import IconLabel from "../components/IconLabel";
 import { useUser } from "../context/UserContext";
@@ -363,6 +364,7 @@ export default function InsightsScreen({ navigation }) {
       <SafeAreaView style={styles.root}>
         <ScreenHeader title="Insights" onBack={() => navigation.goBack()} />
         <View style={styles.upgradeState}>
+          <Ionicons name="analytics-outline" size={32} color="rgba(255,255,255,0.2)" style={styles.errorIcon} />
           <Text style={styles.upgradeTitle}>Couldn't load Insights</Text>
           <Text style={styles.upgradeDetail}>Check your connection and try again</Text>
           <TouchableOpacity
@@ -565,6 +567,7 @@ const styles = StyleSheet.create({
   milestoneFill: { height: "100%", borderRadius: 3 },
 
   upgradeState: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 32 },
+  errorIcon:    { marginBottom: 4 },
   upgradeTitle: { color: COLORS.text, fontSize: 16, fontFamily: FONTS.bold, textAlign: "center" },
   upgradeDetail: {
     color: COLORS.textMuted, fontSize: 13, fontFamily: FONTS.regular,
