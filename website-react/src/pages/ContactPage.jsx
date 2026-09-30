@@ -70,7 +70,10 @@ export default function ContactPage() {
           {sent ? (
             <div className="contact-sent">
               <IoCheckmarkCircleOutline className="contact-sent-icon" aria-hidden="true" />
-              <p>Message sent. We'll get back to you within 1–2 business days at <strong>{form.email}</strong>.</p>
+              <div>
+                <p>Message sent. We'll get back to you within 1–2 business days at <strong>{form.email}</strong>.</p>
+                <p>Our reply sometimes lands in spam — worth a peek there if you don't hear from us.</p>
+              </div>
             </div>
           ) : (
             <form className="contact-form" onSubmit={handleSubmit} noValidate>
