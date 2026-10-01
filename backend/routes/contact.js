@@ -56,8 +56,7 @@ router.post("/contact", rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }), async (
               </div>
             </div>
             <div style="padding:18px 32px;background-color:#f9fafb;border-top:1px solid #e5e7eb;text-align:center;">
-              <p style="margin:0 0 10px;font-size:12px;color:#9ca3af;">Sent from the contact form at <a href="https://zenithapp.org" style="color:#22d3ee;text-decoration:none;">zenithapp.org</a></p>
-              <a href="https://apps.apple.com/app/id6778361410" style="font-size:12px;font-weight:600;color:#0a0e16;text-decoration:none;">Get Zenith on the App Store →</a>
+              <p style="margin:0;font-size:12px;color:#9ca3af;">Sent from the contact form at <a href="https://zenithapp.org" style="color:#22d3ee;text-decoration:none;">zenithapp.org</a></p>
             </div>
           </div>
         </div>
