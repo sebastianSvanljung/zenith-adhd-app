@@ -1124,6 +1124,7 @@ body::after {
 .footer-social {
   display: flex;
   align-items: center;
+  gap: 10px;
 }
 .footer-social-badge {
   display: flex;
