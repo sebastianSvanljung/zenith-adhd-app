@@ -521,13 +521,6 @@ body::after {
   width: auto;
 }
 
-.hero-platform-note {
-  font-size: 0.75rem;
-  color: rgba(91, 246, 64, 0.708);
-  margin-top: 8px;
-  letter-spacing: 0.04em;
-}
-
 @keyframes hero-in {
   from {
     opacity: 0;

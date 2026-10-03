@@ -190,7 +190,6 @@ export default function HomePage() {
               </a>
               <a className="btn btn--ghost" href="#features">See how it works</a>
             </div>
-            <p className="hero-platform-note">Now Available on iOS</p>
           </div>
         </div>
       </section>
