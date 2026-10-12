@@ -137,7 +137,7 @@ export default function HomePage() {
   useScrollReveal()
   useSEO({
     title:       'Zenith — Your Brain Has a Skill Tree',
-    description: 'Turn daily tasks into XP, loot drops, and real momentum. The gamified productivity system built for how your brain actually works.',
+    description: 'A focus app for ADHD brains. Time the task, finish it, and watch your skills level up.',
     path:        '/',
   })
 
@@ -174,7 +174,7 @@ export default function HomePage() {
           <div className="hero-content">
             <span className="eyebrow hero-anim hero-anim--1"><IoFlashOutline aria-hidden="true" />GAMIFIED PRODUCTIVITY</span>
             <h1 className="hero-headline hero-anim hero-anim--2">Your Brain Has<br />a Skill Tree.</h1>
-            <p className="hero-sub hero-anim hero-anim--3">Turn daily tasks into XP, loot drops, and real momentum. Built for the way your brain actually works.</p>
+            <p className="hero-sub hero-anim hero-anim--3">Built for ADHD brains, not willpower. Every task is a timed session — finish it, earn XP and loot drops.</p>
             <div className="hero-cta-row hero-anim hero-anim--4">
               <a
                 href="https://apps.apple.com/app/id6778361410"
