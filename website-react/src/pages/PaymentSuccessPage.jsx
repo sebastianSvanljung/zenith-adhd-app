@@ -4,7 +4,7 @@ import Nav from '../components/Nav.jsx'
 import { useSEO } from '../hooks/useSEO.js'
 import { IoCheckmarkCircleOutline } from 'react-icons/io5'
 export default function PaymentSuccessPage() {
-  useSEO({ title: 'Payment Successful — Zenith', path: '/payment/success', noindex: true })
+  useSEO({ title: 'Payment Successful — Tamiro', path: '/payment/success', noindex: true })
 
   return (
     <>
@@ -21,7 +21,7 @@ export default function PaymentSuccessPage() {
           >
             Open App ↗
           </a>
-          <Link to="/" className="status-back">← Back to Zenith</Link>
+          <Link to="/" className="status-back">← Back to Tamiro</Link>
         </div>
       </div>
     </>

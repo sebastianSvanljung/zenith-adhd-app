@@ -15,8 +15,8 @@ const TYPE_META = {
 
 export default function ReleaseNotesPage() {
   useSEO({
-    title:       'Release Notes — Zenith',
-    description: 'What changed in the latest Zenith updates — new features, fixes, and improvements.',
+    title:       'Release Notes — Tamiro',
+    description: 'What changed in the latest Tamiro updates — new features, fixes, and improvements.',
     path:        '/release-notes',
   })
 

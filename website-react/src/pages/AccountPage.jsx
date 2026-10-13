@@ -7,7 +7,7 @@ import { useSEO } from '../hooks/useSEO.js'
 
 
 export default function AccountPage() {
-  useSEO({ title: 'Account — Zenith', path: '/account', noindex: true })
+  useSEO({ title: 'Account — Tamiro', path: '/account', noindex: true })
 
   const { isSignedIn, getToken } = useAuth()
   const { user }                 = useUser()

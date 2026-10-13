@@ -4,7 +4,7 @@ import Nav from '../components/Nav.jsx'
 import { useSEO } from '../hooks/useSEO.js'
 import { IoCloseCircleOutline } from 'react-icons/io5'
 export default function PaymentCancelPage() {
-  useSEO({ title: 'Payment Cancelled — Zenith', path: '/payment/cancel', noindex: true })
+  useSEO({ title: 'Payment Cancelled — Tamiro', path: '/payment/cancel', noindex: true })
 
   return (
     <>
@@ -16,7 +16,7 @@ export default function PaymentCancelPage() {
           <h1 className="status-title">Cancelled.</h1>
           <p className="status-sub">No charge was made. Come back when you're ready to upgrade.</p>
           <Link to="/#pricing" className="btn btn--primary">View Plans</Link>
-          <Link to="/" className="status-back">← Back to Zenith</Link>
+          <Link to="/" className="status-back">← Back to Tamiro</Link>
         </div>
       </div>
     </>

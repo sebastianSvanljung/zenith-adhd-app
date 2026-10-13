@@ -16,7 +16,7 @@ const TIER_CLS = {
 }
 
 export default function AdminPage() {
-  useSEO({ title: 'Admin — Zenith', path: window.location.pathname, noindex: true })
+  useSEO({ title: 'Admin — Tamiro', path: window.location.pathname, noindex: true })
 
   const { getToken, isLoaded, isSignedIn } = useAuth()
   const navigate = useNavigate()

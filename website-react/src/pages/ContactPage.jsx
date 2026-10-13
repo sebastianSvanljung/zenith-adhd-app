@@ -16,8 +16,8 @@ const TOPICS = [
 
 export default function ContactPage() {
   useSEO({
-    title:       'Contact — Zenith',
-    description: 'Get in touch with the Zenith team — bug reports, billing questions, and feature requests.',
+    title:       'Contact — Tamiro',
+    description: 'Get in touch with the Tamiro team — bug reports, billing questions, and feature requests.',
     path:        '/contact',
   })
 

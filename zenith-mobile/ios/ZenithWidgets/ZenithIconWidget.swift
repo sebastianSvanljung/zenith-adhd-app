@@ -58,11 +58,11 @@ struct ZenithIconWidget: Widget {
                     .widgetAccentable()
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Zenith")
+            .accessibilityLabel("Tamiro")
             .containerBackground(.clear, for: .widget)
         }
-        .configurationDisplayName("Zenith")
-        .description("A quick reminder Zenith is here — tap to jump back in.")
+        .configurationDisplayName("Tamiro")
+        .description("A quick reminder Tamiro is here — tap to jump back in.")
         .supportedFamilies([.accessoryCircular])
     }
 }

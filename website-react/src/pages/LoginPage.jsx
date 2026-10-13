@@ -3,7 +3,7 @@ import SolarBackdrop from '../components/SolarBackdrop.jsx'
 import Nav from '../components/Nav.jsx'
 import { useSEO } from '../hooks/useSEO.js'
 export default function LoginPage() {
-  useSEO({ title: 'Log In — Zenith', path: '/login', noindex: true })
+  useSEO({ title: 'Log In — Tamiro', path: '/login', noindex: true })
 
   return (
     <>

@@ -130,13 +130,18 @@ function getInterpolatedSunCfg() {
 }
 
 // ── Default sky palette ───────────────────────────────────────────────────────
+// Morning/evening/sunset/night shifted from amber/coral toward the violet-
+// magenta "belt of Venus" twilight glow — a real atmospheric phenomenon, not
+// an invented palette — so the free sky echoes the app icon's aurora tones at
+// the hours it's actually believable for a sky to look like that. Day and
+// noon were already cool-toned blue and are untouched.
 const SKY_DEFAULT = {
-  morning: ["#1e2a44", "#ff9a9e"],
+  morning: ["#241a3d", "#e091c9"],
   day:     ["#003264", "#0072ff"],
   noon:    ["#001f3f", "#0074d9"],
-  evening: ["#1a0e00", "#e36f36"],
-  sunset:  ["#03060b", "#fb5928"],
-  night:   ["#03060b", "#0f172a"],
+  evening: ["#1f0f35", "#b454c4"],
+  sunset:  ["#0d0620", "#c73fa0"],
+  night:   ["#03060b", "#19112e"],
 };
 
 // ── Theme sky overrides ───────────────────────────────────────────────────────
@@ -297,12 +302,16 @@ const THEME_STAR = {
 // are the original iPhone-tuned pixel values divided by a 390pt reference width,
 // so the on-screen result is unchanged on a standard iPhone and scales correctly
 // everywhere else.
+// Disc colors stay warm on purpose — a sun's body doesn't turn violet, that
+// would just look wrong. Only the glow (the atmospheric scatter around the
+// disc) is nudged toward magenta on the three phases whose sky just changed,
+// so the halo blends into its own sky instead of fighting it.
 const SUN_CONFIG = {
-  morning: { sizeFraction: 0.1744, topF: 0.84, leftF: 0.28, color: "#ffe0a0", shadow: "rgba(255,140,60,1.0)",  shadowRadiusRatio: 0.882 },
+  morning: { sizeFraction: 0.1744, topF: 0.84, leftF: 0.28, color: "#ffe0a0", shadow: "rgba(230,130,180,1.0)", shadowRadiusRatio: 0.882 },
   day:     { sizeFraction: 0.2564, topF: 0.08, leftF: 0.70, color: "#ffffff", shadow: "rgba(255,255,220,1.0)", shadowRadiusRatio: 0.800 },
   noon:    { sizeFraction: 0.2872, topF: 0.06, leftF: 0.52, color: "#ffffff", shadow: "rgba(255,255,240,1.0)", shadowRadiusRatio: 0.848 },
-  evening: { sizeFraction: 0.2154, topF: 0.60, leftF: 0.72, color: "#ffe566", shadow: "rgba(255,160,0,1.0)",   shadowRadiusRatio: 0.833 },
-  sunset:  { sizeFraction: 0.2000, topF: 0.88, leftF: 0.80, color: "#ff8c55", shadow: "rgba(255,80,20,1.0)",   shadowRadiusRatio: 0.897 },
+  evening: { sizeFraction: 0.2154, topF: 0.60, leftF: 0.72, color: "#ffe566", shadow: "rgba(220,100,180,1.0)", shadowRadiusRatio: 0.833 },
+  sunset:  { sizeFraction: 0.2000, topF: 0.88, leftF: 0.80, color: "#ff8c55", shadow: "rgba(200,60,150,1.0)",  shadowRadiusRatio: 0.897 },
   night:   null,
 };
 

@@ -1,5 +1,5 @@
 /* ============================================================
-   ZENITH — Marketing Site (React)
+   TAMIRO — Marketing Site (React)
    ============================================================ */
 
 /* ── Reset ── */
@@ -46,14 +46,21 @@ button {
   --border-dim: rgba(255, 255, 255, 0.08);
 }
 
+/* Morning/evening/sunset/night cooled from amber/coral toward the violet-
+   magenta "belt of Venus" twilight glow — a real atmospheric phenomenon, not
+   an invented palette — so the free sky echoes the app icon's aurora tones at
+   the hours it's actually believable for a sky to look like that. Day and
+   noon were already cool-toned blue and are untouched. Night's own accent
+   shifts to a teal/mint, the other half of a real aurora's color range,
+   distinct from the magenta used at dawn/dusk. */
 .phase-morning {
-  --solar-core: #1e2a44;
-  --solar-accent: #ff9a9e;
-  --ui-accent: #ff9a9e;
-  --accent-a12: rgba(255, 154, 158, 0.12);
-  --accent-a25: rgba(255, 154, 158, 0.25);
-  --accent-a30: rgba(255, 154, 158, 0.3);
-  --nav-bg: rgba(30, 42, 68, 0.82);
+  --solar-core: #241a3d;
+  --solar-accent: #e091c9;
+  --ui-accent: #e091c9;
+  --accent-a12: rgba(224, 145, 201, 0.12);
+  --accent-a25: rgba(224, 145, 201, 0.25);
+  --accent-a30: rgba(224, 145, 201, 0.3);
+  --nav-bg: rgba(36, 26, 61, 0.82);
 }
 .phase-day {
   --solar-core: #003264;
@@ -74,30 +81,30 @@ button {
   --nav-bg: rgba(0, 31, 63, 0.82);
 }
 .phase-evening {
-  --solar-core: #1a0e00;
-  --solar-accent: #e36f36;
-  --ui-accent: #e36f36;
-  --accent-a12: rgba(227, 111, 54, 0.12);
-  --accent-a25: rgba(227, 111, 54, 0.25);
-  --accent-a30: rgba(227, 111, 54, 0.3);
-  --nav-bg: rgba(26, 14, 0, 0.82);
+  --solar-core: #1f0f35;
+  --solar-accent: #b454c4;
+  --ui-accent: #b454c4;
+  --accent-a12: rgba(180, 84, 196, 0.12);
+  --accent-a25: rgba(180, 84, 196, 0.25);
+  --accent-a30: rgba(180, 84, 196, 0.3);
+  --nav-bg: rgba(31, 15, 53, 0.82);
 }
 .phase-sunset {
-  --solar-core: #03060b;
-  --solar-accent: #fb5928;
-  --ui-accent: #fb5928;
-  --accent-a12: rgba(251, 89, 40, 0.12);
-  --accent-a25: rgba(251, 89, 40, 0.25);
-  --accent-a30: rgba(251, 89, 40, 0.3);
-  --nav-bg: rgba(3, 6, 11, 0.82);
+  --solar-core: #0d0620;
+  --solar-accent: #c73fa0;
+  --ui-accent: #c73fa0;
+  --accent-a12: rgba(199, 63, 160, 0.12);
+  --accent-a25: rgba(199, 63, 160, 0.25);
+  --accent-a30: rgba(199, 63, 160, 0.3);
+  --nav-bg: rgba(13, 6, 32, 0.82);
 }
 .phase-night {
   --solar-core: #03060b;
-  --solar-accent: #0f172a;
-  --ui-accent: #38bdf8;
-  --accent-a12: rgba(56, 189, 248, 0.12);
-  --accent-a25: rgba(56, 189, 248, 0.25);
-  --accent-a30: rgba(56, 189, 248, 0.3);
+  --solar-accent: #19112e;
+  --ui-accent: #5eead4;
+  --accent-a12: rgba(94, 234, 212, 0.12);
+  --accent-a25: rgba(94, 234, 212, 0.25);
+  --accent-a30: rgba(94, 234, 212, 0.3);
   --nav-bg: rgba(3, 6, 11, 0.82);
 }
 
@@ -161,10 +168,12 @@ body::after {
   height: 58px;
   top: 84%;
   left: 28%;
+  /* Disc stays warm — a real sun's body doesn't turn violet — only the
+     atmospheric glow around it is cooled to match the twilight sky. */
   background: radial-gradient(circle at 40% 38%, #ffcc80, #ff7043);
   box-shadow:
-    0 0 50px 18px rgba(255, 120, 60, 0.55),
-    0 0 120px 50px rgba(255, 80, 20, 0.2);
+    0 0 50px 18px rgba(230, 130, 180, 0.55),
+    0 0 120px 50px rgba(200, 90, 160, 0.2);
 }
 .sun-day {
   width: 88px;
@@ -193,8 +202,8 @@ body::after {
   left: 72%;
   background: radial-gradient(circle at 38% 38%, #ffd54f, #ff6f00);
   box-shadow:
-    0 0 65px 22px rgba(255, 140, 0, 0.6),
-    0 0 140px 60px rgba(255, 80, 0, 0.2);
+    0 0 65px 22px rgba(220, 100, 180, 0.6),
+    0 0 140px 60px rgba(180, 60, 150, 0.2);
 }
 .sun-sunset {
   width: 68px;
@@ -203,8 +212,8 @@ body::after {
   left: 80%;
   background: radial-gradient(circle at 38% 38%, #ff7043, #b71c1c);
   box-shadow:
-    0 0 80px 30px rgba(220, 50, 20, 0.55),
-    0 0 180px 80px rgba(180, 20, 0, 0.2);
+    0 0 80px 30px rgba(200, 60, 150, 0.55),
+    0 0 180px 80px rgba(160, 30, 120, 0.2);
 }
 
 /* ── Moon ── */
