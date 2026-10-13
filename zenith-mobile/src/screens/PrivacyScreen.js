@@ -21,7 +21,7 @@ export default function PrivacyScreen({ navigation }) {
         </Section>
 
         <Section title="How we use your data">
-          <BulletItem text="To run Zenith and give you your XP, loot, and skill progress." />
+          <BulletItem text="To run Tamiro and give you your XP, loot, and skill progress." />
           <BulletItem text="To send session reminders and Focus Together invites if you have notifications turned on." />
           <BulletItem text="To improve the app. We look at aggregate usage patterns, never individual task content or notes." />
           <BulletItem text="With friends — if you add someone, they can see your weekly leaderboard ranking and active-days count, when you're currently focusing (PRO+ friends also see the skill and how long), and any Focus Together sessions you schedule with them, including whether you've started. You can see the same about them." />
@@ -61,8 +61,8 @@ export default function PrivacyScreen({ navigation }) {
           <Text style={styles.body}>All data is transmitted over HTTPS. Login is handled by a dedicated authentication service — no passwords are stored by us.</Text>
         </Section>
 
-        <TouchableOpacity onPress={() => Linking.openURL("mailto:contact@zenithapp.org")}>
-          <Text style={styles.contact}>Questions? contact@zenithapp.org</Text>
+        <TouchableOpacity onPress={() => Linking.openURL("mailto:contact@tamiroapp.org")}>
+          <Text style={styles.contact}>Questions? contact@tamiroapp.org</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

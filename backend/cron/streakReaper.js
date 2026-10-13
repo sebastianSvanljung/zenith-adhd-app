@@ -13,7 +13,7 @@ cron.schedule("0 * * * *", async () => {
     // completion (day N -> day N+1 is still "today" for them; day N+2 means
     // day N+1 came and went with nothing logged).
     const expired = await pool.query(
-      `SELECT id, external_id, username, streak, streak_shield, streak_in_grace
+      `SELECT id, external_id, username, streak, streak_shield, streak_in_grace, COALESCE(role, 'FREE') AS role
        FROM users
        WHERE streak > 0
          AND DATE(NOW() AT TIME ZONE COALESCE(timezone, 'UTC'))
@@ -30,12 +30,26 @@ cron.schedule("0 * * * *", async () => {
     const resetUsers      = expired.rows.filter(u => !u.streak_shield && u.streak_in_grace);
 
     // Shielded: consume shield, reset the 24h window, streak count preserved.
-    if (shieldedUsers.length) {
+    // ELITE's shield auto-replenishes immediately — same rule the /fail route
+    // already applies when a streak breaks by abandoning an active session.
+    // Missing a day with no session at all has to honor the same promise, or
+    // ELITE's "auto-replenishes, no re-earning it" is only true some of the time.
+    const eliteShielded   = shieldedUsers.filter(u => u.role === "ELITE");
+    const nonEliteShielded = shieldedUsers.filter(u => u.role !== "ELITE");
+    if (eliteShielded.length) {
+      await pool.query(
+        `UPDATE users
+         SET streak_shield = true, streak_last_updated = NOW()
+         WHERE id = ANY($1::int[])`,
+        [eliteShielded.map(u => u.id)],
+      );
+    }
+    if (nonEliteShielded.length) {
       await pool.query(
         `UPDATE users
          SET streak_shield = false, streak_last_updated = NOW()
          WHERE id = ANY($1::int[])`,
-        [shieldedUsers.map(u => u.id)],
+        [nonEliteShielded.map(u => u.id)],
       );
     }
 

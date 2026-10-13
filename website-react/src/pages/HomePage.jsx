@@ -27,7 +27,10 @@ const TIERS = [
       'Prestige at level 99 — permanent perks, no paywall',
       'Loot drops — identical odds to every other tier',
       'Every cosmetic theme in the shop',
-      '5 active tasks at once · 7 days of history',
+      'Focus Together — body doubling and scheduled sessions with friends',
+      'Rate how a session felt, with a private note',
+      'Streak Shield — earned at a 30-day streak, same as every tier',
+      '7 days of history · 3 min pause allowance',
     ],
     cta:     'Download free',
     variant: 'free',
@@ -40,9 +43,10 @@ const TIERS = [
     period:  '/mo',
     perks: [
       'Everything in Free',
-      '15 active tasks at once · 6 months of history',
-      'Streak Shield, absorbs one missed day',
-      'CSV export',
+      '6 months of history · 8 min pause allowance',
+      'Insights — best focus hour, top skill, and a 90-day heatmap',
+      'See the patterns in how your sessions feel',
+      'CSV export · 5 saved task templates',
     ],
     cta:     'Download the app',
     variant: 'pro',
@@ -54,9 +58,11 @@ const TIERS = [
     period:  '/mo',
     perks: [
       'Everything in PRO',
-      'Unlimited active tasks',
-      'Full history, forever',
-      'Streak Shield auto-replenishes — no re-earning it',
+      'Full history, forever · 15 min pause allowance',
+      'Insights, deepened — a full year, plus a ranked skill breakdown',
+      'Deeper pattern tallies, not just the headline',
+      'Streak Shield replenishes instantly after use — never earn it twice',
+      'Unlimited saved task templates',
     ],
     cta:     'Download the app',
     variant: 'elite',
@@ -66,11 +72,11 @@ const TIERS = [
 const FAQ = [
   {
     q: "I've tried every productivity app. Why would this one be different?",
-    a: "Most apps assume motivation is the problem. Zenith assumes it isn't — it assumes your brain needs an external feedback loop. Every session gives you XP, skill levels, and a loot drop to roll. The loop runs on completion, not on willpower.",
+    a: "Most apps assume motivation is the problem. Tamiro assumes it isn't — it assumes your brain needs an external feedback loop. Every session gives you XP, skill levels, and a loot drop to roll. The loop runs on completion, not on willpower.",
   },
   {
-    q: 'Is Zenith actually free?',
-    a: 'Yes. Free users get unlimited sessions, all 12 skills, loot drops, every cosmetic theme, and the full progression system, Prestige included. PRO and ELITE unlock capacity — more active tasks, longer history, CSV export, Streak Shield — not outcomes. You can hit the ceiling on free.',
+    q: 'Is Tamiro actually free?',
+    a: 'Yes. Free users get unlimited sessions, all 12 skills, loot drops, every cosmetic theme, Focus Together with friends, a Streak Shield earned the same way as every other tier, and the full progression system, Prestige included. PRO and ELITE unlock capacity — longer history, a longer pause allowance, CSV export, and Insights into your own focus patterns — not outcomes. You can hit the ceiling on free.',
   },
   {
     q: 'What happens if I miss a day?',
@@ -82,7 +88,7 @@ const FAQ = [
   },
   {
     q: 'Does paying give you an actual advantage?',
-    a: "No. Every account earns identical XP, loot rates, and skill progression — including Prestige at level 99, which is open to every tier. PRO and ELITE add Streak Shield and more capacity (task slots, history, CSV export). Paying buys room to grow, never an outcome you couldn't reach for free.",
+    a: "No. Every account earns identical XP, loot rates, and skill progression — including Prestige at level 99 and the Streak Shield, both open to every tier the same way. PRO and ELITE add more capacity (history, pause allowance, CSV export), deeper Insights into your own patterns, and ELITE's shield replenishes instantly instead of needing another 30-day streak. Paying buys room to grow and a clearer view of yourself, never an outcome you couldn't reach for free.",
   },
 ]
 
@@ -111,11 +117,11 @@ function useScrollReveal() {
 const SOFTWARE_APPLICATION_SCHEMA = {
   '@context':       'https://schema.org',
   '@type':          'SoftwareApplication',
-  name:             'Zenith',
+  name:             'Tamiro',
   applicationCategory: 'ProductivityApplication',
   operatingSystem:  'iOS',
   description:      'Turn daily tasks into XP, loot drops, and real momentum. The gamified productivity system built for how your brain actually works.',
-  url:              'https://zenithapp.org',
+  url:              'https://tamiroapp.org',
   offers: [
     { '@type': 'Offer', name: 'Free',  price: '0',    priceCurrency: 'EUR' },
     { '@type': 'Offer', name: 'Pro',   price: '4.99', priceCurrency: 'EUR' },
@@ -136,7 +142,7 @@ const FAQ_SCHEMA = {
 export default function HomePage() {
   useScrollReveal()
   useSEO({
-    title:       'Zenith — Your Brain Has a Skill Tree',
+    title:       'Tamiro — Your Brain Has a Skill Tree',
     description: 'A focus app for ADHD brains. Time the task, finish it, and watch your skills level up.',
     path:        '/',
   })

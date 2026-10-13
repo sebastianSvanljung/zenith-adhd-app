@@ -1707,6 +1707,13 @@ body::after {
   font-size: 2.4rem;
   color: var(--ui-accent, #22d3ee);
 }
+.invite-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  align-self: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
 .status-title {
   font-size: 2rem;
   font-weight: 900;

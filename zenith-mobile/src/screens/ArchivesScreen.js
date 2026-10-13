@@ -250,7 +250,7 @@ export default function ArchivesScreen({ navigation }) {
     try {
       const response = await exportSessionsCsv();
 
-      const csvFile = new File(Paths.cache, "zenith-sessions.csv");
+      const csvFile = new File(Paths.cache, "tamiro-sessions.csv");
       csvFile.create({ overwrite: true });
       csvFile.write(response.data);
 
@@ -427,7 +427,7 @@ export default function ArchivesScreen({ navigation }) {
           <View style={styles.upgradeNotice}>
             <Text style={styles.upgradeNoticeText}>
               PRO unlocks 6 months of history and CSV export.
-              ELITE unlocks all-time history and an auto-replenishing streak shield.
+              ELITE unlocks all-time history and an instant streak shield replenish.
             </Text>
           </View>
         )}

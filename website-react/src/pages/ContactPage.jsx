@@ -49,7 +49,7 @@ export default function ContactPage() {
       if (!res.ok) throw new Error('Failed')
       setSent(true)
     } catch {
-      setError('Something went wrong. Try emailing us directly at contact@zenithapp.org.')
+      setError('Something went wrong. Try emailing us directly at contact@tamiroapp.org.')
     } finally {
       setLoading(false)
     }
@@ -121,7 +121,7 @@ export default function ContactPage() {
 
               {error && <p style={{ color: '#f87171', fontSize: '0.85rem' }}>{error}</p>}
               <div className="contact-footer-row">
-                <span className="contact-recipient">Sends to contact@zenithapp.org</span>
+                <span className="contact-recipient">Sends to contact@tamiroapp.org</span>
                 <button type="submit" className="contact-submit" disabled={loading}>
                   {loading ? 'Sending…' : 'Send Message'}
                 </button>

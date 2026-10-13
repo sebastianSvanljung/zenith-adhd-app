@@ -21,10 +21,10 @@ router.post("/contact", rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }), async (
 
   try {
     await resend.emails.send({
-      from: "Zenith <noreply@zenithapp.org>",
-      to:   "contact@zenithapp.org",
+      from: "Tamiro <noreply@tamiroapp.org>",
+      to:   "contact@tamiroapp.org",
       replyTo: email,
-      subject: `[Zenith Contact] ${safeTopic}`,
+      subject: `[Tamiro Contact] ${safeTopic}`,
       // Inline styles and a table for the From/Topic rows on purpose — email
       // clients don't load stylesheets, and Outlook's desktop renderer (Word's
       // engine) ignores flexbox and grid entirely, so a table is still the one
@@ -37,8 +37,8 @@ router.post("/contact", rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }), async (
         <div style="background-color:#f4f5f7;padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
           <div style="max-width:520px;margin:0 auto;background-color:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
             <div style="background-color:#0a0e16;padding:28px 32px;text-align:center;">
-              <img src="https://zenithapp.org/logo6.png" width="40" height="40" alt="Zenith" style="display:block;margin:0 auto 10px;border-radius:9px;" />
-              <span style="color:#ffffff;font-size:14px;font-weight:700;letter-spacing:2px;">ZENITH</span>
+              <img src="https://tamiroapp.org/tamiro-icon-1024.png" width="40" height="40" alt="Tamiro" style="display:block;margin:0 auto 10px;border-radius:9px;" />
+              <span style="color:#ffffff;font-size:14px;font-weight:700;letter-spacing:2px;">TAMIRO</span>
             </div>
             <div style="padding:32px;">
               <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:1.5px;color:#22d3ee;text-transform:uppercase;">New contact form message</p>
@@ -56,7 +56,7 @@ router.post("/contact", rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }), async (
               </div>
             </div>
             <div style="padding:18px 32px;background-color:#f9fafb;border-top:1px solid #e5e7eb;text-align:center;">
-              <p style="margin:0;font-size:12px;color:#9ca3af;">Sent from the contact form at <a href="https://zenithapp.org" style="color:#22d3ee;text-decoration:none;">zenithapp.org</a></p>
+              <p style="margin:0;font-size:12px;color:#9ca3af;">Sent from the contact form at <a href="https://tamiroapp.org" style="color:#22d3ee;text-decoration:none;">tamiroapp.org</a></p>
             </div>
           </div>
         </div>

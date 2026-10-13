@@ -79,7 +79,7 @@ export async function scheduleNotifications() {
   // 9 AM — daily challenge prompt
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'Zenith',
+      title: 'Tamiro',
       body: 'Daily challenge is live! 🎯 Complete it before midnight for bonus credits.',
       sound: SOUND,
     },

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View, Text, TouchableOpacity, StyleSheet,
-  SafeAreaView, AppState, ActivityIndicator, ScrollView,
+  SafeAreaView, AppState, ActivityIndicator, ScrollView, Animated,
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
@@ -9,6 +9,7 @@ import { FONTS } from "../constants/fonts";
 import { useTheme } from "../context/ThemeContext";
 import { useTasks } from "../context/TaskContext";
 import { useUser } from "../context/UserContext";
+import { useReducedMotion } from "../hooks/useReducedMotion";
 import RewardCard from "../components/RewardCard";
 import SkillIcon from "../components/SkillIcon";
 import { getNeuralWindowForContract } from "../constants/neural";
@@ -75,6 +76,25 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
   const totalSeconds = duration * 60;
   const prestige     = Number(contract.prestige_level || 0);
   const skillColor   = SKILL_COLORS[(contract.skill_name || "").toUpperCase()] || COLORS.accent;
+
+  // A brief entrance when the session locks in — this screen only ever mounts
+  // once per session (pause/resume update the same instance, not a remount),
+  // so this plays exactly once, right when committing to the timer.
+  // Spring, not a flat easing curve, and a starting scale actually low enough to
+  // read as motion — matches how LevelUpModal/LeaderboardWinCinematic/PrestigeCinematic
+  // each play their own arrival (all three: Animated.spring, scale starting 0.7-0.8),
+  // just calmer, since starting a session carries less weight than finishing one.
+  const reduceMotion = useReducedMotion();
+  const enterOpacity = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const enterScale   = useRef(new Animated.Value(reduceMotion ? 1 : 0.85)).current;
+  useEffect(() => {
+    if (reduceMotion) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Animated.parallel([
+      Animated.timing(enterOpacity, { toValue: 1, duration: 300, useNativeDriver: true }),
+      Animated.spring(enterScale,   { toValue: 1, tension: 55, friction: 8, useNativeDriver: true }),
+    ]).start();
+  }, []);
 
   const isPaused = !!contract.paused_at;
   const accountTier = user?.account_tier ?? 0;
@@ -218,7 +238,7 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
       {/* The padding lives on this inner view. iOS's built-in SafeAreaView replaces its
           own padding with the safe-area insets, so padding set on it never applied and the
           cards ran edge to edge. */}
-      <View style={styles.content}>
+      <Animated.View style={[styles.content, { opacity: enterOpacity, transform: [{ scale: enterScale }] }]}>
         {/* ── Header ── */}
         <View style={styles.header}>
           {/* Skill + prestige row — centred */}
@@ -357,7 +377,7 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
             </TouchableOpacity>
           )}
         </View>
-      </View>
+      </Animated.View>
     </SafeAreaView>
   );
 }

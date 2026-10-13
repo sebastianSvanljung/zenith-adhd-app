@@ -63,7 +63,7 @@ const ESTIMATED_CARD_HEIGHT = 320;
 const STEPS = [
   {
     id: "welcome",
-    title: "Welcome to Zenith!",
+    title: "Welcome to Tamiro!",
     body: "Turn what you're already doing into a game. Every session earns XP and credits. Maintain your streak to earn bonus credits and unlock milestone rewards.",
   },
   {

@@ -164,7 +164,7 @@ export default function DropReveal({ drop, onDone }) {
         {/* Kept in the layout (just invisible) until the flip, so the screen doesn't jump. */}
         <Text style={[styles.rarityName, { color, opacity: revealed ? 1 : 0 }]}>{rarityName}</Text>
         <Text style={[styles.credits, { opacity: revealed ? 1 : 0 }]}>{CREDITS_ICON} +{drop.credits_earned}</Text>
-        {isShareable && <Text style={[styles.wordmark, { opacity: revealed ? 1 : 0 }]}>ZENITH</Text>}
+        {isShareable && <Text style={[styles.wordmark, { opacity: revealed ? 1 : 0 }]}>TAMIRO</Text>}
       </View>
 
       {isShareable && (

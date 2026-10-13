@@ -7,8 +7,8 @@ import { IoShieldCheckmarkOutline } from 'react-icons/io5'
 
 export default function PrivacyPage() {
   useSEO({
-    title:       'Privacy Policy — Zenith',
-    description: 'How Zenith collects, uses, and protects your data.',
+    title:       'Privacy Policy — Tamiro',
+    description: 'How Tamiro collects, uses, and protects your data.',
     path:        '/privacy',
   })
 
@@ -24,7 +24,7 @@ export default function PrivacyPage() {
           <div className="legal-body">
 
             <h2>What we collect</h2>
-            <p>Zenith collects only what the app needs to function.</p>
+            <p>Tamiro collects only what the app needs to function.</p>
             <ul>
               <li><strong>Account info.</strong> Your email address and username, provided when you sign up.</li>
               <li><strong>Task data.</strong> Task names, durations, timestamps, and completion status. This is what drives your XP and skill progression.</li>
@@ -39,9 +39,9 @@ export default function PrivacyPage() {
 
             <h2>How we use your data</h2>
             <ul>
-              <li>To run Zenith and give you your XP, loot, and skill progress.</li>
+              <li>To run Tamiro and give you your XP, loot, and skill progress.</li>
               <li>To send session reminders and Focus Together invites if you have notifications turned on.</li>
-              <li>To improve the app. We look at how people use Zenith in aggregate, never at what you personally typed into your tasks or notes.</li>
+              <li>To improve the app. We look at how people use Tamiro in aggregate, never at what you personally typed into your tasks or notes.</li>
               <li>With friends — if you add someone, they can see your weekly leaderboard ranking and active-days count, when you're currently focusing (PRO+ friends also see the skill and how long), and any Focus Together sessions you schedule with them, including whether you've started. You can see the same about them.</li>
             </ul>
             <p>We don't sell your data. We don't use it for ads, and we don't track you across other apps or websites.</p>

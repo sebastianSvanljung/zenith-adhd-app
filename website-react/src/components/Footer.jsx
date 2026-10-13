@@ -34,7 +34,7 @@ export default function Footer() {
             href="https://www.instagram.com/get_zenith/"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Zenith on Instagram"
+            aria-label="Tamiro on Instagram"
             className="footer-social-badge"
           >
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -44,10 +44,10 @@ export default function Footer() {
             </svg>
           </a>
           <a
-            href="https://www.tiktok.com/@getzenith"
+            href="https://www.tiktok.com/@tamiroapp"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Zenith on TikTok"
+            aria-label="Tamiro on TikTok"
             className="footer-social-badge"
           >
             <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
@@ -55,7 +55,7 @@ export default function Footer() {
             </svg>
           </a>
         </div>
-        <span className="footer-copy">© 2026 Zenith. All rights reserved.</span>
+        <span className="footer-copy">© 2026 Tamiro. All rights reserved.</span>
       </div>
     </footer>
   )

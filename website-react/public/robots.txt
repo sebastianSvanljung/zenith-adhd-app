@@ -6,4 +6,4 @@ Disallow: /signup
 Disallow: /payment/success
 Disallow: /payment/cancel
 
-Sitemap: https://zenithapp.org/sitemap.xml
+Sitemap: https://tamiroapp.org/sitemap.xml

@@ -22,14 +22,14 @@ router.post("/payments/create-session", requireAuth, paymentLimiter, async (req,
   const reqTier = Number(targetTier);
   const PLANS = {
     1: {
-      name: "Zenith PRO",
+      name: "Tamiro PRO",
       description:
         "1.5× XP + credits · 15 task slots · 120 min sessions · 2× loot drop rate · Cobalt & Amber themes",
       amount: 499,
       currency: "eur",
     },
     2: {
-      name: "Zenith ELITE",
+      name: "Tamiro ELITE",
       description:
         "2× XP + credits · Unlimited task slots · 120 min sessions · 3× loot drop rate · All themes unlocked",
       amount: 999,

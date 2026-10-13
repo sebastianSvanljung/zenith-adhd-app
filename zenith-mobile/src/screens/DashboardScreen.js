@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity,
-  StyleSheet, SafeAreaView, Alert, RefreshControl,
+  StyleSheet, SafeAreaView, Alert, RefreshControl, Animated, Easing,
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
@@ -23,6 +23,7 @@ import { skillCardLook } from "../utils/skillCardLook";
 import { todayFor } from "../utils/localDay";
 import { estimatedSkillXp } from "../utils/estimatedXp";
 import SkillIcon from "../components/SkillIcon";
+import { useReducedMotion } from "../hooks/useReducedMotion";
 import { FONTS } from "../constants/fonts";
 import { RADIUS } from "../constants/layout";
 import { CREDITS_ICON } from "../constants/currency";
@@ -72,9 +73,33 @@ function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = "#22d3ee" }
   });
 
   const progressPercent  = Math.min((currentXP / nextLevelXP) * 100, 100);
+  // The projected bar is a live, ticking in-session estimate (updates every 10s
+  // while a session runs) — it stays a plain static width, never animated, since
+  // a fire-once fill animation would just replay on every tick instead of reading
+  // as a real progress event. Only the real, completed fill below animates.
   const projectedPercent = previewXP > 0
     ? Math.min(((currentXP + previewXP) / nextLevelXP) * 100, 100)
     : 0;
+
+  const reduceMotion  = useReducedMotion();
+  const fillAnimation = useRef(new Animated.Value(progressPercent)).current;
+  const mounted       = useRef(false);
+
+  // Mirrors StatHUD's XP bar: skip the first run so the card opens already in
+  // place, then fill toward the new value only when this skill's XP actually
+  // changes (a session completing), not on every Dashboard poll/refetch.
+  useEffect(() => {
+    if (!mounted.current) { mounted.current = true; return; }
+    if (reduceMotion) { fillAnimation.setValue(progressPercent); return; }
+    Animated.timing(fillAnimation, {
+      toValue:         progressPercent,
+      duration:        550,
+      easing:          Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [progressPercent]);
+
+  const fillWidth = fillAnimation.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] });
 
   return (
     <View style={[
@@ -124,9 +149,9 @@ function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = "#22d3ee" }
           {projectedPercent > progressPercent && (
             <View style={[skillCardStyles.progressProjected, { width: `${projectedPercent}%` }]} />
           )}
-          <View style={[
+          <Animated.View style={[
             skillCardStyles.progressFill,
-            { width: `${progressPercent}%`, backgroundColor: look.color },
+            { width: fillWidth, backgroundColor: look.color },
           ]} />
         </View>
       )}

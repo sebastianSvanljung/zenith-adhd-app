@@ -4,7 +4,7 @@ type Rank = {
 };
 
 const RANKS: Rank[] = [
-  { minLevel: 100, name: "ZENITH"    },
+  { minLevel: 100, name: "TAMIRO"    },
   { minLevel:  90, name: "ASCENDANT" },
   { minLevel:  75, name: "DOMINANT"  },
   { minLevel:  60, name: "MASTERFUL" },

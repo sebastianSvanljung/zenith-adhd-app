@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://zenithapp.org/</loc>
+    <loc>https://tamiroapp.org/</loc>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://zenithapp.org/release-notes</loc>
+    <loc>https://tamiroapp.org/release-notes</loc>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://zenithapp.org/contact</loc>
+    <loc>https://tamiroapp.org/contact</loc>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://zenithapp.org/privacy</loc>
+    <loc>https://tamiroapp.org/privacy</loc>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://zenithapp.org/terms</loc>
+    <loc>https://tamiroapp.org/terms</loc>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://zenithapp.org/refund</loc>
+    <loc>https://tamiroapp.org/refund</loc>
     <priority>0.3</priority>
   </url>
 </urlset>

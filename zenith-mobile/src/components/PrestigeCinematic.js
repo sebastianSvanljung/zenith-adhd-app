@@ -278,7 +278,7 @@ function PrestigeCard({ skillName, prestigeLevel, creditReward, redzoneImmunity,
             </FadeRow>
           )}
 
-          <Text style={[styles.wordmark, { opacity: revealed ? 1 : 0 }]}>ZENITH</Text>
+          <Text style={[styles.wordmark, { opacity: revealed ? 1 : 0 }]}>TAMIRO</Text>
         </View>
 
         <View style={[styles.actionRow, { opacity: revealed ? 1 : 0 }]}>

@@ -97,7 +97,7 @@ export default function AuthScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <View style={styles.card}>
-        <Text style={[styles.brand, { color: ac }]}>⬡ Zenith</Text>
+        <Text style={[styles.brand, { color: ac }]}>⬡ Tamiro</Text>
 
         {mode === "verify" ? (
           <>

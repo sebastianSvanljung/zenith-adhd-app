@@ -4,7 +4,7 @@
     "slug": "zenith-mobile",
     "version": "1.5.0",
     "orientation": "portrait",
-    "icon": "./assets/logo6.png",
+    "icon": "./assets/tamiro-icon-1024.png",
     "userInterfaceStyle": "dark",
     "scheme": "zenith",
     "ios": {
@@ -13,15 +13,14 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "14"
+      "buildNumber": "15"
     },
     "android": {
       "package": "org.zenithapp.mobile",
       "adaptiveIcon": {
         "backgroundColor": "#090c13",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/tamiro-icon-1024.png",
+        "monochromeImage": "./assets/tamiro-icon-1024.png"
       }
     },
     "web": {
@@ -42,7 +41,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/logo6.png",
+          "icon": "./assets/tamiro-icon-1024.png",
           "color": "#090c13",
           "sounds": [
             "./assets/833599__subquire__bright-synth-ping-ui-bell-tone.wav"
@@ -55,7 +54,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/logo6.png",
+          "image": "./assets/tamiro-icon-1024.png",
           "backgroundColor": "#090c13"
         }
       ],

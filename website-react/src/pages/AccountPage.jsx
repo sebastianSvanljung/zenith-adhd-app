@@ -169,7 +169,7 @@ export default function AccountPage() {
           {/* ── Actions ── */}
           <div className="acc-actions">
             <a
-              href={import.meta.env.VITE_APP_URL || 'https://zenithapp.org'}
+              href={import.meta.env.VITE_APP_URL || 'https://tamiroapp.org'}
               className="acc-btn acc-btn--primary"
             >
               Open App ↗

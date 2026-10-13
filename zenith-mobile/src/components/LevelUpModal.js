@@ -181,7 +181,7 @@ export default function LevelUpModal({ data, onDismiss }) {
               </View>
             )}
 
-            {isShareable && <Text style={styles.wordmark}>ZENITH</Text>}
+            {isShareable && <Text style={styles.wordmark}>TAMIRO</Text>}
           </View>
 
           {isShareable && (

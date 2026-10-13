@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-const SITE_URL = 'https://zenithapp.org'
+const SITE_URL = 'https://tamiroapp.org'
 
 function setMetaTag(attribute, key, content) {
   let tag = document.querySelector(`meta[${attribute}="${key}"]`)

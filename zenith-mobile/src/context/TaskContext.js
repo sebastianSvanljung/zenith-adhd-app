@@ -4,6 +4,11 @@ import { fetchTasks, createTask, completeTask, failTask, pauseTask, resumeTask, 
 import { beginSessionActivity, endSessionActivity } from "../services/liveActivity";
 import { scheduleSessionCompleteNotification, cancelSessionCompleteNotification } from "../services/notifications";
 import { CREDITS_ICON } from "../constants/currency";
+import { recordSessionCompleted, maybeRequestReview } from "../utils/reviewPrompt";
+
+// Rarities worth asking for a review over — matches the escalating-celebration
+// tiers DropReveal already treats as a real moment (see its CELEBRATION_BY_RARITY).
+const REVIEW_WORTHY_RARITIES = new Set(["epic", "legendary", "mythic"]);
 
 const TaskContext = createContext(null);
 
@@ -17,6 +22,12 @@ const MODAL_SETTLE_MS = 500;
 
 // One quiet second try for saving how a session went, after a short pause.
 const REFLECTION_RETRY_MS = 3000;
+
+// A routine toast ("Could not drop task") clears in 4 seconds. A streak loss
+// is held onscreen longer — it is the single heaviest negative moment in the
+// app, and 4 seconds would read as just as dismissive as any other error.
+const DEFAULT_NOTIFICATION_DURATION_MS = 4000;
+const STREAK_LOST_DURATION_MS = 6500;
 
 export function TaskProvider({ children }) {
   const { user, fetchUser, refreshToken, userId, markAchievementsUnseen } = useUser();
@@ -60,8 +71,9 @@ export function TaskProvider({ children }) {
 
   const addNotification = useCallback((notif) => {
     const id = Date.now();
+    const duration = notif.type === "streak_lost" ? STREAK_LOST_DURATION_MS : DEFAULT_NOTIFICATION_DURATION_MS;
     setNotifications(prev => [...prev, { ...notif, id }]);
-    setTimeout(() => setNotifications(prev => prev.filter(n => n.id !== id)), 4000);
+    setTimeout(() => setNotifications(prev => prev.filter(n => n.id !== id)), duration);
   }, []);
 
   const handleCreateTask = useCallback(async ({ taskName, durationMinutes, skillName, focusSessionId }) => {
@@ -115,9 +127,14 @@ export function TaskProvider({ children }) {
 
       const {
         reward, leveledUp, newLevel, skillHit99,
-        milestone, streak_bonus, overlap_minutes,
+        milestone, streak_bonus, overlap_minutes, drop, focus_milestones,
       } = res.data;
       const newStreak = res.data.user?.streak ?? 0;
+
+      // Counts every real completion, independent of the celebration machinery
+      // below, so the review-prompt's own "not before session 2" rule always
+      // sees an accurate count regardless of what else did or didn't fire.
+      recordSessionCompleted();
 
       // The reward screen (RewardCard) plays the reveal itself — XP, skill bar,
       // extras, and any loot drop — and calls finishCompletion when the player
@@ -178,6 +195,20 @@ export function TaskProvider({ children }) {
           addNotification({ type: "success", message: `${newStreak}-day streak` + (streak_bonus ? `  ${CREDITS_ICON} +${streak_bonus} Credits` : "") });
         }
 
+        // Ask for a review after a real "wow" moment — hitting level 99 on a
+        // skill, crossing a lifetime focus-time milestone, or a rare drop —
+        // never mid-session (this only ever runs after a completion) and never
+        // on session 1 (maybeRequestReview enforces that itself). Waits for
+        // any level-up/milestone modal above to have fully cleared first, so
+        // it never competes with its own celebration for attention.
+        const earnedReviewWorthyMoment =
+          hasLevelCelebration
+          || (focus_milestones ?? []).length > 0
+          || REVIEW_WORTHY_RARITIES.has(drop?.rarity?.toLowerCase());
+        if (earnedReviewWorthyMoment) {
+          setTimeout(maybeRequestReview, (hasLevelCelebration || milestonePayload) ? 7000 : 800);
+        }
+
         // Reward was reduced or zeroed because this task's window overlapped
         // another completed one — surfaced so a genuine overlap doesn't look
         // like a shortfall with no explanation.
@@ -211,9 +242,11 @@ export function TaskProvider({ children }) {
       const [freshContracts] = await Promise.all([loadContracts(), fetchUser()]);
       if (freshContracts && freshContracts.length === 0) endSessionActivity();
 
-      // Warn if the streak was wiped (not a grace-period drop)
+      // Warn if the streak was wiped (not a grace-period drop). Same wording as
+      // the backend's streakReaper push notification for an overnight miss —
+      // one event, one voice, regardless of which path caused it.
       if (!res.data.grace_period && oldStreak > 0 && !res.data.streak_shield_used) {
-        addNotification({ type: "error", message: `Streak lost — was ${oldStreak} days` });
+        addNotification({ type: "streak_lost", message: `${oldStreak} days was solid. Come back whenever you're ready.` });
       }
     } catch {
       addNotification({ type: "error", message: "Could not drop task" });

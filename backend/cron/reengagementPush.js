@@ -24,7 +24,7 @@ cron.schedule("0 * * * *", async () => {
 
     for (const user of lapsedUsers) {
       await sendExpoPushToUser(user.id, {
-        title: "Zenith",
+        title: "Tamiro",
         body:  "Your skills have been sitting exactly where you left them. One session gets you back in it.",
       });
     }

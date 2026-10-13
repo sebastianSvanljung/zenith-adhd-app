@@ -62,7 +62,7 @@ function describeSocialCard({ summary, dismissed }) {
   if (inTopHalf) {
     return {
       kind: "rank", icon: "podium-outline", rankText: `#${rank}`,
-      title: "on the leaderboard", subtitle: `of ${total} · ${plural(activeDays, "day")} active`,
+      title: "On the leaderboard!", subtitle: `of ${total} · ${plural(activeDays, "day")} active`,
       target: "Leaderboard", dot: false, dismissible: false,
     };
   }

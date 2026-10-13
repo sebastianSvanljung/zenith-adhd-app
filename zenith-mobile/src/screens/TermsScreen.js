@@ -11,7 +11,7 @@ export default function TermsScreen({ navigation }) {
         <Text style={styles.effective}>Effective September 2026</Text>
 
         <Section title="The service">
-          <Text style={styles.body}>Zenith helps you build focus and momentum by turning your work into a structured game. By creating an account you're agreeing to these terms.</Text>
+          <Text style={styles.body}>Tamiro helps you build focus and momentum by turning your work into a structured game. By creating an account you're agreeing to these terms.</Text>
         </Section>
 
         <Section title="Your account">
@@ -22,10 +22,10 @@ export default function TermsScreen({ navigation }) {
         </Section>
 
         <Section title="Subscriptions and billing">
-          <Text style={styles.body}>Zenith has two paid plans, PRO and ELITE, both billed monthly at the price shown on the App Store for your region — pricing varies by country and currency.</Text>
+          <Text style={styles.body}>Tamiro has two paid plans, PRO and ELITE, both billed monthly at the price shown on the App Store for your region — pricing varies by country and currency.</Text>
           <Bullet text="Plans renew automatically each month." />
           <Bullet text="Cancel any time. You keep access until the end of the billing period." />
-          <Bullet text="Refunds are handled by Apple, not Zenith — see our Refund Policy in Settings." />
+          <Bullet text="Refunds are handled by Apple, not Tamiro — see our Refund Policy in Settings." />
           <Bullet text="Failed payment means your account drops to Free." />
         </Section>
 
@@ -34,26 +34,26 @@ export default function TermsScreen({ navigation }) {
           <Bullet text="Exploit bugs or glitches to get XP or credits you didn't earn." />
           <Bullet text="Use bots or scripts to interact with the service." />
           <Bullet text="Try to access someone else's account or data." />
-          <Bullet text="Use Zenith for anything illegal." />
+          <Bullet text="Use Tamiro for anything illegal." />
           <Bullet text="Use friend requests or session invites to spam or harass people." />
           <Bullet text="Try to reverse-engineer or extract the source code." />
           <Text style={styles.body}>Break these rules and your account gets suspended or banned. No refund.</Text>
         </Section>
 
         <Section title="Intellectual property">
-          <Text style={styles.body}>Everything in Zenith (UI, branding, game mechanics, code) is ours. Your task content belongs to you.</Text>
+          <Text style={styles.body}>Everything in Tamiro (UI, branding, game mechanics, code) is ours. Your task content belongs to you.</Text>
         </Section>
 
         <Section title="Disclaimer">
-          <Text style={styles.body}>Zenith is provided as-is. We don't guarantee availability or specific results. Our liability is limited to what you paid in the 30 days before any claim.</Text>
+          <Text style={styles.body}>Tamiro is provided as-is. We don't guarantee availability or specific results. Our liability is limited to what you paid in the 30 days before any claim.</Text>
         </Section>
 
         <Section title="Changes to these terms">
           <Text style={styles.body}>We'll update these terms when needed. Big changes get announced in Release Notes or by email.</Text>
         </Section>
 
-        <TouchableOpacity onPress={() => Linking.openURL("mailto:contact@zenithapp.org")}>
-          <Text style={styles.contact}>Questions? contact@zenithapp.org</Text>
+        <TouchableOpacity onPress={() => Linking.openURL("mailto:contact@tamiroapp.org")}>
+          <Text style={styles.contact}>Questions? contact@tamiroapp.org</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

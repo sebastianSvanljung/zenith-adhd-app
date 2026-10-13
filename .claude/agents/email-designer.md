@@ -22,8 +22,8 @@ of laziness.
 
 ## Legal links — when the template calls for them, not on every email
 
-Link to **Privacy Policy** (`https://zenithapp.org/privacy`), **Terms of Service**
-(`https://zenithapp.org/terms`) and **Refund Policy** (`https://zenithapp.org/refund`) when the
+Link to **Privacy Policy** (`https://tamiroapp.org/privacy`), **Terms of Service**
+(`https://tamiroapp.org/terms`) and **Refund Policy** (`https://tamiroapp.org/refund`) when the
 template's content actually touches what they cover — a subscription/billing reply, a marketing
 email to new subscribers, anything collecting or referencing personal data, a receipt-style email.
 Don't clutter a quick transactional notification (like the contact-form notification to the owner)
@@ -50,7 +50,7 @@ the "quiet reply" exception, ask rather than guessing; the two look nothing alik
   that should show up as the brand accent in every template.
 - **Dark brand tone**: `#0a0e16` / `#030712` — used for a header bar or signature dark block, not as
   a full-page background (see the email-client constraint below).
-- **Logo asset**: `https://zenithapp.org/logo6.png` — use the PNG, not `logo6.webp`. WebP support in
+- **Logo asset**: `https://tamiroapp.org/tamiro-icon-1024.png` — use the PNG, not `tamiro-icon-1024.webp`. WebP support in
   email clients (older Outlook desktop especially) is inconsistent; PNG renders everywhere. If a
   differently-sized or cropped version is ever needed, ask before generating one rather than
   stretching this one.
@@ -70,9 +70,9 @@ the "quiet reply" exception, ask rather than guessing; the two look nothing alik
 
 ## Reference implementation
 
-`backend/routes/contact.js`'s notification email (the one sent to `contact@zenithapp.org` when
+`backend/routes/contact.js`'s notification email (the one sent to `contact@tamiroapp.org` when
 someone submits the contact form) is the first real template built to this standard — dark header
-with logo + wordmark, light card body, table-based From row, a footer with the zenithapp.org link
+with logo + wordmark, light card body, table-based From row, a footer with the tamiroapp.org link
 and the App Store link, copyright line. Treat its structure as the starting shell for a new
 transactional template; don't redesign the pattern from scratch each time.
 

@@ -72,7 +72,7 @@ export default function FriendsScreen({ navigation }) {
     if (!inviteCode) return;
     try {
       await Share.share({
-        message: `Add me as a friend on Zenith! My invite code is ${inviteCode} — enter it under Friends → Have a code?`,
+        message: `Add me as a friend on Tamiro! My invite code is ${inviteCode} — enter it under Friends → Have a code?`,
       });
     } catch {}
   };

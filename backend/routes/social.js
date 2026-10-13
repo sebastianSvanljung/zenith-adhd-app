@@ -266,6 +266,36 @@ router.post("/api/friends/redeem-invite", requireAuth, mutationLimiter, async (r
   }
 });
 
+// Public, no auth — this is the acquisition invite link (tamiroapp.org/invite/:code),
+// meant for someone who doesn't have the app yet and can't sign in to redeem
+// anything. Separate purpose from redeem-invite above even though it reads the
+// same invite_code column: that route connects two existing users as friends,
+// this one just tells the website landing page whether a code is real and
+// counts the open. No payout, no reward — see project decision: a reward-
+// motivated invite reads as an affiliate link to a cold recipient, which hurts
+// the exact organic/credibility-based channel this app relies on pre-traction.
+router.get("/api/invite/:code", searchLimiter, async (req, res) => {
+  const { code } = req.params;
+  if (!code || typeof code !== "string") {
+    return res.status(400).json({ error: "INVALID_CODE" });
+  }
+
+  try {
+    const ownerRes = await pool.query(
+      `UPDATE users SET invite_link_clicks = invite_link_clicks + 1
+       WHERE invite_code = $1
+       RETURNING username`,
+      [code.trim().toUpperCase()],
+    );
+    if (!ownerRes.rows.length) return res.status(404).json({ error: "CODE_NOT_FOUND" });
+
+    res.json({ valid: true, inviterUsername: ownerRes.rows[0].username });
+  } catch (err) {
+    console.error("INVITE_LANDING_ERROR:", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 router.post("/api/friends/:id/accept", requireAuth, mutationLimiter, async (req, res) => {
   const { id } = req.params;
   const externalId = req.auth.userId;

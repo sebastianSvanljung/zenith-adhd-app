@@ -1,8 +1,8 @@
-# Zenith
+# Tamiro
 
 A productivity app that turns focus sessions into a live progression system — XP, skills, loot drops, and streaks that compound the longer you stay consistent. Built for people who struggle to start and stay on task.
 
-Live at [zenithapp.org](https://zenithapp.org) · Mobile on the App Store (Live 2026/08/27)
+Live at [tamiroapp.org](https://tamiroapp.org) · Mobile on the App Store (Live 2026/08/27)
 
 ---
 
@@ -90,7 +90,15 @@ One rotating goal per day — sessions completed, minutes focused, or distinct s
 
 Credits are spent in the shop on sky themes that change the entire visual backdrop, and on Streak Rescue (550 CR), which revives a broken streak to 1. Every theme is purchasable by every tier; only the streak shield is tier-exclusive.
 
-Loot is revealed on the same session-complete screen as the XP count-up and the skill bar filling: a sealed emblem that flips to the real rarity, and the rarer the drop, the longer the wait.
+Loot is revealed on the same session-complete screen as the XP count-up and the skill bar filling: a gift box opens in the rarity's own color, and the rarer the drop, the longer the suspense and the bigger the celebration (sparks, haptic pulses).
+
+### Session reflection
+
+After finishing a session, a skippable one-tap rating — Locked in, Okay, or Distracted — plus an optional private note saves with it, editable later from History. It never touches XP, credits, or loot, and asks once without nagging. The note is never sent as analytics.
+
+### App Store review prompt
+
+After a real positive moment — a lifetime focus-time milestone, reaching level 99 on a skill, or a rare (Epic+) loot drop — the app asks, through Apple's own native review sheet, never a custom one. Never on a user's first-ever session specifically, since loot is a guaranteed Epic then by design; a local 90-day cooldown keeps the app from re-asking the OS on every qualifying moment even though the OS itself already throttles how often anything actually shows.
 
 ### Achievements
 
@@ -120,6 +128,12 @@ Scheduling is a small state machine on the server: an invite is proposed, accept
 
 PRO+ users get their best focus hour, top skill this month and a 90-day activity heatmap. ELITE gets 365 days and a full ranked breakdown of every skill. Everything is bucketed in the player's local time.
 
+Once 10 sessions are rated, Insights starts spotting patterns in how sessions feel — PRO sees a headline pattern (e.g. "your Locked in sessions tended to start in the mornings") once one clearly stands apart from the rest; ELITE also sees the raw per-bucket tallies for time of day, skill and session length. Before 10 ratings, or when nothing stands out yet, it says so plainly rather than forcing a claim.
+
+### Invite path
+
+A personal link (`tamiroapp.org/invite/{code}`) opens a public landing page for someone who doesn't have the app yet, reusing the same invite code the in-app friend-add flow already generates — no second code system. Sharing it pays nothing to the inviter: a reward for inviting reads as an affiliate link to a cold recipient, which works against the organic, word-of-mouth growth this app actually depends on pre-traction. Opens are counted server-side; whether an open becomes an install isn't tracked yet (that needs deferred deep-linking, a deliberate later pass).
+
 ### Notifications and scheduled jobs
 
 Background jobs run on `node-cron` inside the API process, and reach people through Expo push or Web Push.
@@ -147,13 +161,15 @@ The background renders a live sky that transitions through dawn, day, golden hou
 
 ## Monetization
 
-| Tier  | Price     | Task slots | History depth | Prestige | Streak shield    | CSV export | Insights              | Saved templates | Pause per session |
-|-------|-----------|------------|---------------|----------|------------------|------------|------------------------|-----------------|-------------------|
-| FREE  | —         | 5          | 7 days        | Yes      | —                | —          | —                      | —               | 3 min             |
-| PRO   | €4.99/mo  | 15         | 6 months      | Yes      | One-time         | Yes        | Yes                    | 5               | 8 min             |
-| ELITE | €9.99/mo  | Unlimited  | All time      | Yes      | Auto-replenishes | Yes        | Yes, full skill breakdown | Unlimited    | 15 min            |
+| Tier  | Price     | History depth | Prestige | Streak shield | CSV export | Insights              | Saved templates | Pause per session |
+|-------|-----------|---------------|----------|----------------|------------|------------------------|-----------------|-------------------|
+| FREE  | —         | 7 days        | Yes      | Yes            | —          | —                      | —               | 3 min             |
+| PRO   | €4.99/mo  | 6 months      | Yes      | Yes            | Yes        | Yes                    | 5               | 8 min             |
+| ELITE | €9.99/mo  | All time      | Yes      | Yes, instant   | Yes        | Yes, full skill breakdown | Unlimited    | 15 min            |
 
 Paying buys capacity and depth, never an outcome. Loot drop odds, rarity weights, cosmetics and Prestige are identical across every tier — a free account and an Elite account roll from the same table and hit the same ceiling. Prestige was PRO-gated at launch; it was reopened to every tier because gating a mastery reward behind a paywall put exactly the most engaged users — the ones who'd earned it — in front of a paywall at the worst possible moment to show them one.
+
+The Streak Shield works the same way: every tier earns one identically, at a 30-day streak (`STREAK_MILESTONES[30].shieldUnlock` in `backend/lib/economy.js`, with no tier check in the grant itself), and it protects exactly one missed day before it needs to come back. The tier difference is only in how it comes back — Free and PRO re-earn it by reaching another 30-day streak, ELITE's replenishes the instant it's used. That re-grant used to be a real bug: the shield unlock rode on the same one-time-per-account record as the 30-day milestone's credits and loot, so Free/PRO could only ever get it once, period — fixed by checking the streak length directly instead of whether that milestone number had ever been claimed before.
 
 Scheduling a Focus Together session is free on every tier. It is a network feature: gating it would punish the paying user whenever their friend cannot join. The one tier difference there is presence, where PRO+ sees a friend's skill and how long they have been focusing.
 
@@ -161,4 +177,4 @@ Achievements are open to every tier. All 30 are evaluated server-side against li
 
 ---
 
-© 2026 Zenith. All rights reserved.
+© 2026 Tamiro. All rights reserved.

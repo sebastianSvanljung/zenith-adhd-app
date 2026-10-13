@@ -52,18 +52,18 @@ export default function LoadingScreen({ error = null, onRetry, onSignOut }) {
 
   return (
     <View style={styles.root}>
-      <Image source={require("../../assets/logo6.png")} style={styles.logo} resizeMode="contain" />
-      <Text style={styles.wordmark}>ZENITH</Text>
+      <Image source={require("../../assets/tamiro-icon-1024.png")} style={styles.logo} resizeMode="contain" />
+      <Text style={styles.wordmark}>TAMIRO</Text>
 
       {!error && <Animated.View style={[styles.dot, { opacity: pulse }]} />}
       {!error && slow && <Text style={styles.note}>Still connecting…</Text>}
 
       {error && (
         <View style={styles.errorBlock}>
-          <Text style={styles.errorTitle}>{isBanned ? "This account is suspended" : "Can't reach Zenith"}</Text>
+          <Text style={styles.errorTitle}>{isBanned ? "This account is suspended" : "Can't reach Tamiro"}</Text>
           <Text style={styles.errorDetail}>
             {isBanned
-              ? (error.message || "If you think this is a mistake, email contact@zenithapp.org.")
+              ? (error.message || "If you think this is a mistake, email contact@tamiroapp.org.")
               : "Check your connection and try again."}
           </Text>
 

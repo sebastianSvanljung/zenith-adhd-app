@@ -36,7 +36,11 @@ describe("isValidUsernameFormat", () => {
 });
 
 describe("isReservedUsername", () => {
-  it("rejects the brand name", () => {
+  it("rejects the current brand name", () => {
+    expect(isReservedUsername("tamiro")).toBe(true);
+  });
+
+  it("still rejects the former brand name", () => {
     expect(isReservedUsername("zenith")).toBe(true);
   });
 

@@ -20,7 +20,7 @@ cron.schedule("0 * * * *", async () => {
 
     for (const user of atRisk.rows) {
       await sendExpoPushToUser(user.id, {
-        title: "Zenith",
+        title: "Tamiro",
         body:  `🔥 Day ${user.streak} streak — still time to keep it alive before REDZONE in 5 hours.`,
       });
     }

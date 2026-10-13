@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { View, StyleSheet, Modal } from "react-native";
+import { View, StyleSheet } from "react-native";
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -283,15 +283,18 @@ function RootStack() {
         />
       )}
 
-      {/* Full-screen session takeover — floats above everything when a session is running */}
-      <Modal
-        visible={!!activeContract}
-        animationType="slide"
-        transparent={false}
-        statusBarTranslucent
-      >
-        <SolarBackdrop>
-          {activeContract && (
+      {/* Full-screen session takeover — floats above everything when a session is running.
+          A plain View, not a Modal: Modal's `visible` prop bridges to a real native
+          presentation call (a separate UIViewController on iOS), which isn't synchronized
+          with the JS thread's own paint — so even with animationType="none" the Dashboard's
+          already-updated ContractCard could still show through for a frame or two while the
+          native side caught up. A same-tree View mounts in the exact commit that
+          activeContract changes, with nothing to lag behind. SessionScreen still owns its
+          own entrance (the fade/scale-in), the same way LevelUpModal/LeaderboardWinCinematic/
+          PrestigeCinematic already do theirs. */}
+      {activeContract && (
+        <View style={StyleSheet.absoluteFill}>
+          <SolarBackdrop>
             <SessionScreen
               key={activeContract.id}
               contract={activeContract}
@@ -300,10 +303,10 @@ function RootStack() {
               onPause={handlePause}
               onResume={handleResume}
             />
-          )}
-          <NotificationToast notifications={notifications} />
-        </SolarBackdrop>
-      </Modal>
+            <NotificationToast notifications={notifications} />
+          </SolarBackdrop>
+        </View>
+      )}
     </>
   );
 }

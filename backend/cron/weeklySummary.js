@@ -37,7 +37,7 @@ cron.schedule("0 * * * *", async () => {
     for (const row of results.rows) {
       const skillLine = row.top_skill ? ` Top skill: ${row.top_skill}.` : "";
       await sendExpoPushToUser(row.id, {
-        title: "Zenith — Weekly Summary",
+        title: "Tamiro — Weekly Summary",
         body:  `${row.session_count} sessions · ${row.total_minutes} min focused.${skillLine}`,
       });
     }

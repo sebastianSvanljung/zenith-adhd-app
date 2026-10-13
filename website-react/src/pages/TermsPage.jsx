@@ -7,8 +7,8 @@ import { IoDocumentTextOutline } from 'react-icons/io5'
 
 export default function TermsPage() {
   useSEO({
-    title:       'Terms of Service — Zenith',
-    description: 'The terms governing your use of Zenith.',
+    title:       'Terms of Service — Tamiro',
+    description: 'The terms governing your use of Tamiro.',
     path:        '/terms',
   })
 
@@ -24,7 +24,7 @@ export default function TermsPage() {
           <div className="legal-body">
 
             <h2>The service</h2>
-            <p>Zenith helps you build focus and momentum by turning your work into a structured game. By creating an account you're agreeing to these terms. If you don't agree, don't use the service.</p>
+            <p>Tamiro helps you build focus and momentum by turning your work into a structured game. By creating an account you're agreeing to these terms. If you don't agree, don't use the service.</p>
 
             <hr className="legal-divider" />
 
@@ -39,7 +39,7 @@ export default function TermsPage() {
             <hr className="legal-divider" />
 
             <h2>Subscriptions and billing</h2>
-            <p>Zenith has two paid plans, PRO and ELITE, both billed monthly at the price shown on the App Store for your region — pricing varies by country and currency. Both are sold as auto-renewing subscriptions through the Apple App Store. Refunds are handled by Apple, not Zenith — see our <Link to="/refund">Refund Policy</Link>.</p>
+            <p>Tamiro has two paid plans, PRO and ELITE, both billed monthly at the price shown on the App Store for your region — pricing varies by country and currency. Both are sold as auto-renewing subscriptions through the Apple App Store. Refunds are handled by Apple, not Tamiro — see our <Link to="/refund">Refund Policy</Link>.</p>
 
             <hr className="legal-divider" />
 
@@ -49,7 +49,7 @@ export default function TermsPage() {
               <li>Exploit bugs or glitches to get XP, credits, or items you didn't legitimately earn.</li>
               <li>Use bots or scripts to interact with the service.</li>
               <li>Try to access someone else's account or data.</li>
-              <li>Use Zenith for anything illegal.</li>
+              <li>Use Tamiro for anything illegal.</li>
               <li>Use friend requests or session invites to spam or harass people.</li>
               <li>Try to reverse-engineer or extract the source code.</li>
             </ul>
@@ -58,18 +58,18 @@ export default function TermsPage() {
             <hr className="legal-divider" />
 
             <h2>Intellectual property</h2>
-            <p>Everything in Zenith (UI design, branding, game mechanics, loot system, code) is ours. Don't copy it, redistribute it, or build something from it without written permission.</p>
+            <p>Everything in Tamiro (UI design, branding, game mechanics, loot system, code) is ours. Don't copy it, redistribute it, or build something from it without written permission.</p>
             <p>Your task content belongs to you. We don't claim ownership over what you type.</p>
 
             <hr className="legal-divider" />
 
             <h2>Disclaimer</h2>
-            <p>Zenith is provided as-is. We don't guarantee it'll always be available or that it'll produce specific results for you. Our liability is limited to what you paid in the 30 days before any claim.</p>
+            <p>Tamiro is provided as-is. We don't guarantee it'll always be available or that it'll produce specific results for you. Our liability is limited to what you paid in the 30 days before any claim.</p>
 
             <hr className="legal-divider" />
 
             <h2>Changes to these terms</h2>
-            <p>We'll update these terms when needed. Big changes get announced on the Release Notes page or by email. Keep using Zenith after that and you've accepted them.</p>
+            <p>We'll update these terms when needed. Big changes get announced on the Release Notes page or by email. Keep using Tamiro after that and you've accepted them.</p>
 
             <hr className="legal-divider" />
 

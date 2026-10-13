@@ -683,19 +683,43 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
               milestoneLoot = { rarity: milestoneConfig.lootRarity, credits_earned: milestoneLootCredits };
             }
 
-            if (milestoneConfig.shieldUnlock) {
-              await completeClient.query(
-                `UPDATE users SET streak_shield = true WHERE id::text = $1`,
-                [String(task.userId)],
-              );
-            }
-
             milestoneClaimed = {
               days:            newStreakCount,
               credits_earned:  milestoneConfig.credits,
               loot:            milestoneLoot,
               shield_unlocked: milestoneConfig.shieldUnlock,
             };
+          }
+
+          // Deliberately outside the rowCount === 1 branch above: that INSERT's
+          // PRIMARY KEY (user_id, milestone) makes the credits/loot reward a
+          // true lifetime-once achievement, which is correct — but the shield
+          // grant piggybacked on the same row used to mean Free/PRO could only
+          // ever get a shield once, period, since re-crossing 30 days always
+          // conflicted on that same row and silently granted nothing. The
+          // shield is a renewable permission, not an achievement, so it checks
+          // the streak length directly instead of whether this exact
+          // milestone number has ever been claimed before.
+          if (milestoneConfig.shieldUnlock) {
+            await completeClient.query(
+              `UPDATE users SET streak_shield = true WHERE id::text = $1`,
+              [String(task.userId)],
+            );
+
+            // On a re-grant, milestoneClaimed was never built above (the credits/
+            // loot INSERT correctly conflicted), which used to mean the client
+            // was never told the shield came back — the account's streak_shield
+            // flipped true on the server with no celebration and no confirmation
+            // on screen. The shield still has no credits or loot of its own to
+            // report here; only the one-time reward stays gated behind the INSERT.
+            if (!milestoneClaimed) {
+              milestoneClaimed = {
+                days:            newStreakCount,
+                credits_earned:  0,
+                loot:            null,
+                shield_unlocked: true,
+              };
+            }
           }
           await completeClient.query("RELEASE SAVEPOINT milestone_processing");
         } catch (milestoneError) {

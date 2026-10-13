@@ -15,7 +15,7 @@ import onboardingRefs from "../utils/onboardingRefs";
 import { deleteAccount, createPortalSession } from "../services/api";
 import Purchases from "react-native-purchases";
 
-const WEBSITE_URL = process.env.EXPO_PUBLIC_WEBSITE_URL || "https://zenithapp.org";
+const WEBSITE_URL = process.env.EXPO_PUBLIC_WEBSITE_URL || "https://tamiroapp.org";
 
 // Name and effect are separate so the row can color the name and set the effect in
 // mono, instead of one sentence with full stops.
@@ -26,8 +26,8 @@ const CLOCK_ROWS = [
 ];
 
 const PLAN_DETAILS = {
-  PRO:   { price: "€4.99 / month", perks: "15 task slots · 6 months of history · One-Time Streak shield · CSV export" },
-  ELITE: { price: "€9.99 / month", perks: "Unlimited slots · All-time history · Auto-replenishing shield · CSV export" },
+  PRO:   { price: "€4.99 / month", perks: "6 months of history · 8 min pause allowance · Insights" },
+  ELITE: { price: "€9.99 / month", perks: "All-time history · 15 min pause allowance · Instant shield replenish · Deeper Insights" },
 };
 
 const LEGAL_LINKS = [
@@ -37,7 +37,7 @@ const LEGAL_LINKS = [
 ];
 
 const BILLING_DISCLOSURE =
-  "Zenith PRO and ELITE are auto-renewing monthly subscriptions billed to your Apple ID. " +
+  "Tamiro PRO and ELITE are auto-renewing monthly subscriptions billed to your Apple ID. " +
   "Your subscription renews automatically unless cancelled at least 24 hours before the current period ends. " +
   "Manage or cancel it any time in your Apple ID settings.";
 

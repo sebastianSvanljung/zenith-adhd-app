@@ -58,7 +58,7 @@ export default function LeaderboardWinCinematic({ credits, activeDays, onDismiss
               <Text style={[styles.rewardValue, { color }]}>+{credits} {CREDITS_ICON}</Text>
             </View>
 
-            <Text style={styles.wordmark}>ZENITH</Text>
+            <Text style={styles.wordmark}>TAMIRO</Text>
           </View>
 
           <View style={styles.actionRow}>

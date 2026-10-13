@@ -14,11 +14,11 @@ export default function RefundScreen({ navigation }) {
         <Text style={styles.effective}>Effective August 2026</Text>
 
         <Section title="How purchases work">
-          <Text style={styles.body}>PRO and ELITE subscriptions are currently sold exclusively through the Apple App Store as in-app purchases. Zenith does not process or store your payment details, and doesn't bill you directly.</Text>
+          <Text style={styles.body}>PRO and ELITE subscriptions are currently sold exclusively through the Apple App Store as in-app purchases. Tamiro does not process or store your payment details, and doesn't bill you directly.</Text>
         </Section>
 
         <Section title="Paid but seeing Free?">
-          <Text style={styles.body}>If you reinstalled Zenith or switched devices, your subscription usually just needs to be re-linked to your account — no refund needed.</Text>
+          <Text style={styles.body}>If you reinstalled Tamiro or switched devices, your subscription usually just needs to be re-linked to your account — no refund needed.</Text>
           <TouchableOpacity
             style={[styles.restoreBtn, restoringPurchases && { opacity: 0.5 }]}
             onPress={restorePurchases}
@@ -29,21 +29,21 @@ export default function RefundScreen({ navigation }) {
         </Section>
 
         <Section title="Requesting a refund">
-          <Text style={styles.body}>If Restore purchases didn't fix it and you want your money back, that's handled by Apple, not Zenith — we have no ability to issue one ourselves.</Text>
+          <Text style={styles.body}>If Restore purchases didn't fix it and you want your money back, that's handled by Apple, not Tamiro — we have no ability to issue one ourselves.</Text>
           <Bullet text="Request one at reportaproblem.apple.com" />
           <Bullet text="Or from your iPhone: Settings → [your name] → Subscriptions" />
         </Section>
 
-        <Section title="What Zenith can help with">
+        <Section title="What Tamiro can help with">
           <Text style={styles.body}>Credits cannot be bought with money. They are only earned in-app — by completing sessions, opening loot, unlocking awards, claiming the daily challenge, and prestiging a skill — so there is nothing to refund there. If you're double-charged or hit a billing bug on our end, contact us and we'll investigate and help you get it sorted.</Text>
         </Section>
 
         <Section title="Changes to this policy">
-          <Text style={styles.body}>As Zenith adds new ways to pay (a website store, Android IAP once in development), this policy will be updated to match.</Text>
+          <Text style={styles.body}>As Tamiro adds new ways to pay (a website store, Android IAP once in development), this policy will be updated to match.</Text>
         </Section>
 
-        <TouchableOpacity onPress={() => Linking.openURL("mailto:contact@zenithapp.org")}>
-          <Text style={styles.contact}>Questions? contact@zenithapp.org</Text>
+        <TouchableOpacity onPress={() => Linking.openURL("mailto:contact@tamiroapp.org")}>
+          <Text style={styles.contact}>Questions? contact@tamiroapp.org</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

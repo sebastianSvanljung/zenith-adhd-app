@@ -1,24 +1,59 @@
-import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { View, Text, StyleSheet, Animated, Easing } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { FONTS } from "../constants/fonts";
 import { getRankName } from "../utils/ranks";
 import { CREDITS_ICON } from "../constants/currency";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+
+const FILL_MS = 550;
 
 export default function StatHUD({ user, accentColor = "#22d3ee" }) {
+  const reduceMotion = useReducedMotion();
+  // Starts at 0 so the very first mount (app launch, tab switch) still has a
+  // real value to animate from once `user` arrives — see the shown-value guard below.
+  const fillAnimation = useRef(new Animated.Value(0)).current;
+  // null until the HUD has shown a real value once — tracks the last percent actually
+  // painted, so this survives `user` being null on the very first render or two
+  // (before the context finishes loading) without mistaking that delay for a change.
+  const shownPercent  = useRef(null);
+
+  const level        = user?.level ?? 1;
+  const xp           = user?.xp ?? 0;
+  const credits      = user?.system_credits ?? 0;
+  const streak       = user?.streak ?? 0;
+  const streakShield = user?.streak_shield ?? false;
+  const streakInGrace = user?.streak_in_grace ?? false;
+  const role         = user?.role ?? "FREE";
+  const nextLvlXP   = Math.max(1, Math.floor(100 * Math.pow(level, 1.6)));
+  const percent     = Math.min((xp / nextLvlXP) * 100, 100);
+  const rankName    = getRankName(level);
+
+  // Fills toward the new percentage whenever XP actually changes (a session
+  // completing, a correction from the 30s poll). Skips the very first run so
+  // opening the Dashboard shows the bar already in place, not racing from 0 —
+  // only a *change* in XP should ever play the animation.
+  useEffect(() => {
+    if (!user) return;
+    if (shownPercent.current === null || shownPercent.current === percent) {
+      shownPercent.current = percent;
+      fillAnimation.setValue(percent);
+      return;
+    }
+    shownPercent.current = percent;
+    if (reduceMotion) { fillAnimation.setValue(percent); return; }
+    Animated.timing(fillAnimation, {
+      toValue:         percent,
+      duration:        FILL_MS,
+      easing:          Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [percent]);
+
   if (!user) return null;
 
-  const level        = user.level ?? 1;
-  const xp           = user.xp ?? 0;
-  const credits      = user.system_credits ?? 0;
-  const streak       = user.streak ?? 0;
-  const streakShield = user.streak_shield ?? false;
-  const streakInGrace = user.streak_in_grace ?? false;
-  const role         = user.role ?? "FREE";
-  const nextLvlXP   = Math.max(1, Math.floor(100 * Math.pow(level, 1.6)));
-  const pct         = Math.min((xp / nextLvlXP) * 100, 100);
-  const rankName    = getRankName(level);
+  const fillWidth = fillAnimation.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] });
 
   const tierColor = role === "ELITE" ? "#fbbf24" : role === "PRO" ? accentColor : null;
   const tierNum   = role === "ELITE" ? 2 : role === "PRO" ? 1 : 0;
@@ -55,12 +90,14 @@ export default function StatHUD({ user, accentColor = "#22d3ee" }) {
           gets no taller. It is read as "Next level", not as a second level. */}
       <View style={styles.xpRow}>
         <View style={styles.progressTrack}>
-          <LinearGradient
-            colors={[accentColor, "rgba(255,255,255,0.85)"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={{ height: "100%", width: `${pct}%`, borderRadius: 50 }}
-          />
+          <Animated.View style={{ height: "100%", width: fillWidth, borderRadius: 50 }}>
+            <LinearGradient
+              colors={[accentColor, "rgba(255,255,255,0.85)"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={{ flex: 1, borderRadius: 50 }}
+            />
+          </Animated.View>
         </View>
         <Text style={styles.nextLevel} accessibilityLabel={`Next level ${level + 1}`}>LVL {level + 1}</Text>
       </View>

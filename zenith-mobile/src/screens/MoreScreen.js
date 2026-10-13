@@ -1,10 +1,11 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Share } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import ScreenHeader from "../components/ScreenHeader";
 import IconLabel from "../components/IconLabel";
 import { useUser } from "../context/UserContext";
 import { useTheme } from "../context/ThemeContext";
+import { fetchInviteCode } from "../services/api";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SURFACE } from "../constants/layout";
@@ -13,6 +14,21 @@ export default function MoreScreen({ navigation }) {
   const { achievementsUnseen, releaseNotesUnseen, user } = useUser() || {};
   const { accentColor } = useTheme() || {};
   const isProPlus = (user?.account_tier ?? 0) >= 1;
+
+  // Separate from FriendsScreen's own share (that one hands a raw code to
+  // someone who already has the app). This one is for someone who doesn't —
+  // the link opens a public web page, not an in-app redemption flow, so it
+  // works for a share-sheet recipient with nothing installed yet.
+  const handleInviteFriend = async () => {
+    try {
+      const response = await fetchInviteCode();
+      const code = response.data?.code;
+      if (!code) return;
+      await Share.share({
+        message: `I've been using Tamiro to actually get stuff done — turns focus sessions into XP and loot instead of just a to-do list. Give it a look: https://tamiroapp.org/invite/${code}`,
+      });
+    } catch {}
+  };
 
   // Grouped rather than one flat list — six equal-weight rows in a row gives
   // nothing for the eye to filter by, and this app has already fixed the same
@@ -24,6 +40,7 @@ export default function MoreScreen({ navigation }) {
       rows: [
         { key: "Leaderboard",   label: "Leaderboard",     icon: "podium-outline", badge: false },
         { key: "FocusTogether", label: "Focus Together",  icon: "pulse-outline",  badge: false },
+        { key: "InviteFriend",  label: "Invite a Friend", icon: "paper-plane-outline", badge: false, onPress: handleInviteFriend },
       ],
     },
     {
@@ -63,7 +80,7 @@ export default function MoreScreen({ navigation }) {
                 <TouchableOpacity
                   key={row.key}
                   style={styles.row}
-                  onPress={() => navigation.navigate(row.key)}
+                  onPress={() => (row.onPress ? row.onPress() : navigation.navigate(row.key))}
                   activeOpacity={0.75}
                   accessibilityRole="button"
                   accessibilityLabel={row.badge ? `${row.label}, new items` : row.label}

@@ -64,6 +64,12 @@ pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS timezone TEXT DEFAULT 'UT
 pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS timezone_changed_at TIMESTAMPTZ`).catch(() => {});
 pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS invite_code TEXT UNIQUE`).catch(() => {});
 
+// Click count only, not attribution — the public /invite/:code landing page
+// increments this on each load. Measures whether the link gets opened at
+// all; whether an open becomes an install is a separate, harder question
+// (deferred deep-linking) deliberately left for a later pass.
+pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS invite_link_clicks INTEGER NOT NULL DEFAULT 0`).catch(() => {});
+
 
 pool.query(`UPDATE inventory SET rarity = 'Junk' WHERE name = 'Quick Start' AND rarity = 'Common'`).catch(() => {});
 

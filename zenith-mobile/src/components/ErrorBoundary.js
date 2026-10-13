@@ -35,7 +35,7 @@ export default class ErrorBoundary extends React.Component {
 
     return (
       <View style={styles.root}>
-        <Text style={styles.wordmark}>ZENITH</Text>
+        <Text style={styles.wordmark}>TAMIRO</Text>
         <Text style={styles.message}>Something went wrong.</Text>
         <TouchableOpacity
           style={styles.button}

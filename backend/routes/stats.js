@@ -122,7 +122,7 @@ router.get("/api/stats/export-csv", requireAuth, async (req, res) => {
     ).join("\n");
 
     res.setHeader("Content-Type", "text/csv");
-    res.setHeader("Content-Disposition", "attachment; filename=\"zenith-sessions.csv\"");
+    res.setHeader("Content-Disposition", "attachment; filename=\"tamiro-sessions.csv\"");
     res.send(header + rows);
   } catch (err) {
     console.error("CSV_EXPORT_ERROR:", err.message);

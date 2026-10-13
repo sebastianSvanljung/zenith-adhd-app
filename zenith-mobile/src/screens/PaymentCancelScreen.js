@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Linking } from 
 import { useTheme } from "../context/ThemeContext";
 import { COLORS } from "../constants/colors";
 
-const WEBSITE_URL = process.env.EXPO_PUBLIC_WEBSITE_URL || "https://zenithapp.org";
+const WEBSITE_URL = process.env.EXPO_PUBLIC_WEBSITE_URL || "https://tamiroapp.org";
 
 export default function PaymentCancelScreen({ navigation }) {
   const { accentColor } = useTheme() || {};

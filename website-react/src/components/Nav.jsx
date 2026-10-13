@@ -13,8 +13,8 @@ export default function Nav() {
     <nav className="site-nav">
       <div className="nav-inner">
         <Link to="/" className="nav-logo">
-          <img src="/logo6.webp" alt="Zenith" className="nav-logo-img" />
-          ZENITH
+          <img src="/tamiro-icon-1024.webp" alt="Tamiro" className="nav-logo-img" />
+          TAMIRO
         </Link>
         <div className="nav-right">
           <a href="/#pricing" className="nav-link nav-link--always">Pricing</a>
