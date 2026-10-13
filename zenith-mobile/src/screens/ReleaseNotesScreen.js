@@ -21,6 +21,18 @@ const TAG_COLORS = {
 // app.json is bumped to that version.
 const CHANGELOG = [
   {
+    version: "1.6.0",
+    title:   "Tamiro",
+    entries: [
+      { tag: "CHANGE", text: "New name and look: Zenith is now Tamiro, with a new icon and a cooler-toned sky" },
+      { tag: "NEW",    text: "Invite a friend straight from the app — share your invite link from the More screen" },
+      { tag: "CHANGE", text: "Your XP bar and skill cards on Home now fill with a smooth animation instead of snapping to place" },
+      { tag: "CHANGE", text: "Losing a streak now gets its own message instead of the generic error toast" },
+      { tag: "FIX",    text: "Fixed the Streak Shield silently breaking for ELITE after its first use instead of replenishing" },
+      { tag: "FIX",    text: "Fixed the Streak Shield only ever being earnable once per account — every tier can now re-earn it at every 30-day streak" },
+    ],
+  },
+  {
     version: "1.5.0",
     title:   "Session Reflection & Home Refresh",
     entries: [

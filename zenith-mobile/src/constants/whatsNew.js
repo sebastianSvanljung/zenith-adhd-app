@@ -30,12 +30,22 @@ export const WHATS_NEW_RELEASES = [
   {
     version: "1.5.0",
     icon:    "happy-outline",
-    title:   "Tell Zenith how it went!",
+    title:   "Tell Tamiro how it went!",
     points: [
       { icon: "checkmark-circle-outline",    text: "Rate a session — Locked in, Okay, or Distracted — right on the reward screen" },
       { icon: "create-outline",              text: "Add a private note only you ever see" },
       { icon: "bulb-outline",                text: "Insights starts spotting patterns once you've rated a few" },
       { icon: "gift-outline",                text: "Loot drops now open as a gift box in their rarity's color" },
+    ],
+  },
+  {
+    version: "1.6.0",
+    icon:    "sparkles-outline",
+    title:   "Zenith is now Tamiro!",
+    points: [
+      { icon: "checkmark-circle-outline",  text: "Same app, same account, same progress — just a new name and icon" },
+      { icon: "color-palette-outline",     text: "A new aurora look, on the icon and in the sky itself" },
+      { icon: "shield-checkmark-outline",  text: "Nothing to do on your end — you're already signed in as you" },
     ],
   },
 ];
