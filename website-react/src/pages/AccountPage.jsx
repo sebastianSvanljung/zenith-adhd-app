@@ -4,6 +4,7 @@ import { useAuth, useUser, useClerk } from '@clerk/clerk-react'
 import SolarBackdrop from '../components/SolarBackdrop.jsx'
 import Nav from '../components/Nav.jsx'
 import { useSEO } from '../hooks/useSEO.js'
+import { IoTrendingUpOutline, IoWarningOutline } from 'react-icons/io5'
 
 
 export default function AccountPage() {
@@ -146,7 +147,7 @@ export default function AccountPage() {
               {/* Top skills */}
               {topSkills.length > 0 && (
                 <div className="acc-skills">
-                  <span className="acc-section-label">Top Skills</span>
+                  <span className="acc-section-label"><IoTrendingUpOutline aria-hidden="true" />Top Skills</span>
                   {topSkills.map(skill => (
                     <div key={skill.skill_id} className="acc-skill-row">
                       <span className="acc-skill-name">{skill.skill_name}</span>
@@ -184,7 +185,7 @@ export default function AccountPage() {
 
           {/* ── Danger zone ── */}
           <div className="acc-danger-zone">
-            <span className="acc-section-label acc-section-label--danger">Danger Zone</span>
+            <span className="acc-section-label acc-section-label--danger"><IoWarningOutline aria-hidden="true" />Danger Zone</span>
             {!deleteConfirm ? (
               <button
                 className="acc-btn acc-btn--danger"

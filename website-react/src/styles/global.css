@@ -470,7 +470,8 @@ body::after {
 }
 /* Section labels lead with a small vector icon, sized to the text */
 .eyebrow svg,
-.legal-eyebrow svg {
+.legal-eyebrow svg,
+.acc-section-label svg {
   width: 1.2em;
   height: 1.2em;
   margin-right: 0.6em;
@@ -1618,18 +1619,21 @@ body::after {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(239, 68, 68, 0.1);
+  margin-top: 20px;
+  padding: 16px;
+  background: rgba(239, 68, 68, 0.04);
+  border: 1px solid rgba(239, 68, 68, 0.18);
+  border-radius: 10px;
 }
 .acc-section-label--danger {
-  color: rgba(248, 113, 113, 0.45);
+  color: rgba(248, 113, 113, 0.75);
 }
 
 /* Delete trigger — red border, no fill so it doesn't feel aggressive until clicked */
 .acc-btn--danger {
   background: transparent;
-  color: rgba(248, 113, 113, 0.65);
-  border: 1px solid rgba(248, 113, 113, 0.22);
+  color: rgba(248, 113, 113, 0.85);
+  border: 1px solid rgba(248, 113, 113, 0.4);
 }
 .acc-btn--danger:hover {
   background: rgba(239, 68, 68, 0.06);
