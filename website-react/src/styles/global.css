@@ -468,6 +468,16 @@ body::after {
   opacity: 0.6;
   margin-bottom: 16px;
 }
+/* Lighter variant — sentence case, no tracking, for a section that shouldn't
+   repeat the same tracked-caps formula as every other section on the page */
+.eyebrow--plain {
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  opacity: 0.75;
+}
 /* Section labels lead with a small vector icon, sized to the text */
 .eyebrow svg,
 .legal-eyebrow svg,

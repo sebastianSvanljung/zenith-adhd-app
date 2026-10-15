@@ -5,6 +5,19 @@
 
 export const CHANGELOG = [
   {
+    version: "1.6.0",
+    date: "2026-10-13",
+    title: "Tamiro",
+    entries: [
+      { type: "change", text: "New name and look: Zenith is now Tamiro, with a new icon and a cooler-toned sky" },
+      { type: "new", text: "Invite a friend straight from the app — share your invite link from the More screen" },
+      { type: "change", text: "Your XP bar and skill cards on Home now fill with a smooth animation instead of snapping to place" },
+      { type: "change", text: "Losing a streak now gets its own message instead of the generic error toast" },
+      { type: "fix", text: "Fixed the Streak Shield silently breaking for ELITE after its first use instead of replenishing" },
+      { type: "fix", text: "Fixed the Streak Shield only ever being earnable once per account — every tier can now re-earn it at every 30-day streak" },
+    ],
+  },
+  {
     version: "1.5.0",
     date: "2026-09-30",
     title: "Session Reflection & Home Refresh",

@@ -31,7 +31,7 @@ export default function Footer() {
         </div>
         <div className="footer-social">
           <a
-            href="https://www.instagram.com/get_zenith/"
+            href="https://www.instagram.com/tamiroapp/"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Tamiro on Instagram"
