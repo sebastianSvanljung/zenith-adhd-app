@@ -10,11 +10,11 @@ Live at [tamiroapp.org](https://tamiroapp.org) · Mobile on the App Store (Live 
 
 | Layer       | Technology                                                   |
 |-------------|--------------------------------------------------------------|
-| Mobile      | React Native 0.86 + Expo SDK 57 (bare workflow, native iOS project checked in) |
+| Mobile      | React Native 0.88 + Expo SDK 58 (bare workflow, native iOS project checked in) |
 | Web         | React 19 + Vite                                              |
 | Backend     | Node.js 22 + Express 5 + PostgreSQL 18                       |
 | Auth        | Clerk (JWT, verified server-side on every protected route)   |
-| Payments    | Apple IAP via RevenueCat (live) · Stripe (implemented, dormant) |
+| Payments    | Apple IAP via RevenueCat only — no web/Stripe billing          |
 | Native iOS  | Swift — WidgetKit widgets, ActivityKit Live Activities       |
 | Push        | Expo push notifications (mobile) · Web Push (VAPID)          |
 | Analytics   | PostHog (EU region), server-side events only                 |
@@ -55,7 +55,7 @@ The TypeScript compiler also checks the app's JavaScript (`checkJs`), and CI fai
 - **Client-reported values**: the timezone a phone reports decides which Neural Clock window a session starts in, so it must be a real zone the database understands, and it can change at most once every 24 hours. Anything the server can decide itself — a scheduled session's skill, its title, its stake — is never taken from the client.
 - **Kill switch**: a native app cannot be patched over the air, so the riskiest new behaviour, starting a session automatically, can be switched off for every user from the server (`FOCUS_TOGETHER_AUTOSTART=false`) without a release.
 - **Secrets**: all credentials live in `.env` or Railway environment variables. The repository contains no keys, tokens, or database URLs.
-- **Webhooks**: Stripe webhooks are signature-verified with `constructEvent` before any payload is trusted.
+- **Webhooks**: the RevenueCat webhook checks a bearer secret before any payload is trusted.
 - **Headers**: Helmet on the API; HSTS, nosniff, frame-deny, Referrer-Policy and Permissions-Policy on the web front end.
 - **Analytics privacy**: events are emitted server-side and carry only numbers and short enums — duration, skill, rarity, tier. A guard rejects any property whose name suggests user-authored content, recurses into nested objects, and refuses strings over 64 characters on the assumption that free text is not an identifier. Task titles are the user's own words and never leave the server. Covered by tests.
 - **Error tracking**: routed through PostHog. Backend failures are captured server-side via `captureException`; mobile and web report client-side errors to `/api/client-error`, which validates and truncates the message/stack before forwarding — the client never talks to PostHog directly.
@@ -70,13 +70,13 @@ A completed session pays XP plus a fixed credit reward by duration (5 min → 25
 
 ### Neural Clock
 
-Rewards shift with time of day. A 12AM–5AM REDZONE halves rewards, an 8–11AM peak window pays ×1.25 XP, and a 10PM–midnight hyperfocus window pays ×1.5. This encodes a sleep-hygiene signal into the economy rather than treating time as decoration.
+Rewards shift with time of day. A 12AM–5AM Red Zone halves rewards, an 8–11AM peak window pays ×1.25 XP, and a 10PM–midnight hyperfocus window pays ×1.5. This encodes a sleep-hygiene signal into the economy rather than treating time as decoration.
 
-The hour that counts is the player's own local hour, from their stored timezone, and the multiplier is locked in when the session starts: a session that starts in one window pays that window's rate even if it finishes in another, so what you see at the start is what pays out. One exception: a prestiged skill is immune to REDZONE on its own XP specifically — the session's base reward still halves, but that skill's XP doesn't.
+The hour that counts is the player's own local hour, from their stored timezone, and the multiplier is locked in when the session starts: a session that starts in one window pays that window's rate even if it finishes in another, so what you see at the start is what pays out. One exception: a prestiged skill is immune to Red Zone on its own XP specifically — the session's base reward still halves, but that skill's XP doesn't.
 
 ### Skill system
 
-12 independent skills — Resolve, Logic Flow, Creativity, Discipline, Vitality, Momentum, Nutrition, Logistics, Presence, Recovery, Learning, Environment — each with its own XP bar from level 1 to 99, following `100 × level^1.6`. Any user can Prestige at 99, on any tier: the skill resets to level 1, permanently immune to that skill's own REDZONE penalty from then on, plus a stacking +10% XP multiplier. Prestige stacks, and pays a flat one-time credit reward — deliberately not scaling with prestige level, since the perk is the point, not the currency.
+12 independent skills — Resolve, Logic Flow, Creativity, Discipline, Vitality, Momentum, Nutrition, Logistics, Presence, Recovery, Learning, Environment — each with its own XP bar from level 1 to 99, following `100 × level^1.6`. Any user can Prestige at 99, on any tier: the skill resets to level 1, permanently immune to that skill's own Red Zone penalty from then on, plus a stacking +10% XP multiplier. Prestige stacks, and pays a flat one-time credit reward — deliberately not scaling with prestige level, since the perk is the point, not the currency.
 
 ### Streak system
 
@@ -114,7 +114,7 @@ Friends are added by username search or a personal invite code. The weekly leade
 
 ### Focus Together
 
-Friends can see who is focusing right now, live over Server-Sent Events. PRO+ also sees which skill and how long they have been at it. Friends can also schedule sessions together.
+Friends can see who is focusing right now, live over Server-Sent Events, including which skill and how long they've been at it. Friends can also schedule sessions together. All of this is free on every tier.
 
 Scheduling is a small state machine on the server: an invite is proposed, accepted, and then started.
 
@@ -171,7 +171,7 @@ Paying buys capacity and depth, never an outcome. Loot drop odds, rarity weights
 
 The Streak Shield works the same way: every tier earns one identically, at a 30-day streak (`STREAK_MILESTONES[30].shieldUnlock` in `backend/lib/economy.js`, with no tier check in the grant itself), and it protects exactly one missed day before it needs to come back. The tier difference is only in how it comes back — Free and PRO re-earn it by reaching another 30-day streak, ELITE's replenishes the instant it's used. That re-grant used to be a real bug: the shield unlock rode on the same one-time-per-account record as the 30-day milestone's credits and loot, so Free/PRO could only ever get it once, period — fixed by checking the streak length directly instead of whether that milestone number had ever been claimed before.
 
-Scheduling a Focus Together session is free on every tier. It is a network feature: gating it would punish the paying user whenever their friend cannot join. The one tier difference there is presence, where PRO+ sees a friend's skill and how long they have been focusing.
+Focus Together — live presence, skill and duration visibility, and scheduling — is free on every tier. It is a network feature: gating any of it would punish the paying user whenever their friend cannot join.
 
 Achievements are open to every tier. All 30 are evaluated server-side against lifetime stats, unlock on the same thresholds regardless of plan, pay the same loot rarity, and are fully attainable on a free account — including "Second Ascent," which requires prestiging a skill.
 
