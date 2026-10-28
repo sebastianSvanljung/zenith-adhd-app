@@ -156,8 +156,12 @@ const SKY_DEFAULT = {
 const THEME_SKY_OVERRIDES = {
   cobalt: {
     morning: ["#272f3b", "#9fc2fa"],
-    day:     ["#28303c", "#0d64f2"],
-    noon:    ["#191e26", "#0b55ce"],
+    // day/noon deepened from the generated curve — at the generated values this
+    // theme was nearly identical to SKY_DEFAULT's own day/noon blue (same hue,
+    // same lightness), so paying for Cobalt bought nothing free didn't already
+    // give you. Pushed darker/more saturated to read as a distinct deep blue.
+    day:     ["#152032", "#0052d6"],
+    noon:    ["#0c121d", "#0046b8"],
     evening: ["#090c11", "#3176e8"],
     sunset:  ["#050609", "#2f7af4"],
     night:   ["#050609", "#101929"],
@@ -184,7 +188,11 @@ const THEME_SKY_OVERRIDES = {
     noon:    ["#201926", "#6f0bce"],
     evening: ["#0d0911", "#8f31e8"],
     sunset:  ["#070509", "#942ff4"],
-    night:   ["#070509", "#1d1029"],
+    // night's light stop was only 14 degrees of hue from SKY_DEFAULT's own
+    // (also-violet, post-rebrand) night sky at nearly the same saturation and
+    // lightness — nudged further toward magenta so it doesn't read as "the
+    // same violet you already get for free."
+    night:   ["#070509", "#240b2d"],
   },
   jade: {
     morning: ["#273b34", "#9ffad9"],
@@ -222,7 +230,10 @@ const THEME_SKY_OVERRIDES = {
     morning: ["#38273b", "#ee9ffa"],
     day:     ["#39283c", "#d40df2"],
     noon:    ["#241926", "#b50bce"],
-    evening: ["#100911", "#d031e8"],
+    // evening's hue was within 1 degree of SKY_DEFAULT's own (post-rebrand)
+    // evening magenta at the same lightness — same color, just brighter, not
+    // actually distinct. Pushed hotter/more saturated magenta instead.
+    evening: ["#180c17", "#f434e4"],
     sunset:  ["#080509", "#da2ff4"],
     night:   ["#080509", "#261029"],
   },

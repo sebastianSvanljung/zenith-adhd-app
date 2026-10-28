@@ -1,4 +1,4 @@
-const { skillCardLook, isUntrained, TINT_FROM_LEVEL } = require("../../zenith-mobile/src/utils/skillCardLook.js");
+const { skillCardLook, isUntrained, TINT_FROM_LEVEL, prestigeButtonColor } = require("../../zenith-mobile/src/utils/skillCardLook.js");
 
 const FALLBACK = "#22d3ee";
 const RESOLVE  = "#f87171";
@@ -81,5 +81,24 @@ describe("skillCardLook", () => {
     });
 
     expect(result.backgroundColor).toBe(FALLBACK + "14");
+  });
+});
+
+describe("prestigeButtonColor", () => {
+  it("uses the skill's own color when it doesn't collide with anything reserved", () => {
+    expect(prestigeButtonColor("#818cf8", FALLBACK)).toBe("#818cf8"); // Logic Flow
+    expect(prestigeButtonColor("#4ade80", FALLBACK)).toBe("#4ade80"); // Vitality
+  });
+
+  it("falls back for Resolve's red, which reads as this app's error color", () => {
+    expect(prestigeButtonColor(RESOLVE, FALLBACK)).toBe(FALLBACK);
+  });
+
+  it("falls back for Recovery's gold-ish yellow, which reads as the ELITE tier color", () => {
+    expect(prestigeButtonColor("#facc15", FALLBACK)).toBe(FALLBACK);
+  });
+
+  it("does not falsely catch Discipline's orange, the next-closest skill color", () => {
+    expect(prestigeButtonColor("#fb923c", FALLBACK)).toBe("#fb923c");
   });
 });

@@ -12,7 +12,14 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "noImplicitThis": true
+    "noImplicitThis": true,
+    "paths": {
+      // Redirects past a genuine upstream type bug in this package's own
+      // .tsx source (reported, still present as of 6.2.1) — skipLibCheck
+      // can't help here since it only covers compiled .d.ts files, and this
+      // package ships raw TypeScript source as its resolved entry instead.
+      "react-native-view-shot": ["./src/types/react-native-view-shot-stub.d.ts"]
+    }
   },
   "include": [
     "App.js",

@@ -7,6 +7,7 @@ const { pushUserPatch } = require("../lib/realtime.js");
 const { isReservedUsername } = require("../lib/validation.js");
 const { LOCAL_TODAY, LOCAL_COMPLETED_DAY, LOCAL_TODAY_TEXT } = require("../lib/localDay.js");
 const { challengeIndexFor } = require("../lib/dailyChallenge.js");
+const { captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -30,8 +31,9 @@ router.post("/user", requireAuth, async (req, res) => {
       [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
       email?.split("@")[0] ||
       clerkId;
-  } catch {
+  } catch (clerkLookupErr) {
     // Clerk unreachable — fall back to the ID rather than blocking account creation.
+    captureException(clerkLookupErr, clerkId, { context: "route_user_create_clerk_lookup" });
     username = clerkId;
   }
 
@@ -73,6 +75,7 @@ router.post("/user", requireAuth, async (req, res) => {
   } catch (err) {
     await creationClient.query("ROLLBACK");
     console.error("INITIALIZATION_FATAL:", err.message);
+    captureException(err, clerkId, { context: "route_user_create" });
     res.status(500).json({ error: err.message });
   } finally {
     creationClient.release();
@@ -153,6 +156,7 @@ router.get("/user/:externalId", requireAuth, async (req, res) => {
 
     res.json(activeUser);
   } catch (err) {
+    captureException(err, externalId, { context: "route_user_get" });
     res.status(500).json({ error: "DATABASE_ERROR" });
   }
 });
@@ -171,6 +175,7 @@ router.post("/api/onboarding/complete", requireAuth, mutationLimiter, async (req
     res.json({ success: true });
   } catch (err) {
     console.error("ONBOARDING_COMPLETE_ERROR:", err.message);
+    captureException(err, externalId, { context: "route_onboarding_complete" });
     res.status(500).json({ error: "DATABASE_ERROR" });
   }
 });
@@ -190,6 +195,7 @@ router.delete("/user/account", requireAuth, mutationLimiter, async (req, res) =>
     await clerkClient.users.deleteUser(clerkId);
   } catch (err) {
     console.error("ACCOUNT_DELETE_CLERK_FAILED:", err.message);
+    captureException(err, clerkId, { context: "route_account_delete_clerk" });
     return res.status(500).json({ error: "DELETE_FAILED" });
   }
 
@@ -223,6 +229,7 @@ router.delete("/user/account", requireAuth, mutationLimiter, async (req, res) =>
     // back in to retry, so this is now a background cleanup problem, not a
     // user-facing one.
     console.error("ACCOUNT_DELETE_DB_FAILED (Clerk identity already removed):", err.message);
+    captureException(err, clerkId, { context: "route_account_delete_db" });
     res.status(500).json({ error: "DELETE_FAILED" });
   } finally {
     client.release();

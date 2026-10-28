@@ -13,8 +13,6 @@ import { shareViewAsImage } from "../utils/shareCard";
 import { getRankName } from "../utils/ranks";
 import SkillIcon from "./SkillIcon";
 
-const TIER_LABELS = { 0: null, 1: "1.5× XP BOOST ACTIVE", 2: "2× SURGE ACTIVE" };
-
 const SCENARIO = {
   skill99: {
     eyebrow:    "PRESTIGE READY",
@@ -107,8 +105,6 @@ export default function LevelUpModal({ data, onDismiss }) {
 
   if (!data) return null;
 
-  const tierLabel = TIER_LABELS[data.tier] || null;
-
   return (
     <Modal transparent animationType="none" visible={!!data}>
       <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onDismiss}>
@@ -172,12 +168,6 @@ export default function LevelUpModal({ data, onDismiss }) {
             {data.type === "skill99" && (
               <View style={[styles.badge, { backgroundColor: accentOverride + "22", borderColor: accentOverride + "55" }]}>
                 <Text style={[styles.badgeText, { color: accentOverride }]}>PRESTIGE THIS SKILL TO RESET AND EARN A BADGE</Text>
-              </View>
-            )}
-
-            {tierLabel && (
-              <View style={[styles.badge, { backgroundColor: themeAccent + "22", borderColor: themeAccent + "55" }]}>
-                <Text style={[styles.badgeText, { color: themeAccent }]}>{tierLabel}</Text>
               </View>
             )}
 

@@ -8,6 +8,7 @@ const {
   GRACE_MINUTES, EARLY_START_MINUTES, MAX_REROLLS, REROLL_CUTOFF_MINUTES, START_LOCK_MINUTES,
 } = require("../lib/focusTogetherRules.js");
 const { pickFocusTask } = require("../lib/focusTogetherTasks.js");
+const { captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -104,6 +105,7 @@ router.post("/api/focus-together/sessions", requireAuth, mutationLimiter, async 
     });
   } catch (err) {
     console.error("FOCUS_TOGETHER_SCHEDULE_ERROR:", err.message);
+    captureException(err, externalId, { context: "route_focus_together_schedule" });
     res.status(500).json({ error: err.message });
   }
 });
@@ -169,6 +171,7 @@ router.get("/api/focus-together/sessions", requireAuth, async (req, res) => {
     res.json({ sessions, serverNow: selfRes.rows[0].server_now, autoStartEnabled });
   } catch (err) {
     console.error("FOCUS_TOGETHER_LIST_ERROR:", err.message);
+    captureException(err, externalId, { context: "route_focus_together_list" });
     res.status(500).json({ error: err.message });
   }
 });
@@ -216,6 +219,7 @@ router.post("/api/focus-together/sessions/:id/accept", requireAuth, mutationLimi
     res.json({ success: true });
   } catch (err) {
     console.error("FOCUS_TOGETHER_ACCEPT_ERROR:", err.message);
+    captureException(err, externalId, { context: "route_focus_together_accept" });
     res.status(500).json({ error: err.message });
   }
 });
@@ -270,6 +274,7 @@ router.post("/api/focus-together/sessions/:id/reroll", requireAuth, mutationLimi
     res.json({ skillName, taskTitle, rerollsLeft: Math.max(0, MAX_REROLLS - rerollCount) });
   } catch (err) {
     console.error("FOCUS_TOGETHER_REROLL_ERROR:", err.message);
+    captureException(err, externalId, { context: "route_focus_together_reroll" });
     res.status(500).json({ error: err.message });
   }
 });
@@ -296,6 +301,7 @@ router.post("/api/focus-together/sessions/:id/decline", requireAuth, mutationLim
     res.json({ success: true });
   } catch (err) {
     console.error("FOCUS_TOGETHER_DECLINE_ERROR:", err.message);
+    captureException(err, externalId, { context: "route_focus_together_decline" });
     res.status(500).json({ error: err.message });
   }
 });
@@ -335,6 +341,7 @@ router.delete("/api/focus-together/sessions/:id", requireAuth, mutationLimiter, 
     res.json({ success: true });
   } catch (err) {
     console.error("FOCUS_TOGETHER_CANCEL_ERROR:", err.message);
+    captureException(err, externalId, { context: "route_focus_together_cancel" });
     res.status(500).json({ error: err.message });
   }
 });

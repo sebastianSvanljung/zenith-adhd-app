@@ -2,6 +2,7 @@ const cron = require("node-cron");
 const pool = require("../lib/db.js");
 const { sendExpoPushToUser } = require("../lib/push.js");
 const { pushUserPatch } = require("../lib/realtime.js");
+const { captureException } = require("../analytics.js");
 
 const WEEKLY_REWARD_CREDITS = 250;
 
@@ -89,6 +90,7 @@ cron.schedule("5 0 * * 1", async () => {
     console.log(`Leaderboard reward: ${paidCount} winner(s) paid for week of ${weekStart}`);
   } catch (err) {
     console.error("Leaderboard reward cron error:", err.message);
+    captureException(err, undefined, { context: "cron_leaderboard_reward" });
   }
 }, { timezone: "UTC" });
 }

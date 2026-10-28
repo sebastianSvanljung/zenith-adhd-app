@@ -3,6 +3,7 @@ const pool = require("../lib/db.js");
 const { requireAuth } = require("../lib/auth.js");
 const { FOCUS_TIME_MILESTONES } = require("../lib/economy.js");
 const { buildPatterns } = require("../lib/reflectionPatterns.js");
+const { captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -33,6 +34,7 @@ router.get("/api/stats/elevation", requireAuth, async (req, res) => {
     res.json(elevRes.rows);
   } catch (err) {
     console.error("ELEVATION_FETCH_ERROR:", err.message);
+    captureException(err, clerk_id, { context: "route_stats_elevation" });
     res.status(500).json({ error: err.message });
   }
 });
@@ -82,6 +84,7 @@ router.get("/api/stats/summit-history", requireAuth, async (req, res) => {
     res.json(summitRes.rows.reverse());
   } catch (err) {
     console.error("SUMMIT_HISTORY_ERROR:", err.message);
+    captureException(err, clerk_id, { context: "route_stats_summit_history" });
     res.status(500).json({ error: err.message });
   }
 });
@@ -126,6 +129,7 @@ router.get("/api/stats/export-csv", requireAuth, async (req, res) => {
     res.send(header + rows);
   } catch (err) {
     console.error("CSV_EXPORT_ERROR:", err.message);
+    captureException(err, clerk_id, { context: "route_stats_export_csv" });
     res.status(500).json({ error: err.message });
   }
 });
@@ -244,6 +248,7 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
         [String(userId), timezone, isElite ? 365 : 90],
       ).catch(patternsErr => {
         console.error("REFLECTION_PATTERNS_QUERY_FAILED:", patternsErr.message);
+        captureException(patternsErr, clerk_id, { context: "route_stats_insights_reflection_query" });
         return null;
       }),
     ]);
@@ -262,6 +267,7 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
         );
       } catch (patternsErr) {
         console.error("REFLECTION_PATTERNS_ERROR:", patternsErr.message);
+        captureException(patternsErr, clerk_id, { context: "route_stats_insights_pattern_build" });
       }
     }
 
@@ -277,6 +283,7 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
     });
   } catch (err) {
     console.error("INSIGHTS_ERROR:", err.message);
+    captureException(err, clerk_id, { context: "route_stats_insights" });
     res.status(500).json({ error: err.message });
   }
 });

@@ -2,6 +2,7 @@ const express = require("express");
 const pool = require("../lib/db.js");
 const { requireAuth } = require("../lib/auth.js");
 const { canonicalTimezone, TIMEZONE_CHANGE_COOLDOWN_HOURS } = require("../lib/timezone.js");
+const { captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -27,6 +28,7 @@ router.post("/api/push/subscribe", requireAuth, async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     console.error("Push subscribe error:", err.message);
+    captureException(err, clerkId, { context: "route_push_subscribe" });
     res.status(500).json({ error: "Failed to save subscription" });
   }
 });
@@ -103,6 +105,7 @@ router.post("/api/push/register-token", requireAuth, async (req, res) => {
   } catch (err) {
     await tokenClient.query("ROLLBACK");
     console.error("register-token error:", err.message);
+    captureException(err, req.auth.userId, { context: "route_push_register_token" });
     res.status(500).json({ error: "Failed to save token" });
   } finally {
     tokenClient.release();

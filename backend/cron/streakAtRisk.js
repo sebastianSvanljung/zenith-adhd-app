@@ -1,6 +1,7 @@
 const cron = require("node-cron");
 const pool = require("../lib/db.js");
 const { sendExpoPushToUser } = require("../lib/push.js");
+const { captureException } = require("../analytics.js");
 
 function registerStreakAtRisk() {
 cron.schedule("0 * * * *", async () => {
@@ -21,13 +22,14 @@ cron.schedule("0 * * * *", async () => {
     for (const user of atRisk.rows) {
       await sendExpoPushToUser(user.id, {
         title: "Tamiro",
-        body:  `🔥 Day ${user.streak} streak — still time to keep it alive before REDZONE in 5 hours.`,
+        body:  `🔥 Day ${user.streak} streak — still time to keep it alive before Red Zone in 5 hours.`,
       });
     }
 
     console.log(`Streak alert sent to ${atRisk.rows.length} user(s)`);
   } catch (err) {
     console.error("Streak alert cron error:", err.message);
+    captureException(err, undefined, { context: "cron_streak_at_risk" });
   }
 });
 }

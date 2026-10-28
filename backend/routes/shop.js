@@ -4,6 +4,7 @@ const { requireAuth } = require("../lib/auth.js");
 const { shopLimiter } = require("../lib/rateLimiters.js");
 const { pushUserPatch } = require("../lib/realtime.js");
 const { getEffectiveAccountTier, COSMETICS_PRICES, CONSUMABLE_PRICES } = require("../lib/economy.js");
+const { captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -24,6 +25,7 @@ router.get("/api/shop/catalog", requireAuth, async (req, res) => {
     const tier = getEffectiveAccountTier(account_tier);
     res.json({ credits: system_credits, tier, owned: purchased_cosmetics ?? [] });
   } catch (err) {
+    captureException(err, externalId, { context: "route_shop_catalog" });
     res.status(500).json({ error: err.message });
   }
 });
@@ -78,6 +80,7 @@ router.post("/api/shop/cosmetic-purchase", requireAuth, shopLimiter, async (req,
     });
   } catch (err) {
     await client.query("ROLLBACK");
+    captureException(err, externalId, { context: "route_shop_cosmetic_purchase" });
     res.status(500).json({ error: err.message });
   } finally {
     client.release();
@@ -143,6 +146,7 @@ router.post("/api/shop/consumable-purchase", requireAuth, shopLimiter, async (re
     res.json({ success: true, consumable: consumableId, credits_spent: price, ...result, system_credits: fresh.rows[0]?.system_credits });
   } catch (err) {
     await client.query("ROLLBACK");
+    captureException(err, externalId, { context: "route_shop_consumable_purchase" });
     res.status(500).json({ error: err.message });
   } finally {
     client.release();

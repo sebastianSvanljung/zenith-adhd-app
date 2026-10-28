@@ -127,10 +127,9 @@ function UpcomingRow({ session, nowMs, onAccept, onDecline, onCancel }) {
 }
 
 export default function FocusTogetherScreen({ navigation }) {
-  const { user, refreshToken } = useUser() || {};
+  const { refreshToken } = useUser() || {};
   const { accentColor } = useTheme() || {};
   const activeAccentColor = accentColor || COLORS.accent;
-  const isProPlus = (user?.account_tier ?? 0) >= 1;
   const { sessions: upcoming, nowMs, refresh: refreshUpcoming } = useScheduledSessions();
 
   const [sessions,   setSessions]   = useState([]);
@@ -222,21 +221,17 @@ export default function FocusTogetherScreen({ navigation }) {
                 const skillColor  = SKILL_COLORS[displayName] || activeAccentColor;
                 return (
                   <View key={session.username ?? index} style={[styles.row, index > 0 && styles.rowDivided]}>
-                    {isProPlus && <SkillIcon skill={session.skillName} size={16} color={skillColor} style={styles.rowIcon} />}
+                    <SkillIcon skill={session.skillName} size={16} color={skillColor} style={styles.rowIcon} />
                     <View style={styles.rowBody}>
                       <Text style={styles.rowName}>
-                        {session.username} is focusing{isProPlus ? ` on ${session.skillName}` : ""}
+                        {session.username} is focusing on {session.skillName}
                       </Text>
-                      {isProPlus && <Text style={styles.rowElapsed}>{formatElapsed(session.startedAt)}</Text>}
+                      <Text style={styles.rowElapsed}>{formatElapsed(session.startedAt)}</Text>
                     </View>
                   </View>
                 );
               })}
             </View>
-          )}
-
-          {!isProPlus && sessions.length > 0 && (
-            <Text style={styles.upgradeHint}>PRO unlocks seeing what skill and how long.</Text>
           )}
         </ScrollView>
       )}
@@ -312,14 +307,6 @@ const styles = StyleSheet.create({
     paddingVertical:   8,
   },
   declineBtnText: { color: COLORS.textMuted, fontSize: 12, fontFamily: FONTS.semiBold },
-
-  upgradeHint: {
-    color:      "rgba(255,255,255,0.55)",
-    fontSize:   11,
-    fontFamily: FONTS.regular,
-    marginTop:  10,
-    textAlign:  "center",
-  },
 
   emptyState:  { alignItems: "center", paddingVertical: 48, gap: 8 },
   emptyTitle:  { color: COLORS.text, fontSize: 14, fontFamily: FONTS.semiBold },

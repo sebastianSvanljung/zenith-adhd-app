@@ -3,7 +3,7 @@ import { Alert } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import { useAuth } from "@clerk/clerk-expo";
-import { fetchUser, createUser, setAuthToken, syncSubscription } from "../services/api";
+import { fetchUser, createUser, setAuthToken } from "../services/api";
 import { registerPushToken } from "../services/notifications";
 import { updateStreakWidget } from "../services/liveActivity";
 import Purchases from "react-native-purchases";
@@ -35,7 +35,6 @@ export function UserProvider({ children }) {
   const [checkedUserId, setCheckedUserId] = useState(null);
   // Set when loading the user's data failed; { kind: "failed" | "banned", message? }.
   const [loadError, setLoadError] = useState(null);
-  const [restoringPurchases, setRestoringPurchases] = useState(false);
   const [achievementsUnseen, setAchievementsUnseen] = useState(false);
   const [releaseNotesUnseen, setReleaseNotesUnseen] = useState(false);
 
@@ -183,50 +182,9 @@ export function UserProvider({ children }) {
     if (user?.streak != null) updateStreakWidget(user.streak);
   }, [user?.streak]);
 
-  // Re-links an existing App Store purchase to this account (reinstall, new device),
-  // and also repairs a role that's drifted out of sync with what Apple actually has —
-  // Purchases.restorePurchases() only confirms the entitlement on-device, it can't
-  // write anything back to our database. syncSubscription() asks our server to pull
-  // the confirmed state from RevenueCat directly and make it authoritative.
-  const restorePurchases = useCallback(async () => {
-    if (!REVENUECAT_KEY) return;
-    setRestoringPurchases(true);
-
-    try {
-      await Purchases.restorePurchases();
-    } catch {
-      Alert.alert("Error", "Could not restore purchases. Please try again.");
-      setRestoringPurchases(false);
-      return;
-    }
-
-    try {
-      await refreshToken();
-      const syncResponse = await syncSubscription();
-      const resolvedRole = syncResponse.data?.role ?? "FREE";
-      await loadUser();
-      if (resolvedRole === "FREE") {
-        Alert.alert("Nothing to restore", "No active subscription found for this Apple ID.");
-      } else {
-        Alert.alert("Restored", `Your ${resolvedRole} subscription has been restored.`);
-      }
-    } catch {
-      // Apple already confirmed the restore above — only our own sync call failed.
-      // The webhook will catch the account up on its own; this just couldn't force it now.
-      await loadUser();
-      Alert.alert(
-        "Restored, but not fully synced",
-        "Apple confirmed your purchase, but we couldn't verify it with our server just now. Pull to refresh in a moment.",
-      );
-    } finally {
-      setRestoringPurchases(false);
-    }
-  }, [loadUser, refreshToken]);
-
   return (
     <UserContext.Provider value={{
       user, fetchUser: loadUser, refreshToken, userId, authChecked, loadError, retryLoadUser,
-      restorePurchases, restoringPurchases,
       achievementsUnseen, markAchievementsUnseen, clearAchievementsUnseen,
       releaseNotesUnseen, clearReleaseNotesUnseen,
     }}>

@@ -5,6 +5,8 @@ const { syncLimiter, mutationLimiter } = require("../lib/rateLimiters.js");
 const { pushUserPatch } = require("../lib/realtime.js");
 const { VALID_SKILLS } = require("../lib/validation.js");
 const { CREDIT_BY_RARITY } = require("../LootData.js");
+const { evaluateAchievements } = require("../achievementService.js");
+const { track: trackEvent, captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -19,6 +21,7 @@ const ENTITLEMENT_ROLES = {
   PRO:   { role: "PRO",   accountTier: 1 },
   ELITE: { role: "ELITE", accountTier: 2 },
 };
+
 
 router.post("/subscription/sync", requireAuth, syncLimiter, async (req, res) => {
   if (!REVENUECAT_SECRET_KEY) {
@@ -79,6 +82,7 @@ router.post("/subscription/sync", requireAuth, syncLimiter, async (req, res) => 
     res.json({ role: resolved.role, account_tier: resolved.accountTier });
   } catch (err) {
     console.error("[SUBSCRIPTION_SYNC] failed:", err.message);
+    captureException(err, clerkUserId, { context: "route_subscription_sync" });
     res.status(500).json({ error: "SYNC_FAILED" });
   }
 });
@@ -129,7 +133,7 @@ router.post("/skills/prestige", requireAuth, mutationLimiter, async (req, res) =
     }
 
     // Flat, not scaling with prestige level — credits are a nice-to-have here,
-    // not the point. The real reward is the perk: REDZONE immunity unlocks on
+    // not the point. The real reward is the perk: Red Zone immunity unlocks on
     // the first Prestige and lasts forever after, on that skill specifically.
     const newPrestigeLevel = skillRes.rows[0].prestige_level;
     const prestigeReward   = CREDIT_BY_RARITY["Mythic"];
@@ -141,7 +145,32 @@ router.post("/skills/prestige", requireAuth, mutationLimiter, async (req, res) =
       [prestigeReward, userId],
     );
 
+    // Prestige-gated achievements (e.g. "Second Ascent") were only ever being
+    // checked from the session-complete route, so a player could prestige
+    // several skills back-to-back without a fresh session in between and
+    // never actually trip the check. Same SAVEPOINT guard as tasks.js: a
+    // failure here must never cost someone the Prestige they just earned.
+    let unlockedAchievements = [];
+    await client.query("SAVEPOINT achievements");
+    try {
+      unlockedAchievements = await evaluateAchievements(userId, client);
+      await client.query("RELEASE SAVEPOINT achievements");
+    } catch (achievementErr) {
+      await client.query("ROLLBACK TO SAVEPOINT achievements");
+      console.error("[achievements] evaluation failed, prestige completed anyway:", achievementErr.message);
+      captureException(achievementErr, externalId, { context: "route_subscription_prestige_achievements" });
+      unlockedAchievements = [];
+    }
+
     await client.query("COMMIT");
+
+    for (const achievement of unlockedAchievements) {
+      trackEvent(externalId, "achievement_unlocked", {
+        key:      achievement.key,
+        category: achievement.category,
+        rarity:   achievement.lootRarity,
+      });
+    }
 
     await pushUserPatch(externalId).catch(() => {});
 
@@ -152,9 +181,11 @@ router.post("/skills/prestige", requireAuth, mutationLimiter, async (req, res) =
       system_credits:   creditRes.rows[0]?.system_credits,
       drop:             { rarity: "Mythic", credits_earned: prestigeReward },
       redzoneImmunity:  newPrestigeLevel === 1,
+      achievements_unlocked: unlockedAchievements,
     });
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
+    captureException(err, externalId, { context: "route_subscription_prestige" });
     res.status(500).json({ error: err.message });
   } finally {
     client.release();

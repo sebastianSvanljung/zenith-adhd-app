@@ -2,6 +2,7 @@ const cron = require("node-cron");
 const pool = require("../lib/db.js");
 const { sendExpoPushToUser } = require("../lib/push.js");
 const { isEligibleForReengagementPush } = require("../lib/economy.js");
+const { captureException } = require("../analytics.js");
 
 // Users with no streak left get nothing from the streak-reaper or streak-at-risk
 // jobs, so someone who's fully lapsed currently hears nothing at all.
@@ -37,6 +38,7 @@ cron.schedule("0 * * * *", async () => {
     console.log(`Re-engagement push sent to ${lapsedUsers.length} user(s)`);
   } catch (err) {
     console.error("Re-engagement push cron error:", err.message);
+    captureException(err, undefined, { context: "cron_reengagement_push" });
   }
 });
 }

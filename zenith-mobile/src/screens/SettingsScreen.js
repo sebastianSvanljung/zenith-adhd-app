@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView,
-  StyleSheet, SafeAreaView, RefreshControl, Modal, Alert, Linking,
+  StyleSheet, SafeAreaView, RefreshControl, Modal, Alert,
 } from "react-native";
 import { useAuth } from "@clerk/clerk-expo";
 import Constants from "expo-constants";
@@ -12,7 +12,7 @@ import { COLORS, WINDOW_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
 import onboardingRefs from "../utils/onboardingRefs";
-import { deleteAccount, createPortalSession } from "../services/api";
+import { deleteAccount } from "../services/api";
 import Purchases from "react-native-purchases";
 
 const WEBSITE_URL = process.env.EXPO_PUBLIC_WEBSITE_URL || "https://tamiroapp.org";
@@ -79,7 +79,7 @@ function PurchaseButton({ purchasePackage, accentColor, purchaseLoading, onPress
 
 export default function SettingsScreen({ navigation }) {
   const { signOut } = useAuth();
-  const { user, fetchUser, refreshToken, restorePurchases, restoringPurchases } = useUser();
+  const { user, fetchUser, refreshToken } = useUser();
   const { accentColor } = useTheme();
   const [refreshing,          setRefreshing]          = useState(false);
   const [showDeleteModal,     setShowDeleteModal]     = useState(false);
@@ -140,23 +140,7 @@ export default function SettingsScreen({ navigation }) {
   const handleManageSubscription = async () => {
     setSubscriptionLoading(true);
     try {
-      if (process.env.EXPO_PUBLIC_REVENUECAT_KEY) {
-        const customerInfo        = await Purchases.getCustomerInfo();
-        const hasAppleEntitlement = Object.keys(customerInfo.entitlements.active).length > 0;
-        if (hasAppleEntitlement) {
-          await Purchases.showManageSubscriptions();
-          setSubscriptionLoading(false);
-          return;
-        }
-      }
-      await refreshToken();
-      const response  = await createPortalSession();
-      const portalUrl = response.data?.url;
-      if (portalUrl) {
-        await Linking.openURL(portalUrl);
-      } else {
-        Alert.alert("Error", "Could not open subscription management. Please try again.");
-      }
+      await Purchases.showManageSubscriptions();
     } catch {
       Alert.alert("Error", "Could not open subscription management. Please try again.");
     } finally {
@@ -290,18 +274,6 @@ export default function SettingsScreen({ navigation }) {
 
           <Text style={styles.subscriptionNote}>{BILLING_DISCLOSURE}</Text>
 
-          <TouchableOpacity
-            style={[styles.manageBtn, restoringPurchases && { opacity: 0.5 }]}
-            onPress={restorePurchases}
-            disabled={restoringPurchases}
-            accessibilityRole="button"
-            accessibilityLabel="Restore purchases"
-          >
-            <Text style={styles.manageBtnText}>
-              {restoringPurchases ? "Restoring…" : "Restore purchases"}
-            </Text>
-          </TouchableOpacity>
-
           <View style={styles.legalLinkRow}>
             {LEGAL_LINKS.map((legalLink, linkIndex) => (
               <React.Fragment key={legalLink.screen}>
@@ -361,7 +333,7 @@ export default function SettingsScreen({ navigation }) {
         </Text>
 
         <View style={styles.versionBadge}>
-          <Text style={styles.versionText}>v{Constants.expoConfig?.version ?? "1.5.0"}</Text>
+          <Text style={styles.versionText}>v{Constants.expoConfig?.version ?? "1.6.1"}</Text>
         </View>
       </ScrollView>
 
@@ -371,7 +343,7 @@ export default function SettingsScreen({ navigation }) {
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Delete Account</Text>
             <Text style={styles.modalBody}>
-              This permanently deletes your account, all progress, credits, and inventory. This cannot be undone.
+              This permanently deletes your account, all progress, credits, and achievements. This cannot be undone.
             </Text>
             <TouchableOpacity
               style={styles.modalConfirmBtn}

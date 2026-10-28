@@ -76,12 +76,7 @@ export const prestigeSkill = (skillName) => api.post("/skills/prestige", { skill
 // ── Achievements ──────────────────────────────────────────────────────────────
 export const fetchAchievements = () => api.get("/achievements");
 
-// ── Stripe ────────────────────────────────────────────────────────────────────
-export const createCheckoutSession = (targetTier) =>
-  api.post("/payments/create-session", { targetTier });
-
-export const createPortalSession = () => api.post("/payments/create-portal-session");
-export const syncSubscription    = () => api.post("/subscription/sync");
+export const syncSubscription = () => api.post("/subscription/sync");
 
 export const setUsername           = (username) => api.patch("/api/username", { username });
 export const searchUsers           = (query)     => api.get(`/api/users/search?q=${encodeURIComponent(query)}`);

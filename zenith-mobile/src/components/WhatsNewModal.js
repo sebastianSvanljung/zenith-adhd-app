@@ -51,6 +51,27 @@ export default function WhatsNewModal({ visible, releases = [], onClose }) {
   const { accentColor } = useTheme() || {};
   const activeAccentColor = accentColor || COLORS.accent;
   const [pageIndex, setPageIndex] = useState(0);
+  const reduceMotion = useReducedMotion();
+
+  // The card's own entrance — separate from PageContent's per-page fade+pop,
+  // and only plays once when the modal opens, not on every "Next" tap, which
+  // would feel repetitive. Same spring/timing values as LevelUpModal's card
+  // entrance, so this reads as the same family of motion as the rest of the
+  // app's celebration modals instead of the one that doesn't bounce.
+  const cardScale   = useRef(new Animated.Value(reduceMotion ? 1 : 0.7)).current;
+  const cardOpacity = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (!visible) return;
+    if (reduceMotion) {
+      Animated.timing(cardOpacity, { toValue: 1, duration: 300, useNativeDriver: true }).start();
+      return;
+    }
+    Animated.parallel([
+      Animated.spring(cardScale,   { toValue: 1, tension: 60, friction: 7, useNativeDriver: true }),
+      Animated.timing(cardOpacity, { toValue: 1, duration: 300, useNativeDriver: true }),
+    ]).start();
+  }, [visible, reduceMotion, cardScale, cardOpacity]);
 
   const release = releases[pageIndex];
   if (!visible || !release) return null;
@@ -64,7 +85,7 @@ export default function WhatsNewModal({ visible, releases = [], onClose }) {
   return (
     <Modal transparent animationType="fade" visible={visible}>
       <View style={styles.overlay}>
-        <View style={styles.card}>
+        <Animated.View style={[styles.card, { opacity: cardOpacity, transform: [{ scale: cardScale }] }]}>
           {releases.length > 1 && (
             <Text style={styles.pageCount}>{pageIndex + 1} of {releases.length}</Text>
           )}
@@ -78,7 +99,7 @@ export default function WhatsNewModal({ visible, releases = [], onClose }) {
           >
             <Text style={styles.buttonText}>{isLastPage ? "Nice!" : "Next"}</Text>
           </TouchableOpacity>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

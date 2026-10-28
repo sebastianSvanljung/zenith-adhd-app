@@ -1,6 +1,6 @@
 // The timezone a phone reports is trusted for one thing: which hour of the day a
 // session starts in, which decides the Neural Clock window (peak, hyperfocus,
-// REDZONE). It comes from the device, so it is checked before it is stored.
+// Red Zone). It comes from the device, so it is checked before it is stored.
 
 // How long a stored timezone stays put once it has been set or changed. A person
 // who really travels gets their windows moved a day later; nobody can hop between

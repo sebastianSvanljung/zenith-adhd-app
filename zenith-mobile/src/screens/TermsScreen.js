@@ -36,7 +36,6 @@ export default function TermsScreen({ navigation }) {
           <Bullet text="Try to access someone else's account or data." />
           <Bullet text="Use Tamiro for anything illegal." />
           <Bullet text="Use friend requests or session invites to spam or harass people." />
-          <Bullet text="Try to reverse-engineer or extract the source code." />
           <Text style={styles.body}>Break these rules and your account gets suspended or banned. No refund.</Text>
         </Section>
 

@@ -51,7 +51,6 @@ export default function TermsPage() {
               <li>Try to access someone else's account or data.</li>
               <li>Use Tamiro for anything illegal.</li>
               <li>Use friend requests or session invites to spam or harass people.</li>
-              <li>Try to reverse-engineer or extract the source code.</li>
             </ul>
             <p>Break these rules and your account gets suspended or permanently banned. No refund.</p>
 

@@ -2,11 +2,8 @@ import React from "react";
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, SafeAreaView, Linking } from "react-native";
 import ScreenHeader from "../components/ScreenHeader";
 import { COLORS } from "../constants/colors";
-import { useUser } from "../context/UserContext";
 
 export default function RefundScreen({ navigation }) {
-  const { restorePurchases, restoringPurchases } = useUser();
-
   return (
     <SafeAreaView style={styles.root}>
       <ScreenHeader title="Refund Policy" onBack={() => navigation.goBack()} />
@@ -18,18 +15,11 @@ export default function RefundScreen({ navigation }) {
         </Section>
 
         <Section title="Paid but seeing Free?">
-          <Text style={styles.body}>If you reinstalled Tamiro or switched devices, your subscription usually just needs to be re-linked to your account — no refund needed.</Text>
-          <TouchableOpacity
-            style={[styles.restoreBtn, restoringPurchases && { opacity: 0.5 }]}
-            onPress={restorePurchases}
-            disabled={restoringPurchases}
-          >
-            <Text style={styles.restoreBtnText}>Restore purchases</Text>
-          </TouchableOpacity>
+          <Text style={styles.body}>Go to Settings → Manage Subscription to confirm Apple still shows you as subscribed. If it does but the app still shows Free, that's a sync issue on our end — contact us and we'll re-link it, no refund needed.</Text>
         </Section>
 
         <Section title="Requesting a refund">
-          <Text style={styles.body}>If Restore purchases didn't fix it and you want your money back, that's handled by Apple, not Tamiro — we have no ability to issue one ourselves.</Text>
+          <Text style={styles.body}>If you want your money back, that's handled by Apple, not Tamiro — we have no ability to issue one ourselves.</Text>
           <Bullet text="Request one at reportaproblem.apple.com" />
           <Bullet text="Or from your iPhone: Settings → [your name] → Subscriptions" />
         </Section>
@@ -39,7 +29,7 @@ export default function RefundScreen({ navigation }) {
         </Section>
 
         <Section title="Changes to this policy">
-          <Text style={styles.body}>As Tamiro adds new ways to pay (a website store, Android IAP once in development), this policy will be updated to match.</Text>
+          <Text style={styles.body}>As Tamiro adds new in-app purchase options (Android, once in development), this policy will be updated to match.</Text>
         </Section>
 
         <TouchableOpacity onPress={() => Linking.openURL("mailto:contact@tamiroapp.org")}>
@@ -74,14 +64,4 @@ const styles = StyleSheet.create({
   effective:  { color: COLORS.textMuted, fontSize: 12, marginBottom: 20 },
   body:       { color: COLORS.textMuted, fontSize: 13, lineHeight: 20, marginBottom: 6 },
   contact:    { color: COLORS.accent, fontSize: 13, textAlign: "center", marginTop: 8 },
-  restoreBtn: {
-    backgroundColor:   "rgba(5,8,15,0.7)",
-    borderWidth:       1,
-    borderColor:       COLORS.border,
-    borderRadius:      8,
-    paddingVertical:   10,
-    alignItems:        "center",
-    marginTop:         6,
-  },
-  restoreBtnText: { color: COLORS.accent, fontSize: 13, fontWeight: "700" },
 });

@@ -1,6 +1,7 @@
 const express = require("express");
 const pool = require("../lib/db.js");
 const { pushUserPatch } = require("../lib/realtime.js");
+const { captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -12,6 +13,7 @@ router.get("/modules", async (req, res) => {
     res.json(modulesResult.rows);
   } catch (err) {
     console.error("DATABASE_ERROR:", err.message);
+    captureException(err, undefined, { context: "route_modules_list" });
     res.status(500).json({ error: "COULD_NOT_FETCH_INTEL" });
   }
 });
@@ -30,6 +32,7 @@ if (process.env.NODE_ENV !== "production") {
       pushUserPatch(clerkId).catch(() => {});
       res.json({ cleared: true });
     } catch (err) {
+      captureException(err, clerkId, { context: "route_debug_clear_ban" });
       res.status(500).json({ error: err.message });
     }
   });

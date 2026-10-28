@@ -50,4 +50,51 @@ function skillCardLook({ skill, skillColor, fallbackColor, previewXP = 0 }) {
   };
 }
 
-module.exports = { skillCardLook, isUntrained, TINT_FROM_LEVEL };
+// Colors this app already uses with a specific, established meaning elsewhere —
+// red for errors/destructive actions, gold for the ELITE tier badge. A skill
+// whose own color lands too close to either of those would make a skill-colored
+// Prestige button misread as "this is broken" or "this is a paid feature".
+// Compared by hue rather than raw RGB distance, because RGB distance doesn't
+// track how a color actually reads — it flagged Discipline's orange as close
+// to gold too, which it isn't perceptually. By hue, Resolve's red is an exact
+// match to COLORS.red (0 degrees apart) and Recovery's gold-ish yellow is a
+// near-exact match to COLORS.gold (4.7 degrees apart); Discipline's orange,
+// the next-closest skill either way, sits over 3x further out (16.2 degrees),
+// which is a real, distinguishable orange rather than a near-miss.
+const RESERVED_HUES    = [0, 43.3]; // hue of COLORS.red (#ef4444), COLORS.gold (#fbbf24)
+const RESERVED_HUE_GAP = 15;
+
+function hexHue(hex) {
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  if (max === min) return 0; // grey has no hue; can't collide with a saturated reserved color
+  const d = max - min;
+  let h;
+  switch (max) {
+    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+    case g: h = (b - r) / d + 2; break;
+    default: h = (r - g) / d + 4;
+  }
+  return h * 60;
+}
+
+function hueDistance(a, b) {
+  const diff = Math.abs(a - b);
+  return Math.min(diff, 360 - diff);
+}
+
+// What the Prestige button specifically should be colored — usually the
+// skill's own color (color), but falling back to the theme's accent for the
+// rare skill whose color collides with an already-meaningful one. The icon
+// tile and progress bar keep using `color` directly; this is only for the
+// one UI element where "looks like an error" or "looks paywalled" would
+// actually mislead someone.
+function prestigeButtonColor(color, fallbackColor) {
+  const hue = hexHue(color);
+  const collides = RESERVED_HUES.some(reserved => hueDistance(hue, reserved) < RESERVED_HUE_GAP);
+  return collides ? fallbackColor : color;
+}
+
+module.exports = { skillCardLook, isUntrained, TINT_FROM_LEVEL, prestigeButtonColor };

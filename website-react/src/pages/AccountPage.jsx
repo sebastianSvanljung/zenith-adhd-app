@@ -196,7 +196,7 @@ export default function AccountPage() {
             ) : (
               <div className="acc-confirm-box">
                 <p className="acc-confirm-text">
-                  This permanently deletes your account, all XP, skills, credits, and inventory.
+                  This permanently deletes your account, all XP, skills, credits and achievements.
                   There is no recovery — this cannot be undone.
                 </p>
                 <button

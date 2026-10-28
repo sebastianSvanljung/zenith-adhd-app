@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import {
-  View, Text, TextInput, TouchableOpacity,
+  View, Image, Text, TextInput, TouchableOpacity,
   StyleSheet, KeyboardAvoidingView, Platform,
   ActivityIndicator,
 } from "react-native";
@@ -97,7 +97,10 @@ export default function AuthScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <View style={styles.card}>
-        <Text style={[styles.brand, { color: ac }]}>⬡ Tamiro</Text>
+        <View style={styles.brandRow}>
+          <Image source={require("../../assets/tamiro-icon-1024.png")} style={styles.brandIcon} resizeMode="contain" />
+          <Text style={styles.brand}>TAMIRO</Text>
+        </View>
 
         {mode === "verify" ? (
           <>
@@ -197,13 +200,27 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 400,
     gap: 16,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 16,
+    padding: 24,
+  },
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 8,
+  },
+  brandIcon: {
+    width: 24,
+    height: 24,
   },
   brand: {
-    color: COLORS.accent,
-    fontSize: 22,
+    color: "rgba(255,255,255,0.9)",
+    fontSize: 18,
     fontFamily: FONTS.bold,
     letterSpacing: 2,
-    marginBottom: 8,
   },
   title: {
     color: COLORS.text,

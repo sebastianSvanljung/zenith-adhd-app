@@ -2,6 +2,7 @@ const express = require("express");
 const pool = require("../lib/db.js");
 const { requireAuth } = require("../lib/auth.js");
 const { presenceMap } = require("../lib/realtime.js");
+const { captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -54,6 +55,7 @@ router.get("/api/presence/friends", requireAuth, async (req, res) => {
     res.json({ count: sessions.length, sessions });
   } catch (err) {
     console.error("PRESENCE_FRIENDS_ERROR:", err.message);
+    captureException(err, externalId, { context: "route_presence_friends" });
     res.status(500).json({ error: err.message });
   }
 });

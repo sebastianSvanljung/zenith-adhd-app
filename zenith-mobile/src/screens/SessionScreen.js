@@ -4,7 +4,7 @@ import {
   SafeAreaView, AppState, ActivityIndicator, ScrollView, Animated,
 } from "react-native";
 import * as Haptics from "expo-haptics";
-import { COLORS, SKILL_COLORS } from "../constants/colors";
+import { COLORS, SKILL_COLORS, WINDOW_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { useTheme } from "../context/ThemeContext";
 import { useTasks } from "../context/TaskContext";
@@ -226,8 +226,8 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
     );
   }
 
-  const timerColor   = isCritical ? "#ff4444" : "#ffffff";
-  const progressColor = isCritical ? "#ff4444" : skillColor;
+  const timerColor   = isCritical ? WINDOW_COLORS.redZone : "#ffffff";
+  const progressColor = isCritical ? WINDOW_COLORS.redZone : skillColor;
 
   return (
     <SafeAreaView style={styles.root}>
@@ -323,7 +323,7 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
           <View style={styles.dataDivider} />
           <View style={styles.dataNode}>
             <Text style={styles.dataLabel}>NEURAL</Text>
-            <Text style={[styles.dataValue, { color: neural.label === "PEAK" ? (accentColor || neural.color) : neural.color }]}>
+            <Text style={[styles.dataValue, { color: neural.label === "Peak" ? (accentColor || neural.color) : neural.color }]}>
               ×{neural.mult} {neural.label}
             </Text>
           </View>
@@ -334,10 +334,10 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
           </View>
         </View>
 
-        {/* ── REDZONE warning ── */}
+        {/* ── Red Zone warning ── */}
         {neural.isRedzone && (
           <View style={styles.redzoneBar}>
-            <Text style={styles.redzoneText}>⚠ REDZONE ACTIVE — REWARDS HALVED</Text>
+            <Text style={styles.redzoneText}>⚠ Red Zone Active — Rewards Halved</Text>
           </View>
         )}
 
@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
   },
   rezoneTint: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(255,34,34,0.07)",
+    backgroundColor: "rgba(255,59,59,0.07)",
   },
 
   // ── Header ──
@@ -539,11 +539,11 @@ const styles = StyleSheet.create({
   },
   pauseToggleTextDisabled: { color: "rgba(255,255,255,0.4)" },
 
-  // ── REDZONE bar ──
+  // ── Red Zone bar ──
   redzoneBar: {
-    backgroundColor: "rgba(255,34,34,0.1)",
+    backgroundColor: "rgba(255,59,59,0.1)",
     borderWidth:     1,
-    borderColor:     "rgba(255,34,34,0.3)",
+    borderColor:     "rgba(255,59,59,0.3)",
     borderRadius:    8,
     paddingVertical: 10,
     alignItems:      "center",
@@ -553,16 +553,16 @@ const styles = StyleSheet.create({
     fontSize:      11,
     fontWeight:    "900",
     letterSpacing: 2,
-    color:         "#ff4444",
+    color:         WINDOW_COLORS.redZone,
   },
 
   // ── Drop ──
   dropArea:   { paddingBottom: 8 },
   confirmRow: { gap: 10 },
   dropConfirmBtn: {
-    backgroundColor: "rgba(255,34,68,0.12)",
+    backgroundColor: "rgba(239,68,68,0.12)",
     borderWidth:     1,
-    borderColor:     "rgba(255,34,68,0.5)",
+    borderColor:     "rgba(239,68,68,0.5)",
     borderRadius:    12,
     paddingVertical: 16,
     alignItems:      "center",

@@ -6,8 +6,6 @@ require("dotenv").config();
 const REQUIRED_ENV = [
   "DATABASE_URL",
   "CLERK_SECRET_KEY",
-  "STRIPE_SECRET_KEY",
-  "STRIPE_WEBHOOK_SECRET",
   "FRONTEND_URL",
   "ALLOWED_ORIGINS",
   "VAPID_EMAIL",
@@ -33,6 +31,7 @@ const helmet = require("helmet");
 const pool = require("./lib/db.js");
 const { globalLimiter } = require("./lib/rateLimiters.js");
 const { runMigrations } = require("./db/migrations.js");
+const { captureException, shutdownAnalytics } = require("./analytics.js");
 
 const app = express();
 
@@ -60,14 +59,10 @@ app.use(helmet({ contentSecurityPolicy: false }));
 
 app.use(globalLimiter);
 
-const { stripeWebhookRouter, revenuecatWebhookRouter } = require("./routes/webhooks.js");
-
-// Mounted before express.json() — Stripe needs the raw, unparsed body.
-app.use(stripeWebhookRouter);
+const { revenuecatWebhookRouter } = require("./routes/webhooks.js");
 
 app.use(express.json());
 
-// Mounted after express.json() — RevenueCat sends normal parsed JSON.
 app.use(revenuecatWebhookRouter);
 
 if (process.env.NODE_ENV !== "production") {
@@ -92,7 +87,6 @@ app.use(require("./routes/taskTemplates.js"));
 app.use(require("./routes/achievements.js"));
 app.use(require("./routes/subscription.js"));
 app.use(require("./routes/misc.js"));
-app.use(require("./routes/payments.js"));
 app.use(require("./routes/stats.js"));
 app.use(require("./routes/shop.js"));
 app.use(require("./routes/admin.js"));
@@ -108,6 +102,46 @@ if (require.main === module) require("./cron").registerCronJobs();
 
 app.use(require("./routes/contact.js"));
 app.use(require("./routes/emailSubscribe.js"));
+
+// ── Global error safety net ──────────────────────────────────────────────────
+// Every route already wraps its own logic in try/catch and sends its own
+// response, so this rarely fires from a route directly — it exists for
+// anything genuinely unanticipated: an Express-level error (e.g. malformed
+// JSON body), or a future route that forgets its own try/catch. Last
+// app.use(), after every route, so Express only reaches it when nothing else
+// already handled the request.
+app.use((err, req, res, next) => {
+  console.error("[UNHANDLED]", err);
+  captureException(err, req.auth?.userId, { context: "express_error_middleware" });
+  if (res.headersSent) return next(err);
+  res.status(500).json({ error: "INTERNAL_ERROR" });
+});
+
+// Catches anything outside the request/response cycle entirely — a promise
+// that rejects with nobody awaiting it (a cron job, a fire-and-forget call),
+// or a genuinely uncaught synchronous throw. This is the backstop for "all
+// errors possible", not just the ones a route or middleware already expects.
+// Guarded the same way cron/listen below are: only the real running process
+// registers process-wide handlers, never a test or other file requiring this
+// module, which would otherwise double-register them.
+if (require.main === module) {
+  process.on("unhandledRejection", (reason) => {
+    const err = reason instanceof Error ? reason : new Error(String(reason));
+    console.error("[UNHANDLED REJECTION]", err);
+    captureException(err, undefined, { context: "unhandled_rejection" });
+  });
+
+  // Node's own guidance: the process is in an undefined state after an
+  // uncaught exception, so this reports it to PostHog and then still exits —
+  // Railway restarts the process — rather than limping on unpredictably.
+  // shutdownAnalytics() flushes the batched PostHog event before exiting,
+  // since a bare process.exit() can kill the process before it actually sends.
+  process.on("uncaughtException", (err) => {
+    console.error("[UNCAUGHT EXCEPTION]", err);
+    captureException(err, undefined, { context: "uncaught_exception" });
+    shutdownAnalytics().finally(() => process.exit(1));
+  });
+}
 // ─────────────────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 5000;
 if (require.main === module) {

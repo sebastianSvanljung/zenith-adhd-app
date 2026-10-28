@@ -1,5 +1,6 @@
 const { verifyToken } = require("@clerk/backend");
 const pool = require("./db.js");
+const { captureException } = require("../analytics.js");
 
 // ── Auth middleware ───────────────────────────────────────────────────────────
 // Verifies the Clerk JWT from the Authorization header and attaches the
@@ -19,6 +20,15 @@ const requireAuth = async (req, res, next) => {
     next();
   } catch (tokenError) {
     console.error("[AUTH] Token verification failed:", tokenError.message);
+    // @clerk/backend throws this one reason specifically when CLERK_SECRET_KEY
+    // itself is wrong/malformed — every request fails the same way until it's
+    // fixed, unlike a routine expired/invalid token from one user's device.
+    // Tagged separately so an alert can target this systemic failure without
+    // firing on the normal background rate of ordinary token errors.
+    const isSecretKeyBroken = tokenError.reason === "secret-key-invalid";
+    captureException(tokenError, undefined, {
+      context: isSecretKeyBroken ? "auth_secret_key_invalid" : "auth_token_invalid",
+    });
     return res.status(401).json({ error: "INVALID_TOKEN" });
   }
 };

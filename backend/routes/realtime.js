@@ -5,6 +5,7 @@ const { bonusLimiter } = require("../lib/rateLimiters.js");
 const { sseClients, sseTokens, presenceMap, broadcastPresence, pushUserPatch } = require("../lib/realtime.js");
 const { getTodayChallenge } = require("../lib/dailyChallenge.js");
 const { LOCAL_TODAY, LOCAL_COMPLETED_DAY, LOCAL_TODAY_TEXT } = require("../lib/localDay.js");
+const { captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -64,6 +65,7 @@ router.post("/api/daily-challenge/claim", requireAuth, bonusLimiter, async (req,
     res.json({ credits_earned: 150, system_credits: result.rows[0].system_credits });
   } catch (err) {
     console.error("DAILY_CHALLENGE_CLAIM_ERROR:", err.message);
+    captureException(err, clerkId, { context: "route_daily_challenge_claim" });
     res.status(500).json({ error: "SERVER_ERROR" });
   }
 });

@@ -13,7 +13,6 @@ const mutationLimiter = createRateLimiter(60, 60);   // 60 mutations per hour �
 const shopLimiter     = createRateLimiter(15, 10);   // 10 purchases per 15 min — shop anti-spam
 const bonusLimiter    = createRateLimiter(60, 5);    // 5 attempts per hour — daily bonus anti-spam
 const adminLimiter    = createRateLimiter(15, 20);   // 20 req per 15 min — admin panel
-const paymentLimiter  = createRateLimiter(60, 5);    // 5 Stripe session creations per hour — prevents API abuse
 const syncLimiter      = createRateLimiter(60, 60);  // 60 syncs per hour — Restore Purchases, kept off the shared mutation pool
 const searchLimiter    = createRateLimiter(15, 20);
 
@@ -24,7 +23,6 @@ module.exports = {
   shopLimiter,
   bonusLimiter,
   adminLimiter,
-  paymentLimiter,
   syncLimiter,
   searchLimiter,
 };

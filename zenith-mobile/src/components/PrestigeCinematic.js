@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated, Easing } from "react-native";
+import Svg, { Ellipse } from "react-native-svg";
 import * as Haptics from "expo-haptics";
 import { useAudioPlayer } from "expo-audio";
 import { useTheme } from "../context/ThemeContext";
@@ -27,6 +28,20 @@ const HAPTIC_PULSE_DELAYS_MS = [300, 550, 800]; // three Heavy impacts, one more
 const ROW_STAGGER_MS = 140;
 const ROW_FADE_MS    = 260;
 const CREDIT_COUNT_MS = 650;
+
+// The laurel wreath behind the numeral. A bare "I" (prestige level 1) has
+// almost no visual mass in a 176px stage — the lowest-count prestige is also
+// the most emotionally loaded one, first time anyone sees this screen. The
+// wreath gives the stage constant weight that doesn't depend on how many
+// strokes the numeral itself happens to have. Built from flat leaf shapes
+// swept along two mirrored arcs rather than a traced illustration, so the
+// same wreath renders correctly behind "I" or "XII" with no per-level art.
+const WREATH_SIZE     = STAGE_SIZE;
+const WREATH_LEAVES    = 7;
+const WREATH_START_DEG = 258; // just past bottom-center
+const WREATH_END_DEG   = 112; // short of top-center — open at the top, like a real wreath
+const WREATH_R_OUTER    = WREATH_SIZE * 0.46;
+const WREATH_R_INNER    = WREATH_SIZE * 0.40;
 
 // Shared with the loot system's Mythic sound for now — same placeholder-until-
 // real-audio situation DropReveal already documents. Swap this one line when a
@@ -82,6 +97,57 @@ function Shockwave({ color }) {
       <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: color }, ringStyle(ring1, 3.2)]} />
       <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: color }, ringStyle(ring2, 2.4)]} />
     </>
+  );
+}
+
+// Flanks the numeral with two mirrored arcs of leaf shapes, open at the top.
+// Each leaf's position and rotation comes from walking t from 0 to 1 along the
+// left arc (angle and radius both interpolated, radius tapering inward so the
+// branch narrows toward its tip) — the right side is the same leaves reflected
+// across the vertical center, not a second hand-placed set.
+function LaurelWreath({ color }) {
+  const center = WREATH_SIZE / 2;
+
+  const leaves = Array.from({ length: WREATH_LEAVES }, (_, i) => {
+    const t         = i / (WREATH_LEAVES - 1);
+    const angleDeg   = WREATH_START_DEG + (WREATH_END_DEG - WREATH_START_DEG) * t;
+    const angleRad   = (angleDeg * Math.PI) / 180;
+    const radius     = WREATH_R_OUTER - (WREATH_R_OUTER - WREATH_R_INNER) * t;
+    const cx         = center + radius * Math.cos(angleRad);
+    const cy         = center - radius * Math.sin(angleRad);
+    const leafLength = 15 - t * 7; // tapers toward the tip, like a real sprig
+    const leafWidth  = 6 - t * 3;
+    const rotation   = angleDeg + 90; // tangent to the arc at this point
+
+    return { key: i, cx, cy, leafLength, leafWidth, rotation };
+  });
+
+  return (
+    <Svg width={WREATH_SIZE} height={WREATH_SIZE} viewBox={`0 0 ${WREATH_SIZE} ${WREATH_SIZE}`} style={StyleSheet.absoluteFill}>
+      {leaves.map(leaf => (
+        <Ellipse
+          key={`l-${leaf.key}`}
+          cx={leaf.cx} cy={leaf.cy}
+          rx={leaf.leafLength} ry={leaf.leafWidth}
+          fill={color}
+          opacity={0.85}
+          transform={`rotate(${leaf.rotation} ${leaf.cx} ${leaf.cy})`}
+        />
+      ))}
+      {leaves.map(leaf => {
+        const mirroredCx = WREATH_SIZE - leaf.cx;
+        return (
+          <Ellipse
+            key={`r-${leaf.key}`}
+            cx={mirroredCx} cy={leaf.cy}
+            rx={leaf.leafLength} ry={leaf.leafWidth}
+            fill={color}
+            opacity={0.85}
+            transform={`rotate(${-leaf.rotation} ${mirroredCx} ${leaf.cy})`}
+          />
+        );
+      })}
+    </Svg>
   );
 }
 
@@ -213,7 +279,7 @@ function PrestigeCard({ skillName, prestigeLevel, creditReward, redzoneImmunity,
   const numeralOpacity = numeralPulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0.85] });
 
   const rows = [
-    redzoneImmunity && { key: "perk", label: "New Perk", value: "REDZONE Immunity" },
+    redzoneImmunity && { key: "perk", label: "New Perk", value: "Red Zone Immunity" },
     // The one reward that's actually urgent — it's gone in 24h, unlike the other
     // two rows below, which are permanent from here on. Said once, here, instead
     // of lingering as a small badge on the Dashboard for the rest of the day.
@@ -237,6 +303,7 @@ function PrestigeCard({ skillName, prestigeLevel, creditReward, redzoneImmunity,
           <Text style={styles.eyebrow}>PRESTIGE EVENT</Text>
 
           <View style={styles.stage}>
+            <LaurelWreath color={color} />
             {revealed && !reduceMotion && (
               <>
                 <Shockwave color={color} />
@@ -262,6 +329,14 @@ function PrestigeCard({ skillName, prestigeLevel, creditReward, redzoneImmunity,
               {skillName?.toUpperCase()}
             </Text>
           </View>
+
+          {/* The one sentence on the card that actually talks to the player
+              instead of labeling a stat — everything else here is a HUD
+              readout (eyebrow, numeral, reward rows), which is right for a
+              level-up that happens constantly but says nothing on its own
+              for the rarest thing the app can show someone. Also does real
+              work explaining what just happened: the skill really did reset. */}
+          <Text style={styles.congrats}>Congratulations for Prestiging {skillName}!</Text>
 
           <View style={styles.divider} />
 
@@ -359,6 +434,13 @@ const styles = StyleSheet.create({
 
   skillNameRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
   skillName: { fontSize: 16, fontFamily: FONTS.bold, letterSpacing: 3 },
+  congrats: {
+    fontFamily:    FONTS.regular,
+    fontSize:      13,
+    color:         COLORS.textMuted,
+    textAlign:     "center",
+    paddingHorizontal: 12,
+  },
   divider: { width: "60%", height: 1, backgroundColor: COLORS.border, marginVertical: 4 },
   rewardRow: {
     flexDirection: "row",

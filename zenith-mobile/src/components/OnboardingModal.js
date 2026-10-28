@@ -11,27 +11,17 @@ import { FONTS } from "../constants/fonts";
 import onboardingRefs from "../utils/onboardingRefs";
 import { markOnboardingComplete } from "../services/api";
 
-// The actual Zenith mark (ascending bars) redrawn as plain Views instead of
-// using the app icon PNG — that file has an opaque navy background baked in
+// The app icon's own "T" letterform, drawn as text instead of using the icon
+// PNG — that file has its aurora gradient and an opaque background baked in
 // (no alpha channel), so it'd show as a solid tinted square here instead of
-// the bars. Same reasoning as ZenithIconWidget.swift's own vector redraw.
-function ZenithMark({ color, size = 32 }) {
-  const heightFractions = [0.32, 0.56, 0.76, 1];
-  const barWidth = size * 0.2;
+// the glyph. Same reasoning and same approach as ZenithIconWidget.swift's
+// TamiroMark: a bold Text view reproduces the app icon's own letterform and
+// tints correctly, since Text is a real tintable shape.
+function TamiroMark({ color, size = 32 }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-end", height: size, gap: size * 0.12 }}>
-      {heightFractions.map((fraction, i) => (
-        <View
-          key={i}
-          style={{
-            width: barWidth,
-            height: size * fraction,
-            borderRadius: barWidth * 0.35,
-            backgroundColor: color,
-          }}
-        />
-      ))}
-    </View>
+    <Text style={{ fontFamily: FONTS.black, fontSize: size, fontWeight: "900", color, lineHeight: size }}>
+      T
+    </Text>
   );
 }
 
@@ -375,7 +365,7 @@ export default function OnboardingModal({
 
         <View style={styles.stepIconArea}>
           {currentStep.id === "welcome" ? (
-            <ZenithMark color={activeAccentColor} size={36} />
+            <TamiroMark color={activeAccentColor} size={36} />
           ) : (
             <Ionicons name={/** @type {import("../types").IoniconName} */ (currentStep.icon)} size={32} color={activeAccentColor} />
           )}

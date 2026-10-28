@@ -2,6 +2,7 @@ const cron = require("node-cron");
 const pool = require("../lib/db.js");
 const { pushUserPatch } = require("../lib/realtime.js");
 const { sendExpoPushToUser } = require("../lib/push.js");
+const { captureException } = require("../analytics.js");
 
 function registerSessionExpiry() {
 cron.schedule("*/5 * * * *", async () => {
@@ -67,6 +68,7 @@ cron.schedule("*/5 * * * *", async () => {
         });
       } catch (perTaskErr) {
         console.error(`Session expiry: halfway ping failed for task ${task.id}:`, perTaskErr.message);
+        captureException(perTaskErr, undefined, { context: "cron_session_expiry_halfway_ping" });
       }
     }
 
@@ -90,6 +92,7 @@ cron.schedule("*/5 * * * *", async () => {
         });
       } catch (perTaskErr) {
         console.error(`Session expiry: strike/notify failed for task ${task.id}:`, perTaskErr.message);
+        captureException(perTaskErr, task.external_id, { context: "cron_session_expiry_abandoned" });
       }
     }
 
@@ -98,6 +101,7 @@ cron.schedule("*/5 * * * *", async () => {
     }
   } catch (err) {
     console.error("Session expiry cron error:", err.message);
+    captureException(err, undefined, { context: "cron_session_expiry" });
   }
 });
 }

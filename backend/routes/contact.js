@@ -2,6 +2,7 @@ const express = require("express");
 const rateLimit = require("express-rate-limit");
 const { resend } = require("../lib/clients.js");
 const { escapeHtml } = require("../lib/validation.js");
+const { captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -65,6 +66,7 @@ router.post("/contact", rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }), async (
     res.json({ ok: true });
   } catch (err) {
     console.error("Resend error:", err);
+    captureException(err, undefined, { context: "route_contact_send" });
     res.status(500).json({ error: "Failed to send" });
   }
 });

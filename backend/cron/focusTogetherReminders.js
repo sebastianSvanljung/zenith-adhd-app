@@ -1,6 +1,7 @@
 const cron = require("node-cron");
 const pool = require("../lib/db.js");
 const { sendExpoPushToUser } = require("../lib/push.js");
+const { captureException } = require("../analytics.js");
 
 function registerFocusTogetherReminders() {
 // Every minute, so the "it's time" push lands right when the Start button opens.
@@ -83,6 +84,7 @@ cron.schedule("* * * * *", async () => {
     );
   } catch (err) {
     console.error("Focus Together reminders cron error:", err.message);
+    captureException(err, undefined, { context: "cron_focus_together_reminders" });
   }
 });
 }

@@ -2,6 +2,7 @@ const cron = require("node-cron");
 const pool = require("../lib/db.js");
 const { pushUserPatch } = require("../lib/realtime.js");
 const { sendExpoPushToUser } = require("../lib/push.js");
+const { captureException } = require("../analytics.js");
 
 function registerStreakReaper() {
 cron.schedule("0 * * * *", async () => {
@@ -98,12 +99,14 @@ cron.schedule("0 * * * *", async () => {
         }
       } catch (perUserErr) {
         console.error(`Streak reaper: notify failed for user ${u.id}:`, perUserErr.message);
+        captureException(perUserErr, undefined, { context: "cron_streak_reaper_per_user" });
       }
     }
 
     console.log(`Streak reaper: shielded ${shieldedUsers.length}, grace ${enterGraceUsers.length}, reset ${resetUsers.length}`);
   } catch (err) {
     console.error("Streak reaper error:", err.message);
+    captureException(err, undefined, { context: "cron_streak_reaper" });
   }
 });
 }

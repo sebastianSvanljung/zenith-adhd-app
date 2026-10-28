@@ -267,7 +267,7 @@ export default function AchievementsScreen({ navigation }) {
               <Ionicons name="lock-closed-outline" size={18} color={COLORS.textMuted} />
               <Text style={styles.lockedRowText}>
                 {lockedRest.length} more locked
-                <Text style={styles.lockedRowHint}>  ·  closest first</Text>
+                <Text style={styles.lockedRowHint}>  ·  Closest First</Text>
               </Text>
               <Ionicons name={showLocked ? "chevron-up" : "chevron-forward"} size={18} color="rgba(255,255,255,0.4)" />
             </TouchableOpacity>

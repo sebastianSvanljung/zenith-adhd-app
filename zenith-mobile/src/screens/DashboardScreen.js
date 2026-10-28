@@ -19,7 +19,7 @@ import ScheduledSessionCard from "../components/ScheduledSessionCard";
 import StreakStrip      from "../components/StreakStrip";
 import onboardingRefs   from "../utils/onboardingRefs";
 import { COLORS, WINDOW_COLORS, SKILL_COLORS } from "../constants/colors";
-import { skillCardLook } from "../utils/skillCardLook";
+import { skillCardLook, prestigeButtonColor } from "../utils/skillCardLook";
 import { todayFor } from "../utils/localDay";
 import { estimatedSkillXp } from "../utils/estimatedXp";
 import SkillIcon from "../components/SkillIcon";
@@ -36,8 +36,8 @@ function getContextHint(user) {
   const inGrace          = user?.streak_in_grace ?? false;
 
   // Re-entry greeting takes priority — a gap of 3+ days means showing anything
-  // else first (REDZONE, streak count) would feel tone-deaf.
-  if (daysSinceLast >= 3) return { icon: "hand-right-outline", text: "Good to have you back. One session at a time.", color: "#22d3ee" };
+  // else first (Red Zone, streak count) would feel tone-deaf.
+  if (daysSinceLast >= 3) return { icon: "hand-right-outline", text: "Good to have you back, One session at a time!", color: "#22d3ee" };
 
   // Grace state — streak is frozen, one session saves it.
   if (inGrace && streak > 0) return { icon: "hourglass-outline", text: `Your ${streak}-day streak is on hold. Complete one session to save it.`, color: "#fb923c" };
@@ -71,6 +71,11 @@ function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = "#22d3ee" }
     fallbackColor: accentColor,
     previewXP,
   });
+  // A couple of skills' own colors read as this app's error-red or ELITE-gold
+  // (Resolve, Recovery) — the Prestige button falls back to the theme accent
+  // for just those, so it never looks broken or paywalled. Everything else on
+  // the card (icon, progress bar) keeps using look.color directly.
+  const prestigeColor = prestigeButtonColor(look.color, accentColor);
 
   const progressPercent  = Math.min((currentXP / nextLevelXP) * 100, 100);
   // The projected bar is a live, ticking in-session estimate (updates every 10s
@@ -135,14 +140,17 @@ function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = "#22d3ee" }
 
       {canPrestige ? (
         <TouchableOpacity
-          style={skillCardStyles.prestigeButton}
+          style={[
+            skillCardStyles.prestigeButton,
+            { backgroundColor: prestigeColor + "26", shadowColor: prestigeColor },
+          ]}
           onPress={() => onPrestige(skill.skill_name)}
           activeOpacity={0.85}
           accessibilityRole="button"
           accessibilityLabel={`Prestige ${skill.skill_name}`}
-          accessibilityHint="Resets this skill to level 1, permanently unlocking REDZONE immunity and a stacking ten percent XP bonus for this skill."
+          accessibilityHint="Resets this skill to level 1, permanently unlocking Red Zone immunity and a stacking ten percent XP bonus for this skill."
         >
-          <Text style={skillCardStyles.prestigeButtonLabel}>PRESTIGE →</Text>
+          <Text style={[skillCardStyles.prestigeButtonLabel, { color: prestigeColor }]}>Prestige ✦</Text>
         </TouchableOpacity>
       ) : (
         <View style={skillCardStyles.progressTrack}>
@@ -187,28 +195,33 @@ const skillCardStyles = StyleSheet.create({
   progressFill:      { height: "100%", borderRadius: 20 },
   progressProjected: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)" },
 
+  // Background/shadow color is set per-skill at the call site (look.color,
+  // the same color already painting this card's icon tile and progress bar)
+  // instead of a fixed hue here — gold specifically was already spoken for as
+  // the ELITE-tier marker elsewhere in the app, and Prestige is deliberately
+  // free on every tier, so a gold CTA risked reading as a paid upsell. Tinted
+  // fill + colored text instead of a solid fill, matching this card's other
+  // prestige surface (prestigeBadge below) rather than inventing a new look.
   prestigeButton: {
     marginTop:         10,
-    backgroundColor:   "#fbbf24",
-    borderRadius:      10,
+    borderRadius:      RADIUS.medium,
     paddingVertical:   14,
     paddingHorizontal: 10,
     alignItems:        "center",
     // Static glow, not animated — this button can sit on the Dashboard for
     // days before someone acts on it, so it needs to stand out every time
     // without looping motion on a screen people open dozens of times a day.
-    shadowColor:   "#fbbf24",
     shadowOffset:  { width: 0, height: 0 },
     shadowRadius:  10,
     shadowOpacity: 0.6,
     elevation:     6,
   },
-  prestigeButtonLabel: { fontFamily: FONTS.black, fontSize: 13, fontWeight: "800", color: "#000", letterSpacing: -0.1 },
+  prestigeButtonLabel: { fontFamily: FONTS.black, fontSize: 13, fontWeight: "800", letterSpacing: -0.1 },
 });
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 export default function DashboardScreen() {
-  const { user, fetchUser, refreshToken } = useUser();
+  const { user, fetchUser, refreshToken, markAchievementsUnseen } = useUser();
   const { accentColor } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -224,6 +237,22 @@ export default function DashboardScreen() {
 
   const skills       = user?.mastery ?? [];
   const hint         = getContextHint(user);
+  const reduceMotion = useReducedMotion();
+  const waveRotation = useRef(new Animated.Value(0)).current;
+
+  // Re-entry hand icon waves hello a couple of times, then settles — a one-off
+  // gesture, not a persistent loop, so it reads as a greeting and not a tic.
+  useEffect(() => {
+    if (hint?.icon !== "hand-right-outline") return;
+    if (reduceMotion) { waveRotation.setValue(0); return; }
+    waveRotation.setValue(0);
+    Animated.sequence([
+      Animated.timing(waveRotation, { toValue: 1, duration: 150, easing: Easing.out(Easing.quad), useNativeDriver: true, isInteraction: false }),
+      Animated.timing(waveRotation, { toValue: -1, duration: 300, easing: Easing.inOut(Easing.quad), useNativeDriver: true, isInteraction: false }),
+      Animated.timing(waveRotation, { toValue: 1,  duration: 300, easing: Easing.inOut(Easing.quad), useNativeDriver: true, isInteraction: false }),
+      Animated.timing(waveRotation, { toValue: 0,  duration: 200, easing: Easing.inOut(Easing.quad), useNativeDriver: true, isInteraction: false }),
+    ]).start();
+  }, [hint?.icon, reduceMotion]);
   const today        = todayFor(user);
   const claimedToday = !!user?.daily_challenge_claimed_date &&
     user.daily_challenge_claimed_date.slice(0, 10) === today;
@@ -244,8 +273,8 @@ export default function DashboardScreen() {
   const handlePrestige = (skillName) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     Alert.alert(
-      "Prestige Skill",
-      `Reset ${skillName} to Level 1?\n\nYou'll unlock permanent REDZONE immunity for this skill, a stacking +10% XP bonus, and a Credits reward.`,
+      "Prestige Skill?",
+      `Are you sure you want to reset ${skillName} to Level 1?\n\nYou'll unlock permanent Red Zone immunity for this skill, a stacking +10% XP bonus, and a Credits reward.`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -257,6 +286,7 @@ export default function DashboardScreen() {
               const res = await prestigeSkill(skillName);
               if (res.data?.success) {
                 fetchUser();
+                if ((res.data.achievements_unlocked ?? []).length > 0) markAchievementsUnseen();
                 if (setPrestigeData) {
                   setPrestigeData({
                     skillName,
@@ -318,7 +348,17 @@ export default function DashboardScreen() {
         {/* Context hint — only shown during notable windows or active streaks */}
         {hint && (
           <View style={styles.hint}>
-            <Ionicons name={hint.icon} size={14} color={hint.color ?? accentColor} />
+            {hint.icon === "hand-right-outline" ? (
+              <Animated.View style={{
+                transform: [{
+                  rotate: waveRotation.interpolate({ inputRange: [-1, 1], outputRange: ["-22deg", "22deg"] }),
+                }],
+              }}>
+                <Ionicons name={hint.icon} size={14} color={hint.color ?? accentColor} />
+              </Animated.View>
+            ) : (
+              <Ionicons name={hint.icon} size={14} color={hint.color ?? accentColor} />
+            )}
             <Text style={[styles.hintText, { color: hint.color ?? COLORS.text }]}>{hint.text}</Text>
           </View>
         )}

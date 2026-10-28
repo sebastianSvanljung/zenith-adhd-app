@@ -3,6 +3,7 @@ const pool = require("../lib/db.js");
 const { requireAuth, requireAdmin } = require("../lib/auth.js");
 const { adminLimiter } = require("../lib/rateLimiters.js");
 const { pushUserPatch } = require("../lib/realtime.js");
+const { captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -48,6 +49,7 @@ router.post("/admin/grant-tier", requireAuth, requireAdmin, adminLimiter, async 
       tier:     updated.account_tier,
     });
   } catch (err) {
+    captureException(err, externalId, { context: "route_admin_grant_tier" });
     res.status(500).json({ error: "DATABASE_ERROR" });
   }
 });
@@ -75,6 +77,7 @@ router.post("/admin/ban-user", requireAuth, requireAdmin, adminLimiter, async (r
     pushUserPatch(updated.external_id).catch(() => {});
     res.json({ success: true, username: updated.username, is_banned: updated.is_banned });
   } catch (err) {
+    captureException(err, externalId, { context: "route_admin_ban_user" });
     res.status(500).json({ error: "DATABASE_ERROR" });
   }
 });
@@ -115,6 +118,7 @@ router.get("/admin/users", requireAuth, requireAdmin, adminLimiter, async (req, 
     res.json(result.rows);
   } catch (err) {
     console.error("[ADMIN USERS]", err.message);
+    captureException(err, undefined, { context: "route_admin_list_users" });
     res.status(500).json({ error: err.message });
   }
 });

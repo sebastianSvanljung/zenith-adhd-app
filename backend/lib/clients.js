@@ -1,4 +1,3 @@
-const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 const webpush = require("web-push");
 const { createClerkClient } = require("@clerk/backend");
 const { Resend } = require("resend");
@@ -13,4 +12,4 @@ webpush.setVapidDetails(
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-module.exports = { stripe, webpush, clerkClient, resend };
+module.exports = { webpush, clerkClient, resend };

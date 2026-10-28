@@ -6,8 +6,6 @@ import TermsPage from './pages/TermsPage.jsx'
 import RefundPage from './pages/RefundPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SignupPage from './pages/SignupPage.jsx'
-import PaymentSuccessPage from './pages/PaymentSuccessPage.jsx'
-import PaymentCancelPage from './pages/PaymentCancelPage.jsx'
 import ReleaseNotesPage from './pages/ReleaseNotesPage.jsx'
 import AccountPage from './pages/AccountPage.jsx'
 import ContactPage from './pages/ContactPage.jsx'
@@ -28,8 +26,6 @@ export default function App() {
         <Route path="/login/*"         element={<LoginPage />} />
         <Route path="/signup"          element={<SignupPage />} />
         <Route path="/signup/*"        element={<SignupPage />} />
-        <Route path="/payment/success" element={<PaymentSuccessPage />} />
-        <Route path="/payment/cancel"  element={<PaymentCancelPage />} />
         <Route path="/release-notes"   element={<ReleaseNotesPage />} />
         <Route path="/account"         element={<AccountPage />} />
         <Route path="/contact"         element={<ContactPage />} />

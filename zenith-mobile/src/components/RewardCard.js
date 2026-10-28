@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Easing, ActivityIndicator } from "react-native";
 import * as Haptics from "expo-haptics";
-import { COLORS } from "../constants/colors";
+import { COLORS, WINDOW_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
 import { getNeuralWindowForContract, getNeuralWindowForMult } from "../constants/neural";
@@ -192,7 +192,7 @@ export default function RewardCard({ contract, skillColor, onComplete, onFinishe
 
       {idleWindow.isRedzone && (phase === "idle" || phase === "collecting") && (
         <View style={styles.redzoneNotice}>
-          <Text style={styles.redzoneNoticeText}>REDZONE ACTIVE — REWARDS HALVED</Text>
+          <Text style={styles.redzoneNoticeText}>Red Zone Active — Rewards Halved</Text>
         </View>
       )}
 
@@ -202,7 +202,7 @@ export default function RewardCard({ contract, skillColor, onComplete, onFinishe
         <>
           {reached("xp") && <XpCount target={result.reward} color={skillColor} onDone={advance} />}
 
-          {reached("xp") && appliedWindow.label !== "STANDARD" && (
+          {reached("xp") && appliedWindow.label !== "Standard" && (
             <View style={[styles.neuralBadge, { backgroundColor: appliedWindow.color + "18", borderColor: appliedWindow.color + "45" }]}>
               <Text style={[styles.neuralBadgeText, { color: appliedWindow.color }]}>
                 {appliedWindow.label} ×{appliedWindow.mult}
@@ -318,15 +318,15 @@ const styles = StyleSheet.create({
   xpLabel: { fontFamily: FONTS.monoBold, fontSize: 22, color: "rgba(255,255,255,0.55)", paddingBottom: 8 },
 
   redzoneNotice: {
-    backgroundColor:   "rgba(255,34,34,0.1)",
+    backgroundColor:   "rgba(255,59,59,0.1)",
     borderWidth:       1,
-    borderColor:       "rgba(255,34,34,0.35)",
+    borderColor:       "rgba(255,59,59,0.35)",
     borderRadius:      8,
     paddingVertical:   8,
     paddingHorizontal: 16,
     alignItems:        "center",
   },
-  redzoneNoticeText: { fontFamily: FONTS.monoBold, fontSize: 11, letterSpacing: 2, color: "#ff4444" },
+  redzoneNoticeText: { fontFamily: FONTS.monoBold, fontSize: 11, letterSpacing: 2, color: WINDOW_COLORS.redZone },
   neuralBadge: {
     borderWidth:       1,
     borderRadius:      8,
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
     fontSize:      15,
     fontWeight:    "900",
     letterSpacing: 1.5,
-    color:         "#000",
+    color:         "#030712",
     textTransform: "uppercase",
   },
   finishBlock: { alignSelf: "stretch", gap: 12 },

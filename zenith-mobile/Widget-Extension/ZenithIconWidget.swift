@@ -2,28 +2,20 @@ import WidgetKit
 import SwiftUI
 
 // A separate widget from ZenithStreakWidget — this one carries no data at all,
-// it's just the Zenith mark sitting on the Lock Screen as a quiet reminder the
+// it's just the Tamiro mark sitting on the Lock Screen as a quiet reminder the
 // app exists, the same pattern several other apps use for a plain icon widget.
-// Drawn as vector bars rather than the app's raster logo file: that PNG has an
-// opaque navy background baked in (no alpha channel), and Lock Screen widgets
+// Drawn as a vector glyph rather than the app's raster icon file: that PNG has
+// an opaque background baked in (no alpha channel), and Lock Screen widgets
 // render in a single system-applied tint via widgetAccentable() — an opaque
-// full-color image would just show as a solid tinted square, not the bars
-// shape. A few RoundedRectangles reproduce the same ascending-bars mark used
-// for the app icon and website, and tint correctly since they're real shapes.
-struct AscendingBarsMark: View {
+// full-color image would just show as a solid tinted square, not a shape. A
+// bold "T" Text view reproduces the app icon's own letterform (its aurora
+// colors are irrelevant here — the monochrome tint strips any color regardless,
+// only the glyph's silhouette needs to read), and tints correctly since Text
+// is a real tintable shape the same way the old bars were.
+struct TamiroMark: View {
     var body: some View {
-        HStack(alignment: .bottom, spacing: 2) {
-            bar(height: 7)
-            bar(height: 11)
-            bar(height: 15)
-            bar(height: 19)
-        }
-        .frame(height: 19)
-    }
-
-    private func bar(height: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: 1.5)
-            .frame(width: 4, height: height)
+        Text("T")
+            .font(.system(size: 22, weight: .heavy, design: .rounded))
     }
 }
 
@@ -47,6 +39,10 @@ struct IconTimelineProvider: TimelineProvider {
     }
 }
 
+// kind stays "ZenithIconWidget" (and the struct name below does too) even
+// though the brand is Tamiro now — iOS tracks an already-added Lock Screen
+// widget by this identifier, so changing it would silently drop the widget
+// for anyone who already placed it, rather than just relabeling it.
 struct ZenithIconWidget: Widget {
     let kind: String = "ZenithIconWidget"
 
@@ -54,20 +50,20 @@ struct ZenithIconWidget: Widget {
         StaticConfiguration(kind: kind, provider: IconTimelineProvider()) { _ in
             ZStack {
                 AccessoryWidgetBackground()
-                AscendingBarsMark()
+                TamiroMark()
                     .widgetAccentable()
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Zenith")
+            .accessibilityLabel("Tamiro")
             .containerBackground(.clear, for: .widget)
         }
-        .configurationDisplayName("Zenith")
-        .description("A quick reminder Zenith is here — tap to jump back in.")
+        .configurationDisplayName("Tamiro")
+        .description("A quick reminder Tamiro is here — tap to jump back in.")
         .supportedFamilies([.accessoryCircular])
     }
 }
 
-#Preview("Zenith Icon", as: .accessoryCircular) {
+#Preview("Tamiro Icon", as: .accessoryCircular) {
     ZenithIconWidget()
 } timeline: {
     IconEntry(date: Date())

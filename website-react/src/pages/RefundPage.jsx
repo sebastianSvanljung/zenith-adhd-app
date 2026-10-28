@@ -29,12 +29,12 @@ export default function RefundPage() {
             <hr className="legal-divider" />
 
             <h2>Paid but seeing Free?</h2>
-            <p>If you reinstalled Tamiro or switched devices, open the app and go to Settings → Restore purchases to re-link your subscription — no refund needed.</p>
+            <p>In the app, go to Settings → Manage Subscription to confirm Apple still shows you as subscribed. If it does but the app still shows Free, that's a sync issue on our end — contact us and we'll re-link it, no refund needed.</p>
 
             <hr className="legal-divider" />
 
             <h2>Requesting a refund</h2>
-            <p>If Restore purchases didn't fix it and you want your money back, that's handled by Apple, not Tamiro. We have no ability to issue one ourselves.</p>
+            <p>If you want your money back, that's handled by Apple, not Tamiro. We have no ability to issue one ourselves.</p>
             <ul>
               <li>Request one at reportaproblem.apple.com</li>
               <li>Or from your iPhone: Settings → Profile → Subscriptions</li>
@@ -48,7 +48,7 @@ export default function RefundPage() {
             <hr className="legal-divider" />
 
             <h2>Changes to this policy</h2>
-            <p>As Tamiro adds new ways to pay (a website store, Android IAP once in development), this policy will be updated to match.</p>
+            <p>As Tamiro adds new in-app purchase options (Android, once in development), this policy will be updated to match.</p>
 
             <hr className="legal-divider" />
 

@@ -2,6 +2,7 @@ const express = require("express");
 const rateLimit = require("express-rate-limit");
 const { resend } = require("../lib/clients.js");
 const { isValidEmailFormat } = require("../lib/validation.js");
+const { captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -26,6 +27,7 @@ router.post("/email-subscribe", rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }),
     res.json({ ok: true });
   } catch (err) {
     console.error("Resend subscribe error:", err);
+    captureException(err, undefined, { context: "route_email_subscribe" });
     res.status(500).json({ error: "Failed to subscribe" });
   }
 });

@@ -2,6 +2,7 @@ const express = require("express");
 const pool = require("../lib/db.js");
 const { requireAuth } = require("../lib/auth.js");
 const { ACHIEVEMENTS, buildAchievementStats } = require("../achievementService.js");
+const { captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -37,7 +38,8 @@ router.get("/achievements", requireAuth, async (req, res) => {
         unlocked_at: unlockedByKey.get(definition.key) ?? null,
       })),
     });
-  } catch {
+  } catch (err) {
+    captureException(err, req.auth.userId, { context: "route_achievements_list" });
     res.status(500).json({ error: "DATABASE_ERROR" });
   }
 });

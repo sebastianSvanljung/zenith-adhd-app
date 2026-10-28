@@ -1,6 +1,7 @@
 const cron = require("node-cron");
 const pool = require("../lib/db.js");
 const { sendExpoPushToUser } = require("../lib/push.js");
+const { captureException } = require("../analytics.js");
 
 function registerWeeklySummary() {
 cron.schedule("0 * * * *", async () => {
@@ -45,6 +46,7 @@ cron.schedule("0 * * * *", async () => {
     console.log(`Weekly summary sent to ${results.rows.length} user(s)`);
   } catch (err) {
     console.error("Weekly summary cron error:", err.message);
+    captureException(err, undefined, { context: "cron_weekly_summary" });
   }
 });
 }
