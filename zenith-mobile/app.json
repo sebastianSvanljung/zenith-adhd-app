@@ -2,7 +2,7 @@
   "expo": {
     "name": "Tamiro",
     "slug": "zenith-mobile",
-    "version": "1.6.0",
+    "version": "1.6.1",
     "orientation": "portrait",
     "icon": "./assets/tamiro-icon-1024.png",
     "userInterfaceStyle": "dark",
@@ -13,7 +13,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "17"
+      "buildNumber": "23"
     },
     "android": {
       "package": "org.zenithapp.mobile",
@@ -65,7 +65,8 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "extra": {
       "eas": {

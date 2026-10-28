@@ -35,11 +35,14 @@ export default function MoreScreen({ navigation }) {
   // problem once before (the MissionForm skill picker) for the same reason.
   const groups = [
     {
+      // Leaderboard and Focus Together are hidden for now, not removed — both
+      // rank/pair you against friends on the app, and the real user count is
+      // too small right now for either to show anyone anything. The screens,
+      // routes and backend both still exist; add the rows back once there's
+      // an actual reason to.
       label: "Social",
       icon:  "people-outline",
       rows: [
-        { key: "Leaderboard",   label: "Leaderboard",     icon: "podium-outline", badge: false },
-        { key: "FocusTogether", label: "Focus Together",  icon: "pulse-outline",  badge: false },
         { key: "InviteFriend",  label: "Invite a Friend", icon: "paper-plane-outline", badge: false, onPress: handleInviteFriend },
       ],
     },

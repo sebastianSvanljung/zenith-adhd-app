@@ -60,6 +60,7 @@ async function attachEstimatedXp(db, userId, tasks) {
     });
   } catch (estimateError) {
     console.error("[ESTIMATED_XP] Skipped:", estimateError.message);
+    captureException(estimateError, undefined, { context: "route_tasks_estimated_xp" });
     return tasks;
   }
 }
@@ -212,12 +213,12 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
       );
       if (parseInt(taskActiveCount.rows[0].count) >= taskMaxLimit) {
         await taskClient.query("ROLLBACK");
-        // The only moment a user actually meets the paywall. Without this we can't
-        // tell whether the limit converts, annoys, or is never reached at all.
-        trackEvent(externalId, "paywall_hit", { limit: taskMaxLimit, tier: cTier, reason: "task_slots" });
+        // Not a paywall — every tier hits the same wall, by design. Still worth
+        // knowing how often someone tries to run a second task at once.
+        trackEvent(externalId, "second_task_blocked", { tier: cTier });
         return res.status(403).json({
           error: "TASK LIMIT REACHED",
-          message: `You've reached your ${taskMaxLimit}-task limit. Upgrade your plan to run more missions at once!`,
+          message: "Finish or end your current session before starting another.",
         });
       }
     }
@@ -263,7 +264,7 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
     // a session that starts in one window earns that window's rate even if it
     // finishes in another — what the player sees at the start is what pays out.
     // The hour is the player's own local hour: the windows are described to them
-    // in local time (REDZONE is "12AM-5AM"), and the server's clock is UTC.
+    // in local time (Red Zone is "12AM-5AM"), and the server's clock is UTC.
     const startHour   = getLocalHour(playerTimezone);
     const serverStake = calculateStake(parsedDuration, startHour);
     const neuralMult  = getNeuralMult(startHour);
@@ -331,6 +332,7 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
   } catch (err) {
     await taskClient.query("ROLLBACK");
     console.error("TASK_ERROR:", err.message);
+    captureException(err, externalId, { context: "route_tasks_create" });
     res.status(500).json({ error: err.message });
   } finally {
     taskClient.release();
@@ -360,6 +362,7 @@ router.get("/api/tasks", requireAuth, async (req, res) => {
     );
     res.json(await attachEstimatedXp(pool, tasksUserRes.rows[0].id, tasksListRes.rows));
   } catch (err) {
+    captureException(err, externalId, { context: "route_tasks_list" });
     res.status(500).json({ error: err.message });
   }
 });
@@ -388,6 +391,7 @@ router.get("/api/tasks/active/:externalId", requireAuth, async (req, res) => {
     }
   } catch (err) {
     console.error(err);
+    captureException(err, req.auth.userId, { context: "route_tasks_active" });
     res.status(500).send("SERVER ERROR!!!");
   }
 });
@@ -576,6 +580,7 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
             await completeClient.query("RELEASE SAVEPOINT skill_milestone_processing");
           } catch (skillMilestoneError) {
             console.error("[SKILL_MILESTONE] Processing failed:", skillMilestoneError.message);
+            captureException(skillMilestoneError, externalId, { context: "route_tasks_skill_milestone" });
             await completeClient.query("ROLLBACK TO SAVEPOINT skill_milestone_processing");
             await completeClient.query("RELEASE SAVEPOINT skill_milestone_processing");
           }
@@ -724,6 +729,7 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
           await completeClient.query("RELEASE SAVEPOINT milestone_processing");
         } catch (milestoneError) {
           console.error("[MILESTONE] Processing failed:", milestoneError.message);
+          captureException(milestoneError, externalId, { context: "route_tasks_streak_milestone" });
           await completeClient.query("ROLLBACK TO SAVEPOINT milestone_processing");
           await completeClient.query("RELEASE SAVEPOINT milestone_processing");
         }
@@ -762,6 +768,7 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
         await completeClient.query("RELEASE SAVEPOINT focus_milestone_processing");
       } catch (focusMilestoneError) {
         console.error("[FOCUS_MILESTONE] Processing failed:", focusMilestoneError.message);
+        captureException(focusMilestoneError, externalId, { context: "route_tasks_focus_milestone" });
         await completeClient.query("ROLLBACK TO SAVEPOINT focus_milestone_processing");
         await completeClient.query("RELEASE SAVEPOINT focus_milestone_processing");
       }
@@ -818,6 +825,7 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
     } catch (achievementErr) {
       await completeClient.query("ROLLBACK TO SAVEPOINT achievements");
       console.error("[achievements] evaluation failed, session completed anyway:", achievementErr.message);
+      captureException(achievementErr, externalId, { context: "route_tasks_complete_achievements" });
       unlockedAchievements = [];
     }
 
@@ -952,6 +960,7 @@ router.post("/api/tasks/:id/pause", requireAuth, mutationLimiter, async (req, re
   } catch (err) {
     await client.query("ROLLBACK");
     console.error("TASK_PAUSE_ERROR:", err.message);
+    captureException(err, externalId, { context: "route_tasks_pause" });
     res.status(500).json({ error: err.message });
   } finally {
     client.release();
@@ -1014,6 +1023,7 @@ router.post("/api/tasks/:id/resume", requireAuth, mutationLimiter, async (req, r
   } catch (err) {
     await client.query("ROLLBACK");
     console.error("TASK_RESUME_ERROR:", err.message);
+    captureException(err, externalId, { context: "route_tasks_resume" });
     res.status(500).json({ error: err.message });
   } finally {
     client.release();
@@ -1106,6 +1116,7 @@ router.post("/api/tasks/:id/fail", requireAuth, mutationLimiter, async (req, res
   } catch (err) {
     await client.query("ROLLBACK");
     console.error("ABORT_SEQUENCE_FAILED:", err);
+    captureException(err, externalId, { context: "route_tasks_fail" });
     res.status(500).send("ABORT_SEQUENCE_FAILED");
   } finally {
     client.release();

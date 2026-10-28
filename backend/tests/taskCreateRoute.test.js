@@ -24,6 +24,7 @@ jest.mock("../achievementService.js", () => ({ evaluateAchievements: jest.fn().m
 
 const pool = require("../lib/db.js");
 const { getLocalHour } = require("../lib/economy.js");
+const { track } = require("../analytics.js");
 const router = require("../routes/tasks.js");
 const { startRouteServer } = require("./helpers/startRouteServer.js");
 
@@ -101,6 +102,38 @@ describe("POST /api/tasks — locking the Neural Clock at the start", () => {
     await startTask();
 
     expect(getLocalHour).toHaveBeenCalledWith(PLAYER_TIMEZONE);
+  });
+});
+
+describe("POST /api/tasks — one active task at a time, for every tier", () => {
+  it.each([
+    ["FREE",  0, "FREE"],
+    ["PRO",   1, "PRO"],
+    ["ELITE", 2, "ELITE"],
+  ])("blocks a second active task for %s", async (name, tier, role) => {
+    fakeDatabase({
+      "COALESCE(account_tier": [{ account_tier: tier, role, timezone: PLAYER_TIMEZONE }],
+      "SELECT COUNT(*) FROM tasks": [{ count: "1" }],
+    });
+
+    const response = await startTask();
+    const body = await response.json();
+
+    expect(response.status).toBe(403);
+    expect(body).toMatchObject({ error: "TASK LIMIT REACHED" });
+    expect(findQuery("INSERT INTO tasks")).toBeUndefined();
+    expect(track).toHaveBeenCalledWith("user_test", "second_task_blocked", { tier });
+  });
+
+  it("never blocks an ADMIN regardless of stored tier", async () => {
+    fakeDatabase({
+      "COALESCE(account_tier": [{ account_tier: 0, role: "ADMIN", timezone: PLAYER_TIMEZONE }],
+      "SELECT COUNT(*) FROM tasks": [{ count: "50" }],
+    });
+
+    const response = await startTask();
+
+    expect(response.status).toBe(201);
   });
 });
 

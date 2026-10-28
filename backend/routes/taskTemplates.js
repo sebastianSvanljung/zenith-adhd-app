@@ -4,6 +4,7 @@ const { requireAuth } = require("../lib/auth.js");
 const { mutationLimiter } = require("../lib/rateLimiters.js");
 const { TIER_MAX_TEMPLATES } = require("../lib/economy.js");
 const { VALID_DURATIONS } = require("../lib/validation.js");
+const { captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -23,6 +24,7 @@ router.get("/api/task-templates", requireAuth, async (req, res) => {
     );
     res.json(templatesRes.rows);
   } catch (err) {
+    captureException(err, externalId, { context: "route_task_templates_list" });
     res.status(500).json({ error: err.message });
   }
 });
@@ -61,7 +63,7 @@ router.post("/api/task-templates", requireAuth, mutationLimiter, async (req, res
       await client.query("ROLLBACK");
       return res.status(403).json({
         error: "UPGRADE_REQUIRED",
-        message: "Task templates require PRO or ELITE.",
+        message: "Task templates aren't available for your account.",
       });
     }
     if (templateMaxLimit !== Infinity) {
@@ -71,9 +73,10 @@ router.post("/api/task-templates", requireAuth, mutationLimiter, async (req, res
       );
       if (parseInt(countRes.rows[0].count) >= templateMaxLimit) {
         await client.query("ROLLBACK");
+        const nextTierMessage = cTier >= 1 ? "Upgrade to ELITE for unlimited templates." : "Upgrade to PRO for more templates.";
         return res.status(403).json({
           error: "TEMPLATE_LIMIT_REACHED",
-          message: `You've reached your ${templateMaxLimit}-template limit. Upgrade to ELITE for unlimited templates.`,
+          message: `You've reached your ${templateMaxLimit}-template limit. ${nextTierMessage}`,
         });
       }
     }
@@ -123,6 +126,7 @@ router.post("/api/task-templates", requireAuth, mutationLimiter, async (req, res
     res.status(201).json({ ...insertRes.rows[0], skill_name: resolvedSkillName });
   } catch (err) {
     await client.query("ROLLBACK");
+    captureException(err, externalId, { context: "route_task_templates_create" });
     res.status(500).json({ error: err.message });
   } finally {
     client.release();
@@ -143,6 +147,7 @@ router.delete("/api/task-templates/:id", requireAuth, mutationLimiter, async (re
     if (deleteRes.rowCount === 0) return res.status(404).json({ error: "TEMPLATE_NOT_FOUND" });
     res.json({ success: true });
   } catch (err) {
+    captureException(err, externalId, { context: "route_task_templates_delete" });
     res.status(500).json({ error: err.message });
   }
 });

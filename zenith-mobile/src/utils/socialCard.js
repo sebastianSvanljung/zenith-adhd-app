@@ -14,6 +14,14 @@ function plural(count, word) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
+// Hidden for now, not removed — see MoreScreen.js and backend/cron/index.js
+// for the matching Leaderboard menu row and reward cron, both paused for the
+// same reason: the real user count is too small for a leaderboard to mean
+// anything yet. A friend request or a session invite someone already sent is
+// a real thing regardless of user count, so those branches below are untouched
+// — only the two branches that point at the leaderboard itself are gated.
+const LEADERBOARD_ENABLED = false;
+
 // Where someone stands on the weekly leaderboard, from the rows the server returns
 // ({ is_self, active_days }). Ties share a rank: it is one plus the number of people who
 // were strictly more active. Null when the person isn't in the list.
@@ -51,13 +59,23 @@ function describeSocialCard({ summary, dismissed }) {
     if (dismissed) return null;
     return {
       kind: "invite", icon: "people-outline", rankText: null,
-      title: "Focus with a friend", subtitle: "Schedule sessions, climb the leaderboard",
+      title: "Focus with a friend", subtitle: "Schedule sessions, focus side by side",
       target: "Friends", dot: false, dismissible: true,
     };
   }
 
-  // 3. Has friends. A rank only shows in the top half, and only once there is some
-  // activity behind it; everyone else gets a neutral line, never "last place".
+  if (!LEADERBOARD_ENABLED) return null;
+
+  // 3. Has friends — what the leaderboard itself would show.
+  return describeLeaderboardStanding({ rank, total, activeDays });
+}
+
+// Split out from describeSocialCard so this logic keeps full test coverage
+// while LEADERBOARD_ENABLED is false — it's correct, finished logic that's
+// ready to come straight back the moment the flag flips, not dead code.
+// A rank only shows in the top half, and only once there is some activity
+// behind it; everyone else gets a neutral line, never "last place".
+function describeLeaderboardStanding({ rank, total, activeDays }) {
   const inTopHalf = rank !== null && activeDays >= 1 && rank <= Math.ceil(total / 2);
   if (inTopHalf) {
     return {
@@ -78,4 +96,4 @@ function describeSocialCard({ summary, dismissed }) {
   };
 }
 
-module.exports = { describeSocialCard, standingFrom };
+module.exports = { describeSocialCard, standingFrom, describeLeaderboardStanding, LEADERBOARD_ENABLED };

@@ -5,6 +5,20 @@
 
 export const CHANGELOG = [
   {
+    version: "1.6.1",
+    date: "2026-10-28",
+    title: "Prestige & Polish",
+    entries: [
+      { type: "change", text: "Prestige now actually congratulates you — a real line instead of just the bare numeral on its own" },
+      { type: "change", text: "Renamed REDZONE to Red Zone everywhere it shows up, in the app and in notifications" },
+      { type: "change", text: "Settings' subscription section simplified — Manage Subscription now covers both managing and restoring access" },
+      { type: "fix", text: "Fixed level-up and a streak notification sometimes popping up on top of each other at the end of a session" },
+      { type: "fix", text: "Fixed the Second Ascent achievement (and any other Prestige-gated one) not unlocking until an unrelated session completed afterward" },
+      { type: "removed", text: "Removed Focus Together and the Weekly Leaderboard for now — with so few people on the app yet, pairing or ranking you against strangers didn't mean anything" },
+      { type: "new", text: "Free tier can now save 1 task template (previously none)" },
+    ],
+  },
+  {
     version: "1.6.0",
     date: "2026-10-13",
     title: "Tamiro",
