@@ -8,39 +8,40 @@
 
 /* Begin PBXBuildFile section */
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
-		2623BDBB84F945648F52009D /* ZenithSessionLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6F3D798CE594C59812D3C16 /* ZenithSessionLiveActivity.swift */; };
-		2ABB521653A7C17C91C9AF65 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 27FDEA13B61C720A782349FF /* PrivacyInfo.xcprivacy */; };
+		22B6792E28F943DE8C925909 /* ZenithWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98A8F91582E04173A3A606C7 /* ZenithWidgetsBundle.swift */; };
+		29FE16109C5D43C7803923EA /* ZenithIconWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD4FB673F0A4182A9BE0FBE /* ZenithIconWidget.swift */; };
+		3225A36C7F3C7E19A79CACA7 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA1EEE1984DF8D8874ED220 /* ExpoModulesProvider.swift */; };
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
-		48B6237DCF0D348E652FC41F /* libPods-Zenith.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 116AAA8552E91EAF23E0EC96 /* libPods-Zenith.a */; };
-		79C286BC88EA4517ABE4FAC9 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 67E67D8DA8624D6A98B8A5A1 /* Assets.xcassets */; };
-		9A0C9691C9164E45A1BCC8A6 /* Attributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBA0618FBDEA4DD79B9C4336 /* Attributes.swift */; };
-		B7ADDF09900F8D70B82C9527 /* libPods-ZenithWidgets.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 6A86905D87883845FC6EAE33 /* libPods-ZenithWidgets.a */; };
+		63FB4351E58B4CBD81584AC8 /* ZenithSessionLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4301724F6A444FCA82DC7977 /* ZenithSessionLiveActivity.swift */; };
+		7B9E891ACF0F4DDC8EBA6774 /* 833599__subquire__bright-synth-ping-ui-bell-tone.wav in Resources */ = {isa = PBXBuildFile; fileRef = F632BF528FD548748DAA40DE /* 833599__subquire__bright-synth-ping-ui-bell-tone.wav */; };
+		8A9768DA5198436ABBA7C397 /* Attributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D53E2AE11244C978727B3F1 /* Attributes.swift */; };
+		9B2BA1E49E2C4E68BFD623B9 /* TamiroWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7C37094A016946EBADCAD53C /* TamiroWidgets.appex */; };
+		B678DEC2EBBFA1BB8235D1DB /* libPods-Tamiro.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 6FD4A51E639E43DD3736D639 /* libPods-Tamiro.a */; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
-		BB79BAF1C46B4A70AC97D958 /* ZenithWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 246569819F104238BFEDA4B1 /* ZenithWidgetsBundle.swift */; };
-		C4F71933FBAC4B289AB3EDE3 /* ZenithWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CF55ACC5B694438FAA616113 /* ZenithWidgets.appex */; };
-		D1B67C8B7C3C023EC428D06D /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21DD69D5A26FC7C38C6810C /* ExpoModulesProvider.swift */; };
-		4FBC7A8E03D4D0CB0E18DA21 /* ZenithIconWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A601D23A906C10341A6C154C /* ZenithIconWidget.swift */; };
+		D1E3BD5845DF91C97B45C029 /* libPods-TamiroWidgets.a in Frameworks */ = {isa = PBXBuildFile; fileRef = CA2D2F677F0ED102D4A25B75 /* libPods-TamiroWidgets.a */; };
+		D6EEF38AF401638D810ABEB9 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 99A78B2DECB6F8EFEA533A95 /* PrivacyInfo.xcprivacy */; };
+		EF4A12ACA0C3422E9C62D077 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6ECDB5C92B71430E95E65ADD /* Assets.xcassets */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		B184C91E90564331BF50BF6E /* PBXContainerItemProxy */ = {
+		E5B1C6F701A44651B6B2EBD7 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 519C1E3EFC6349DEB090B56F;
-			remoteInfo = ZenithWidgets;
+			remoteGlobalIDString = 7E18C876A036438CB852D37F;
+			remoteInfo = TamiroWidgets;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		7661B8AB9DA84A3BA851F025 /* Embed Foundation Extensions */ = {
+		5958BBF6F7B8402E82ED8D1D /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				C4F71933FBAC4B289AB3EDE3 /* ZenithWidgets.appex in Embed Foundation Extensions */,
+				9B2BA1E49E2C4E68BFD623B9 /* TamiroWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -48,32 +49,33 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		0CD8E67D558049EEB31287BD /* SwiftUI.framework */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
-		0E18C963D5AB1F6CD100F894 /* Pods-Zenith.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Zenith.release.xcconfig"; path = "Target Support Files/Pods-Zenith/Pods-Zenith.release.xcconfig"; sourceTree = "<group>"; };
-		116AAA8552E91EAF23E0EC96 /* libPods-Zenith.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Zenith.a"; sourceTree = BUILT_PRODUCTS_DIR; };
-		13B07F961A680F5B00A75B9A /* Zenith.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Zenith.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = Zenith/Images.xcassets; sourceTree = "<group>"; };
-		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = Zenith/Info.plist; sourceTree = "<group>"; };
-		246569819F104238BFEDA4B1 /* ZenithWidgetsBundle.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = ZenithWidgetsBundle.swift; path = ZenithWidgetsBundle.swift; sourceTree = "<group>"; };
-		A601D23A906C10341A6C154C /* ZenithIconWidget.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = ZenithIconWidget.swift; path = ZenithIconWidget.swift; sourceTree = "<group>"; };
-		27FDEA13B61C720A782349FF /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = Zenith/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		31B5F5A067D9E1F9DFA9D661 /* Pods-ZenithWidgets.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ZenithWidgets.debug.xcconfig"; path = "Target Support Files/Pods-ZenithWidgets/Pods-ZenithWidgets.debug.xcconfig"; sourceTree = "<group>"; };
-		458BC22725EB476E951472F7 /* Info.plist */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = text.plist.xml; name = Info.plist; path = Info.plist; sourceTree = "<group>"; };
-		5B64D51E41C94ACA896EB313 /* WidgetKit.framework */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
-		60F97510D0D74F2B89C28DF8 /* ZenithWidgets.entitlements */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = ZenithWidgets.entitlements; path = ZenithWidgets.entitlements; sourceTree = "<group>"; };
-		67E67D8DA8624D6A98B8A5A1 /* Assets.xcassets */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Assets.xcassets; sourceTree = "<group>"; };
-		69138FE319F9B4F331253258 /* Pods-Zenith.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Zenith.debug.xcconfig"; path = "Target Support Files/Pods-Zenith/Pods-Zenith.debug.xcconfig"; sourceTree = "<group>"; };
-		6A86905D87883845FC6EAE33 /* libPods-ZenithWidgets.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-ZenithWidgets.a"; sourceTree = BUILT_PRODUCTS_DIR; };
-		8A80BEAD2B0F12A4799EDC5E /* Pods-ZenithWidgets.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ZenithWidgets.release.xcconfig"; path = "Target Support Files/Pods-ZenithWidgets/Pods-ZenithWidgets.release.xcconfig"; sourceTree = "<group>"; };
-		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = Zenith/SplashScreen.storyboard; sourceTree = "<group>"; };
+		13B07F961A680F5B00A75B9A /* Tamiro.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tamiro.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = Tamiro/Images.xcassets; sourceTree = "<group>"; };
+		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = Tamiro/Info.plist; sourceTree = "<group>"; };
+		4301724F6A444FCA82DC7977 /* ZenithSessionLiveActivity.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = ZenithSessionLiveActivity.swift; path = ZenithSessionLiveActivity.swift; sourceTree = "<group>"; };
+		483355D819544D61A896662B /* Info.plist */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = text.plist.xml; name = Info.plist; path = Info.plist; sourceTree = "<group>"; };
+		4D7652E374CB915EB2F554DC /* Pods-Tamiro.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tamiro.debug.xcconfig"; path = "Target Support Files/Pods-Tamiro/Pods-Tamiro.debug.xcconfig"; sourceTree = "<group>"; };
+		6D53E2AE11244C978727B3F1 /* Attributes.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = Attributes.swift; path = Attributes.swift; sourceTree = "<group>"; };
+		6ECDB5C92B71430E95E65ADD /* Assets.xcassets */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Assets.xcassets; sourceTree = "<group>"; };
+		6FD4A51E639E43DD3736D639 /* libPods-Tamiro.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Tamiro.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		79BBAD3835D22222C28E74E3 /* Pods-Tamiro.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tamiro.release.xcconfig"; path = "Target Support Files/Pods-Tamiro/Pods-Tamiro.release.xcconfig"; sourceTree = "<group>"; };
+		7C37094A016946EBADCAD53C /* TamiroWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = undefined; name = TamiroWidgets.appex; path = TamiroWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		98A8F91582E04173A3A606C7 /* ZenithWidgetsBundle.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = ZenithWidgetsBundle.swift; path = ZenithWidgetsBundle.swift; sourceTree = "<group>"; };
+		99A78B2DECB6F8EFEA533A95 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = Tamiro/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = Tamiro/SplashScreen.storyboard; sourceTree = "<group>"; };
+		ABD20CD5DD25435B899DA760 /* TamiroWidgets.entitlements */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = TamiroWidgets.entitlements; path = TamiroWidgets.entitlements; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
-		C21DD69D5A26FC7C38C6810C /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-Zenith/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
-		CF55ACC5B694438FAA616113 /* ZenithWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = undefined; name = ZenithWidgets.appex; path = ZenithWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		DBA0618FBDEA4DD79B9C4336 /* Attributes.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = Attributes.swift; path = Attributes.swift; sourceTree = "<group>"; };
-		E6F3D798CE594C59812D3C16 /* ZenithSessionLiveActivity.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = ZenithSessionLiveActivity.swift; path = ZenithSessionLiveActivity.swift; sourceTree = "<group>"; };
+		CA2D2F677F0ED102D4A25B75 /* libPods-TamiroWidgets.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-TamiroWidgets.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		CCA1EEE1984DF8D8874ED220 /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-Tamiro/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
+		D16EA089BC8641C290E6DC35 /* SwiftUI.framework */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		E5B3B40A5C3844689E689480 /* WidgetKit.framework */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		EAD4FB673F0A4182A9BE0FBE /* ZenithIconWidget.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = ZenithIconWidget.swift; path = ZenithIconWidget.swift; sourceTree = "<group>"; };
+		EC15BB37B0668B40975FFA2A /* Pods-TamiroWidgets.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TamiroWidgets.debug.xcconfig"; path = "Target Support Files/Pods-TamiroWidgets/Pods-TamiroWidgets.debug.xcconfig"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
-		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Zenith/AppDelegate.swift; sourceTree = "<group>"; };
-		F11748442D0722820044C1D9 /* Zenith-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "Zenith-Bridging-Header.h"; path = "Zenith/Zenith-Bridging-Header.h"; sourceTree = "<group>"; };
+		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Tamiro/AppDelegate.swift; sourceTree = "<group>"; };
+		F11748442D0722820044C1D9 /* Tamiro-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "Tamiro-Bridging-Header.h"; path = "Tamiro/Tamiro-Bridging-Header.h"; sourceTree = "<group>"; };
+		F632BF528FD548748DAA40DE /* 833599__subquire__bright-synth-ping-ui-bell-tone.wav */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "833599__subquire__bright-synth-ping-ui-bell-tone.wav"; path = "Tamiro/833599__subquire__bright-synth-ping-ui-bell-tone.wav"; sourceTree = "<group>"; };
+		FF06598FF8A13CBE900DC5F8 /* Pods-TamiroWidgets.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TamiroWidgets.release.xcconfig"; path = "Target Support Files/Pods-TamiroWidgets/Pods-TamiroWidgets.release.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -81,88 +83,66 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				48B6237DCF0D348E652FC41F /* libPods-Zenith.a in Frameworks */,
+				B678DEC2EBBFA1BB8235D1DB /* libPods-Tamiro.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		985FC2BFF1CA450A87062BA9 /* Frameworks */ = {
+		D2416F7E57DE4A3DBF2A58BD /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B7ADDF09900F8D70B82C9527 /* libPods-ZenithWidgets.a in Frameworks */,
+				D1E3BD5845DF91C97B45C029 /* libPods-TamiroWidgets.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		045791102E454563E1A4ED69 /* Zenith */ = {
+		0A33E16E374F9EEFED2CF5C3 /* Pods */ = {
 			isa = PBXGroup;
 			children = (
-				C21DD69D5A26FC7C38C6810C /* ExpoModulesProvider.swift */,
+				4D7652E374CB915EB2F554DC /* Pods-Tamiro.debug.xcconfig */,
+				79BBAD3835D22222C28E74E3 /* Pods-Tamiro.release.xcconfig */,
+				EC15BB37B0668B40975FFA2A /* Pods-TamiroWidgets.debug.xcconfig */,
+				FF06598FF8A13CBE900DC5F8 /* Pods-TamiroWidgets.release.xcconfig */,
 			);
-			name = Zenith;
+			name = Pods;
+			path = Pods;
 			sourceTree = "<group>";
 		};
-		13B07FAE1A68108700A75B9A /* Zenith */ = {
+		13B07FAE1A68108700A75B9A /* Tamiro */ = {
 			isa = PBXGroup;
 			children = (
 				F11748412D0307B40044C1D9 /* AppDelegate.swift */,
-				F11748442D0722820044C1D9 /* Zenith-Bridging-Header.h */,
+				F11748442D0722820044C1D9 /* Tamiro-Bridging-Header.h */,
 				BB2F792B24A3F905000567C9 /* Supporting */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
-				27FDEA13B61C720A782349FF /* PrivacyInfo.xcprivacy */,
+				F632BF528FD548748DAA40DE /* 833599__subquire__bright-synth-ping-ui-bell-tone.wav */,
+				99A78B2DECB6F8EFEA533A95 /* PrivacyInfo.xcprivacy */,
 			);
-			name = Zenith;
+			name = Tamiro;
 			sourceTree = "<group>";
 		};
-		26876D3F485C514532849C43 /* ExpoModulesProviders */ = {
+		1DA75234499A15DB5F004795 /* Tamiro */ = {
 			isa = PBXGroup;
 			children = (
-				045791102E454563E1A4ED69 /* Zenith */,
+				CCA1EEE1984DF8D8874ED220 /* ExpoModulesProvider.swift */,
 			);
-			name = ExpoModulesProviders;
+			name = Tamiro;
 			sourceTree = "<group>";
 		};
 		2D16E6871FA4F8E400B85C8A /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
-				5B64D51E41C94ACA896EB313 /* WidgetKit.framework */,
-				0CD8E67D558049EEB31287BD /* SwiftUI.framework */,
-				116AAA8552E91EAF23E0EC96 /* libPods-Zenith.a */,
-				6A86905D87883845FC6EAE33 /* libPods-ZenithWidgets.a */,
+				E5B3B40A5C3844689E689480 /* WidgetKit.framework */,
+				D16EA089BC8641C290E6DC35 /* SwiftUI.framework */,
+				6FD4A51E639E43DD3736D639 /* libPods-Tamiro.a */,
+				CA2D2F677F0ED102D4A25B75 /* libPods-TamiroWidgets.a */,
 			);
 			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		4ADC1B4411DB0A1458BBE323 /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				69138FE319F9B4F331253258 /* Pods-Zenith.debug.xcconfig */,
-				0E18C963D5AB1F6CD100F894 /* Pods-Zenith.release.xcconfig */,
-				31B5F5A067D9E1F9DFA9D661 /* Pods-ZenithWidgets.debug.xcconfig */,
-				8A80BEAD2B0F12A4799EDC5E /* Pods-ZenithWidgets.release.xcconfig */,
-			);
-			name = Pods;
-			path = Pods;
-			sourceTree = "<group>";
-		};
-		7962F774754A47EBBB907FB8 /* ZenithWidgets */ = {
-			isa = PBXGroup;
-			children = (
-				DBA0618FBDEA4DD79B9C4336 /* Attributes.swift */,
-				E6F3D798CE594C59812D3C16 /* ZenithSessionLiveActivity.swift */,
-				A601D23A906C10341A6C154C /* ZenithIconWidget.swift */,
-				246569819F104238BFEDA4B1 /* ZenithWidgetsBundle.swift */,
-				458BC22725EB476E951472F7 /* Info.plist */,
-				67E67D8DA8624D6A98B8A5A1 /* Assets.xcassets */,
-				60F97510D0D74F2B89C28DF8 /* ZenithWidgets.entitlements */,
-			);
-			name = ZenithWidgets;
-			path = ZenithWidgets;
 			sourceTree = "<group>";
 		};
 		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
@@ -175,13 +155,13 @@
 		83CBB9F61A601CBA00E9B192 = {
 			isa = PBXGroup;
 			children = (
-				13B07FAE1A68108700A75B9A /* Zenith */,
+				13B07FAE1A68108700A75B9A /* Tamiro */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
-				7962F774754A47EBBB907FB8 /* ZenithWidgets */,
-				4ADC1B4411DB0A1458BBE323 /* Pods */,
-				26876D3F485C514532849C43 /* ExpoModulesProviders */,
+				D2864B97057A4FF982B00020 /* TamiroWidgets */,
+				0A33E16E374F9EEFED2CF5C3 /* Pods */,
+				A11D9AFB1D2167BF4B6E91A1 /* ExpoModulesProviders */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -191,10 +171,18 @@
 		83CBBA001A601CBA00E9B192 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				13B07F961A680F5B00A75B9A /* Zenith.app */,
-				CF55ACC5B694438FAA616113 /* ZenithWidgets.appex */,
+				13B07F961A680F5B00A75B9A /* Tamiro.app */,
+				7C37094A016946EBADCAD53C /* TamiroWidgets.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A11D9AFB1D2167BF4B6E91A1 /* ExpoModulesProviders */ = {
+			isa = PBXGroup;
+			children = (
+				1DA75234499A15DB5F004795 /* Tamiro */,
+			);
+			name = ExpoModulesProviders;
 			sourceTree = "<group>";
 		};
 		BB2F792B24A3F905000567C9 /* Supporting */ = {
@@ -203,52 +191,67 @@
 				BB2F792C24A3F905000567C9 /* Expo.plist */,
 			);
 			name = Supporting;
-			path = Zenith/Supporting;
+			path = Tamiro/Supporting;
+			sourceTree = "<group>";
+		};
+		D2864B97057A4FF982B00020 /* TamiroWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				6D53E2AE11244C978727B3F1 /* Attributes.swift */,
+				EAD4FB673F0A4182A9BE0FBE /* ZenithIconWidget.swift */,
+				4301724F6A444FCA82DC7977 /* ZenithSessionLiveActivity.swift */,
+				98A8F91582E04173A3A606C7 /* ZenithWidgetsBundle.swift */,
+				483355D819544D61A896662B /* Info.plist */,
+				6ECDB5C92B71430E95E65ADD /* Assets.xcassets */,
+				ABD20CD5DD25435B899DA760 /* TamiroWidgets.entitlements */,
+			);
+			name = TamiroWidgets;
+			path = TamiroWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		13B07F861A680F5B00A75B9A /* Zenith */ = {
+		13B07F861A680F5B00A75B9A /* Tamiro */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "Zenith" */;
+			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "Tamiro" */;
 			buildPhases = (
 				08A4A3CD28434E44B6B9DE2E /* [CP] Check Pods Manifest.lock */,
-				DF8E8ABFA11A063C0DDF3199 /* [Expo] Configure project */,
+				BFF27A9F1B1D2ABA42564007 /* [Expo] Configure project */,
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */,
-				7661B8AB9DA84A3BA851F025 /* Embed Foundation Extensions */,
-				DE54B5F4A718AA8212098881 /* [CP] Embed Pods Frameworks */,
+				5958BBF6F7B8402E82ED8D1D /* Embed Foundation Extensions */,
+				DF403E0A5BFDB8DA0B4FABFA /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				6CB7AA1E7FBB4C41B31948BC /* PBXTargetDependency */,
+				88D7A1887C4541F1B2A3077D /* PBXTargetDependency */,
 			);
-			name = Zenith;
-			productName = Zenith;
-			productReference = 13B07F961A680F5B00A75B9A /* Zenith.app */;
+			name = Tamiro;
+			productName = Tamiro;
+			productReference = 13B07F961A680F5B00A75B9A /* Tamiro.app */;
 			productType = "com.apple.product-type.application";
 		};
-		519C1E3EFC6349DEB090B56F /* ZenithWidgets */ = {
+		7E18C876A036438CB852D37F /* TamiroWidgets */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 3154CB2005BA44939171C4CC /* Build configuration list for PBXNativeTarget "ZenithWidgets" */;
+			buildConfigurationList = 42B7D761F8424E26AD917409 /* Build configuration list for PBXNativeTarget "TamiroWidgets" */;
 			buildPhases = (
-				0AA392C9785013987A5E6589 /* [CP] Check Pods Manifest.lock */,
-				CD84BB46CB4B4CF99A347A38 /* Sources */,
-				985FC2BFF1CA450A87062BA9 /* Frameworks */,
-				0090AA29C98A4540BF846809 /* Resources */,
+				D985ADB23C21CE0C4E1C98C3 /* [CP] Check Pods Manifest.lock */,
+				83CE8516211E4E4EB33ED7F8 /* Sources */,
+				D2416F7E57DE4A3DBF2A58BD /* Frameworks */,
+				AFE0AAE1C7CD446EA28F2B72 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
-			name = ZenithWidgets;
-			productName = ZenithWidgets;
-			productReference = CF55ACC5B694438FAA616113 /* ZenithWidgets.appex */;
+			name = TamiroWidgets;
+			productName = TamiroWidgets;
+			productReference = 7C37094A016946EBADCAD53C /* TamiroWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -262,12 +265,12 @@
 					13B07F861A680F5B00A75B9A = {
 						LastSwiftMigration = 1250;
 					};
-					519C1E3EFC6349DEB090B56F = {
+					7E18C876A036438CB852D37F = {
 						LastSwiftMigration = 1250;
 					};
 				};
 			};
-			buildConfigurationList = 83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "Zenith" */;
+			buildConfigurationList = 83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "Tamiro" */;
 			compatibilityVersion = "Xcode 3.2";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -280,21 +283,13 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				13B07F861A680F5B00A75B9A /* Zenith */,
-				519C1E3EFC6349DEB090B56F /* ZenithWidgets */,
+				13B07F861A680F5B00A75B9A /* Tamiro */,
+				7E18C876A036438CB852D37F /* TamiroWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		0090AA29C98A4540BF846809 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				79C286BC88EA4517ABE4FAC9 /* Assets.xcassets in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		13B07F8E1A680F5B00A75B9A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -302,7 +297,16 @@
 				BB2F792D24A3F905000567C9 /* Expo.plist in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
-				2ABB521653A7C17C91C9AF65 /* PrivacyInfo.xcprivacy in Resources */,
+				7B9E891ACF0F4DDC8EBA6774 /* 833599__subquire__bright-synth-ping-ui-bell-tone.wav in Resources */,
+				D6EEF38AF401638D810ABEB9 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AFE0AAE1C7CD446EA28F2B72 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EF4A12ACA0C3422E9C62D077 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -341,29 +345,7 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-Zenith-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		0AA392C9785013987A5E6589 /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-ZenithWidgets-checkManifestLockResult.txt",
+				"$(DERIVED_FILE_DIR)/Pods-Tamiro-checkManifestLockResult.txt",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -376,7 +358,7 @@
 			files = (
 			);
 			inputPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Zenith/Pods-Zenith-resources.sh",
+				"${PODS_ROOT}/Target Support Files/Pods-Tamiro/Pods-Tamiro-resources.sh",
 				"${PODS_CONFIGURATION_BUILD_DIR}/EXApplication/ExpoApplication_privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/EXConstants/EXConstants.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/EXConstants/ExpoConstants_privacy.bundle",
@@ -407,16 +389,62 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Zenith/Pods-Zenith-resources.sh\"\n";
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Tamiro/Pods-Tamiro-resources.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		DE54B5F4A718AA8212098881 /* [CP] Embed Pods Frameworks */ = {
+		BFF27A9F1B1D2ABA42564007 /* [Expo] Configure project */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/.xcode.env",
+				"$(SRCROOT)/.xcode.env.local",
+				"$(SRCROOT)/Tamiro/Tamiro.entitlements",
+				"$(SRCROOT)/Pods/Target Support Files/Pods-Tamiro/expo-configure-project.sh",
+			);
+			name = "[Expo] Configure project";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(SRCROOT)/Pods/Target Support Files/Pods-Tamiro/ExpoModulesProvider.swift",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# This script configures Expo modules and generates the modules provider file.\nbash -l -c \"./Pods/Target\\ Support\\ Files/Pods-Tamiro/expo-configure-project.sh\"\n";
+		};
+		D985ADB23C21CE0C4E1C98C3 /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-TamiroWidgets-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		DF403E0A5BFDB8DA0B4FABFA /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			inputPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Zenith/Pods-Zenith-frameworks.sh",
+				"${PODS_ROOT}/Target Support Files/Pods-Tamiro/Pods-Tamiro-frameworks.sh",
 				"${PODS_XCFRAMEWORKS_BUILD_DIR}/ExpoFileSystem/ExpoFileSystem.framework/ExpoFileSystem",
 				"${PODS_XCFRAMEWORKS_BUILD_DIR}/ExpoFont/ExpoFont.framework/ExpoFont",
 				"${PODS_XCFRAMEWORKS_BUILD_DIR}/ExpoModulesCore/ExpoModulesCore.framework/ExpoModulesCore",
@@ -439,32 +467,8 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Zenith/Pods-Zenith-frameworks.sh\"\n";
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Tamiro/Pods-Tamiro-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
-		};
-		DF8E8ABFA11A063C0DDF3199 /* [Expo] Configure project */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"$(SRCROOT)/.xcode.env",
-				"$(SRCROOT)/.xcode.env.local",
-				"$(SRCROOT)/Zenith/Zenith.entitlements",
-				"$(SRCROOT)/Pods/Target Support Files/Pods-Zenith/expo-configure-project.sh",
-			);
-			name = "[Expo] Configure project";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(SRCROOT)/Pods/Target Support Files/Pods-Zenith/ExpoModulesProvider.swift",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "# This script configures Expo modules and generates the modules provider file.\nbash -l -c \"./Pods/Target\\ Support\\ Files/Pods-Zenith/expo-configure-project.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -474,53 +478,53 @@
 			buildActionMask = 2147483647;
 			files = (
 				F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */,
-				D1B67C8B7C3C023EC428D06D /* ExpoModulesProvider.swift in Sources */,
+				3225A36C7F3C7E19A79CACA7 /* ExpoModulesProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		CD84BB46CB4B4CF99A347A38 /* Sources */ = {
+		83CE8516211E4E4EB33ED7F8 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				9A0C9691C9164E45A1BCC8A6 /* Attributes.swift in Sources */,
-				2623BDBB84F945648F52009D /* ZenithSessionLiveActivity.swift in Sources */,
-				4FBC7A8E03D4D0CB0E18DA21 /* ZenithIconWidget.swift in Sources */,
-				BB79BAF1C46B4A70AC97D958 /* ZenithWidgetsBundle.swift in Sources */,
+				8A9768DA5198436ABBA7C397 /* Attributes.swift in Sources */,
+				29FE16109C5D43C7803923EA /* ZenithIconWidget.swift in Sources */,
+				63FB4351E58B4CBD81584AC8 /* ZenithSessionLiveActivity.swift in Sources */,
+				22B6792E28F943DE8C925909 /* ZenithWidgetsBundle.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		6CB7AA1E7FBB4C41B31948BC /* PBXTargetDependency */ = {
+		88D7A1887C4541F1B2A3077D /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 519C1E3EFC6349DEB090B56F /* ZenithWidgets */;
-			targetProxy = B184C91E90564331BF50BF6E /* PBXContainerItemProxy */;
+			target = 7E18C876A036438CB852D37F /* TamiroWidgets */;
+			targetProxy = E5B1C6F701A44651B6B2EBD7 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 69138FE319F9B4F331253258 /* Pods-Zenith.debug.xcconfig */;
+			baseConfigurationReference = 4D7652E374CB915EB2F554DC /* Pods-Tamiro.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = Zenith/Zenith.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Tamiro/Tamiro.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_BITCODE = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
 					"FB_SONARKIT_ENABLED=1",
 				);
-				INFOPLIST_FILE = Zenith/Info.plist;
+				INFOPLIST_FILE = Tamiro/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.4;
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -528,8 +532,8 @@
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
 				PRODUCT_BUNDLE_IDENTIFIER = org.zenithapp.mobile;
-				PRODUCT_NAME = Zenith;
-				SWIFT_OBJC_BRIDGING_HEADER = "Zenith/Zenith-Bridging-Header.h";
+				PRODUCT_NAME = Tamiro;
+				SWIFT_OBJC_BRIDGING_HEADER = "Tamiro/Tamiro-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -539,20 +543,20 @@
 		};
 		13B07F951A680F5B00A75B9A /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 0E18C963D5AB1F6CD100F894 /* Pods-Zenith.release.xcconfig */;
+			baseConfigurationReference = 79BBAD3835D22222C28E74E3 /* Pods-Tamiro.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = Zenith/Zenith.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Tamiro/Tamiro.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
-				INFOPLIST_FILE = Zenith/Info.plist;
+				INFOPLIST_FILE = Tamiro/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.4;
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -560,32 +564,11 @@
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
 				PRODUCT_BUNDLE_IDENTIFIER = org.zenithapp.mobile;
-				PRODUCT_NAME = Zenith;
-				SWIFT_OBJC_BRIDGING_HEADER = "Zenith/Zenith-Bridging-Header.h";
+				PRODUCT_NAME = Tamiro;
+				SWIFT_OBJC_BRIDGING_HEADER = "Tamiro/Tamiro-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				VERSIONING_SYSTEM = "apple-generic";
-			};
-			name = Release;
-		};
-		383B9984B95349F3942268C2 /* Release */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = 8A80BEAD2B0F12A4799EDC5E /* Pods-ZenithWidgets.release.xcconfig */;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = ZenithWidgets/ZenithWidgets.entitlements;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = ZenithWidgets/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = ZenithWidgets;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.2.0;
-				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
-				PRODUCT_BUNDLE_IDENTIFIER = org.zenithapp.mobile.ZenithWidgets;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -725,20 +708,41 @@
 			};
 			name = Release;
 		};
-		84485C8CD34C4110A053D415 /* Debug */ = {
+		B0AD2CD514D6478EA14A7358 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 31B5F5A067D9E1F9DFA9D661 /* Pods-ZenithWidgets.debug.xcconfig */;
+			baseConfigurationReference = FF06598FF8A13CBE900DC5F8 /* Pods-TamiroWidgets.release.xcconfig */;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = ZenithWidgets/ZenithWidgets.entitlements;
-				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = TamiroWidgets/TamiroWidgets.entitlements;
+				CURRENT_PROJECT_VERSION = 24;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = ZenithWidgets/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = ZenithWidgets;
+				INFOPLIST_FILE = TamiroWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = TamiroWidgets;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.6.1;
+				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
+				PRODUCT_BUNDLE_IDENTIFIER = org.zenithapp.mobile.TamiroWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		D1D8BA4B227F4A9D9B9A5E1A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = EC15BB37B0668B40975FFA2A /* Pods-TamiroWidgets.debug.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TamiroWidgets/TamiroWidgets.entitlements;
+				CURRENT_PROJECT_VERSION = 24;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TamiroWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = TamiroWidgets;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.6.1;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
-				PRODUCT_BUNDLE_IDENTIFIER = org.zenithapp.mobile.ZenithWidgets;
+				PRODUCT_BUNDLE_IDENTIFIER = org.zenithapp.mobile.TamiroWidgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -749,7 +753,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "Zenith" */ = {
+		13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "Tamiro" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				13B07F941A680F5B00A75B9A /* Debug */,
@@ -758,16 +762,16 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		3154CB2005BA44939171C4CC /* Build configuration list for PBXNativeTarget "ZenithWidgets" */ = {
+		42B7D761F8424E26AD917409 /* Build configuration list for PBXNativeTarget "TamiroWidgets" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				84485C8CD34C4110A053D415 /* Debug */,
-				383B9984B95349F3942268C2 /* Release */,
+				D1D8BA4B227F4A9D9B9A5E1A /* Debug */,
+				B0AD2CD514D6478EA14A7358 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "Zenith" */ = {
+		83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "Tamiro" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				83CBBA201A601CBA00E9B192 /* Debug */,
