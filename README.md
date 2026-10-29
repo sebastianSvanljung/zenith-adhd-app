@@ -110,9 +110,13 @@ Evaluation runs inside the session-completion transaction but behind a `SAVEPOIN
 
 ### Friends and leaderboard
 
+**Paused as of 1.6.1** — hidden from the More menu and the Dashboard (not deleted; routes, cron and schema all still work exactly as described below). The real user count was too small for ranking against friends to mean anything, and a friendless account would trivially "win" an empty circle every week. Re-enable once there's an actual reason to.
+
 Friends are added by username search or a personal invite code. The weekly leaderboard ranks you against your own friends rather than one global list, by active days in the week. When the week rolls over (Monday 00:05), whoever tops each circle earns 250 credits. Because "the winner" is a different set of people for every user, the ranking is computed in a single pass with `RANK()` over each user's circle instead of a query per user.
 
 ### Focus Together
+
+**Paused as of 1.6.1**, same reason and same shape as the leaderboard above — hidden from the UI, nothing deleted, the reminder/scheduling cron below keeps running for whatever was already scheduled before the pause.
 
 Friends can see who is focusing right now, live over Server-Sent Events, including which skill and how long they've been at it. Friends can also schedule sessions together. All of this is free on every tier.
 
