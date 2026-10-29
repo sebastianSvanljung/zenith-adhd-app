@@ -2,17 +2,17 @@ const fs = require("fs");
 const path = require("path");
 
 // Widget-Extension/ is the git-tracked source of truth for the widget's Swift
-// code, but Xcode actually compiles ios/ZenithWidgets/ — there's no automated
+// code, but Xcode actually compiles ios/TamiroWidgets/ — there's no automated
 // prebuild step keeping the two in sync (see scripts/sync-widget-module.js for
 // the same problem on the main-app-target pod side). Forgetting this copy is
 // what made the Live Activity pause bug look like a Swift/Codable issue for a
 // full session when the real cause was Xcode compiling a stale file.
 //
-// Info.plist is deliberately excluded — ios/ZenithWidgets/Info.plist carries
+// Info.plist is deliberately excluded — ios/TamiroWidgets/Info.plist carries
 // build-number/version metadata for the compiled target that Widget-Extension's
 // copy doesn't (and shouldn't) have.
 const SOURCE_DIR = path.join(__dirname, "..", "Widget-Extension");
-const DEST_DIR = path.join(__dirname, "..", "ios", "ZenithWidgets");
+const DEST_DIR = path.join(__dirname, "..", "ios", "TamiroWidgets");
 
 // Module.swift is deliberately excluded — it's the main-app-target Expo Module
 // (synced separately into node_modules/react-native-widget-extension/ios/ by
@@ -65,7 +65,7 @@ function syncWidgetExtension() {
   }
 
   if (newFiles.length === 0 && updatedFiles.length === 0) {
-    console.log("[sync-widget] ios/ZenithWidgets already up to date.");
+    console.log("[sync-widget] ios/TamiroWidgets already up to date.");
     return;
   }
 
@@ -77,9 +77,9 @@ function syncWidgetExtension() {
     console.log(`[sync-widget] copied NEW file(s): ${newFiles.join(", ")}`);
     console.log(
       "[sync-widget] Xcode won't compile these until they're added to the target manually:\n" +
-      "  1. Open Zenith.xcworkspace, right-click ZenithWidgets group -> Add Files to \"Zenith\"...\n" +
-      "  2. Select the new file(s) under ios/ZenithWidgets/, uncheck \"Copy items if needed\"\n" +
-      "     (they're already there), check the ZenithWidgets target membership.\n" +
+      "  1. Open Tamiro.xcworkspace, right-click TamiroWidgets group -> Add Files to \"Tamiro\"...\n" +
+      "  2. Select the new file(s) under ios/TamiroWidgets/, uncheck \"Copy items if needed\"\n" +
+      "     (they're already there), check the TamiroWidgets target membership.\n" +
       "  3. This adds the required PBXBuildFile + PBXFileReference + group + Sources-phase\n" +
       "     entries to project.pbxproj for you — commit that diff alongside the new file."
     );
