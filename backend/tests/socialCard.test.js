@@ -1,4 +1,4 @@
-const { describeSocialCard, standingFrom, describeLeaderboardStanding, LEADERBOARD_ENABLED } = require("../../zenith-mobile/src/utils/socialCard.js");
+const { describeSocialCard, standingFrom } = require("../../zenith-mobile/src/utils/socialCard.js");
 
 function summary(overrides = {}) {
   return {
@@ -38,7 +38,7 @@ describe("describeSocialCard — what shows first", () => {
 
   it("never shows a dot on the ordinary states", () => {
     expect(card({}).dot).toBe(false);
-    expect(describeLeaderboardStanding({ rank: 1, total: 4, activeDays: 2 }).dot).toBe(false);
+    expect(card({ friendCount: 3, rank: 1, total: 4, activeDays: 2 }).dot).toBe(false);
   });
 });
 
@@ -56,34 +56,12 @@ describe("describeSocialCard — no friends yet", () => {
   });
 
   it("stops offering it as soon as there is a friend, dismissed or not", () => {
-    expect(card({ friendCount: 1, rank: 1, total: 2, activeDays: 1 }, false)?.kind).not.toBe("invite");
+    expect(card({ friendCount: 1, rank: 1, total: 2, activeDays: 1 }, false).kind).not.toBe("invite");
   });
 });
 
-// The leaderboard itself is disabled right now (too few real users for a
-// rank to mean anything) — describeSocialCard must show nothing at all for
-// what would otherwise be a rank/leaderboard card, rather than pointing
-// someone at a screen that's been pulled from the menu.
-describe("describeSocialCard — leaderboard disabled", () => {
-  it("is actually disabled", () => {
-    expect(LEADERBOARD_ENABLED).toBe(false);
-  });
-
-  it("shows nothing once there's a friend, instead of a rank or leaderboard card", () => {
-    expect(card({ friendCount: 1, rank: 1, total: 2, activeDays: 1 })).toBeNull();
-    expect(card({ friendCount: 2, rank: null, total: 0, activeDays: null })).toBeNull();
-  });
-
-  it("does not dangle the leaderboard in the no-friends-yet copy", () => {
-    expect(card({}).subtitle).not.toMatch(/leaderboard/i);
-  });
-});
-
-// This is the leaderboard's own display logic — kept fully tested on its own
-// even while LEADERBOARD_ENABLED is false, since it's correct and finished,
-// not dead code, and needs to still be right the moment the flag flips back.
-describe("describeLeaderboardStanding", () => {
-  const withFriends = (rank, total, activeDays) => describeLeaderboardStanding({ rank, total, activeDays });
+describe("describeSocialCard — with friends", () => {
+  const withFriends = (rank, total, activeDays) => card({ friendCount: total - 1, rank, total, activeDays });
 
   it("shows the rank in the top half", () => {
     expect(withFriends(2, 4, 3)).toMatchObject({ kind: "rank", rankText: "#2", subtitle: "of 4 · 3 days active", target: "Leaderboard" });
@@ -117,7 +95,7 @@ describe("describeLeaderboardStanding", () => {
   });
 
   it("falls back to a neutral line if the standing could not be loaded", () => {
-    const shown = describeLeaderboardStanding({ rank: null, total: 0, activeDays: null });
+    const shown = card({ friendCount: 2, rank: null, total: 0, activeDays: null });
 
     expect(shown).toMatchObject({ kind: "leaderboard", rankText: null, subtitle: "See how your week is going" });
   });
