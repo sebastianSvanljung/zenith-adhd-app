@@ -79,13 +79,17 @@ Like the Fairness Line, this is not something you can check automatically. The E
 environment cannot exercise these (it has no widget extension and needs the network to load the app
 at all), so end every report with a reminder that they must be checked by hand on a real build
 before submitting:
-- Live Activity: appears when a session starts (including one started from a scheduled Focus
-  Together invite), disappears while paused and returns on resume, shows "Session Completed!" and
-  goes away when Continue is tapped on the reward screen.
+- Live Activity: appears when any session starts, disappears while paused and returns on resume,
+  shows "Session Completed!" and goes away when Continue is tapped on the reward screen. The
+  scheduled-Focus-Together-invite start path is an additional case to check only when Focus
+  Together is actually reachable in the build (i.e. not currently — see `MoreScreen.js`'s hidden
+  menu row / `LEADERBOARD_ENABLED` in `socialCard.js`); skip it while paused rather than reporting
+  it as untestable.
 - Offline launch: with airplane mode on, launching shows "Can't reach Zenith" with Try again and
   Sign out; turning airplane mode off and tapping Try again gets into the app.
-- Push notifications: a scheduled session sends its reminder and its start-time ping, and a
-  foreground notification shows as a banner.
+- Push notifications: a foreground notification shows as a banner. A scheduled session's reminder
+  and start-time ping are Focus Together-specific — same rule as above, only check them when
+  Focus Together is actually reachable in the build being tested.
 
 ## Output format
 

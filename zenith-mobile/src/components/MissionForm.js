@@ -38,9 +38,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
       .catch(() => {});
   }, []);
 
-  // No point calling the API for a tier that can't have any templates.
   useEffect(() => {
-    if (accountTier <= 0) { setTemplates([]); return; }
     fetchTaskTemplates()
       .then(res => setTemplates(res.data || []))
       .catch(() => {});
@@ -114,7 +112,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
   return (
     <View style={styles.container}>
 
-      {/* Saved templates (PRO+) */}
+      {/* Saved templates — everyone gets at least one, see TIER_MAX_TEMPLATES */}
       {templates.length > 0 && (
         <>
           <Text style={[styles.sectionLabel, { color: accentColor, borderBottomColor: accentColor + "38" }]}>QUICK START</Text>
@@ -204,8 +202,8 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
         ))}
       </View>
 
-      {/* Save as template (PRO+) */}
-      {hasName && accountTier > 0 && (
+      {/* Save as template (Free gets 1, PRO/ELITE get more — see TIER_MAX_TEMPLATES) */}
+      {hasName && (
         <TouchableOpacity
           style={styles.saveTemplateBtn}
           onPress={handleSaveTemplate}

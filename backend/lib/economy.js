@@ -4,7 +4,7 @@ const STAKE_BY_DURATION      = { 5: 250, 15: 1200, 30: 4000, 60: 10000, 90: 1580
 const SESSION_CR_BY_DURATION = { 5:  25, 15:   60, 30:  120, 60:   220, 90: 320, 120:   420 };
 
 // The hour of day (0-23) it is right now for a player in the given IANA timezone
-// (e.g. "Europe/Helsinki"). The REDZONE and Neural Clock windows are described to
+// (e.g. "Europe/Helsinki"). The Red Zone and Neural Clock windows are described to
 // players in their own local time, so this is what decides which window applies —
 // not the server's clock, which is UTC. A missing or invalid timezone falls back
 // to UTC, so a bad stored value can never stop a session from starting.
@@ -31,9 +31,9 @@ function calculateStake(durationMinutes, hour = new Date().getHours()) {
 
 // Returns the skill-XP multiplier for an hour of the day. Decided when a
 // session STARTS (stored on the task) and applied to skill XP at completion.
-// stakeXp is REDZONE-adjusted by calculateStake — this covers the skill XP side.
+// stakeXp is Red-Zone-adjusted by calculateStake — this covers the skill XP side.
 function getNeuralMult(hour = new Date().getHours()) {
-  if (hour >= 0  && hour < 5)  return 0.5;  // REDZONE — halves skill XP to match halved stake
+  if (hour >= 0  && hour < 5)  return 0.5;  // Red Zone — halves skill XP to match halved stake
   if (hour >= 8  && hour < 11) return 1.25; // Peak window
   if (hour >= 22)              return 1.5;  // Hyperfocus window — best XP of the day
   return 1.0;
@@ -57,7 +57,7 @@ function skillProgressFraction(xp, xpRequired) {
 }
 
 // First Prestige perk: a skill mastered enough to prestige is immune to its
-// own REDZONE penalty from then on. PEAK and HYPERFOCUS bonuses still apply in
+// own Red Zone penalty from then on. Peak and Hyperfocus bonuses still apply in
 // full — this only floors the penalty multiplier, it doesn't cap the upside.
 function applyPrestigeImmunity(neuralMult, prestigeLevel) {
   if (prestigeLevel > 0 && neuralMult < 1) return 1.0;
@@ -86,13 +86,17 @@ function isEligibleForReengagementPush(daysSinceLastSession) {
   return daysSinceLastSession >= REENGAGEMENT_THRESHOLD_DAYS;
 }
 
-const TIER_MAX_TASKS = { 0: 5, 1: 15, 2: Infinity };
+// One active task at a time, for every tier — this app is built around a
+// single focus session, not a queue to manage, so running several at once
+// was never a real capability to sell. Not a monetization lever.
+const TIER_MAX_TASKS = { 0: 1, 1: 1, 2: 1 };
 const LOOT_DROP_CHANCE = 0.25; // Flat 1-in-4 chance for all tiers
 
-// Saved task templates — comfort/capacity, same category as task slots and
-// history depth. FREE gets none; this is the one thing that's still tier-gated
-// on purpose (unlike Prestige), since it never touches XP, loot, or progression.
-const TIER_MAX_TEMPLATES = { 0: 0, 1: 5, 2: Infinity };
+// Saved task templates — comfort/capacity, same category as history depth;
+// still tier-gated on purpose (unlike Prestige), since it never touches XP,
+// loot, or progression. FREE gets one — enough to prove the feature out, not
+// enough to replace PRO's real capacity.
+const TIER_MAX_TEMPLATES = { 0: 1, 1: 5, 2: Infinity };
 const TIER_MAX_PAUSE_SECONDS = { 0: 180, 1: 480, 2: 900 };
 
 

@@ -5,7 +5,7 @@ import Footer from '../components/Footer.jsx'
 import { useSEO } from '../hooks/useSEO.js'
 import {
   IoPlayCircleOutline, IoTrendingUpOutline, IoGiftOutline, IoTimeOutline,
-  IoFlashOutline, IoMailOutline, IoPeopleOutline, IoTrophyOutline,
+  IoFlashOutline, IoMailOutline,
 } from 'react-icons/io5'
 
 const FEATURES = [
@@ -13,8 +13,6 @@ const FEATURES = [
   { Icon: IoTrendingUpOutline, title: 'Skill Mastery',       desc: '12 skills that level up as you work. Prestige at the ceiling for permanent perks — open to every tier.' },
   { Icon: IoGiftOutline, title: 'Loot Drops',          desc: 'Finish a session and roll for a possible credit drop. Rare, Epic, Legendary — real randomness.' },
   { Icon: IoTimeOutline, title: 'Neural Clock',        desc: 'Time-based multipliers that reward your natural focus rhythm and punish late nights.' },
-  { Icon: IoPeopleOutline, title: 'Focus Together',    desc: 'See a friend focusing right now, or schedule a session together ahead of time. Free for everyone.' },
-  { Icon: IoTrophyOutline, title: 'Weekly Leaderboard', desc: 'Compete with friends or family for the most active days each week. Same odds for every tier.' },
 ]
 
 const TIERS = [
@@ -24,14 +22,13 @@ const TIERS = [
     period:  '',
     price:  '€0',
     perks: [
-      'Unlimited focus sessions',
       'All 12 skills, full progression to level 99',
       'Prestige at level 99 — permanent perks, no paywall',
       'Loot drops — identical odds to every other tier',
       'Every cosmetic theme in the shop',
-      'Focus Together — body doubling and scheduled sessions with friends',
       'Rate how a session felt, with a private note',
       'Streak Shield — earned at a 30-day streak, same as every tier',
+      '1 saved task template',
       '7 days of history · 3 min pause allowance',
     ],
     cta:     'Download free',
@@ -78,7 +75,7 @@ const FAQ = [
   },
   {
     q: 'Is Tamiro actually free?',
-    a: 'Yes. Free users get unlimited sessions, all 12 skills, loot drops, every cosmetic theme, Focus Together with friends, a Streak Shield earned the same way as every other tier, and the full progression system, Prestige included. PRO and ELITE unlock capacity — longer history, a longer pause allowance, CSV export, and Insights into your own focus patterns — not outcomes. You can hit the ceiling on free.',
+    a: 'Yes. Free users get one focus session at a time — same as every other tier — all 12 skills, loot drops, every cosmetic theme, a Streak Shield earned the same way as every other tier, and the full progression system, Prestige included. PRO and ELITE unlock capacity — longer history, a longer pause allowance, CSV export, and Insights into your own focus patterns — not outcomes. You can hit the ceiling on free.',
   },
   {
     q: 'What happens if I miss a day?',
@@ -205,7 +202,7 @@ export default function HomePage() {
       {/* Features */}
       <section className="section features-section" id="features">
         <div className="section-inner">
-          <h2 className="section-headline" data-reveal data-delay="1">Six Mechanics.<br />One System.</h2>
+          <h2 className="section-headline" data-reveal data-delay="1">Four Mechanics.<br />One System.</h2>
           <div className="features-grid">
             {FEATURES.map((f, i) => (
               <div className="feature-card" key={f.title} data-reveal data-delay={i + 1}>

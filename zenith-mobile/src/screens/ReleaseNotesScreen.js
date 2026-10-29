@@ -21,6 +21,20 @@ const TAG_COLORS = {
 // app.json is bumped to that version.
 const CHANGELOG = [
   {
+    version: "1.6.1",
+    title:   "Prestige & Polish",
+    entries: [
+      { tag: "CHANGE", text: "Prestige now actually congratulates you — a real line instead of just the bare numeral on its own" },
+      { tag: "CHANGE", text: "Renamed REDZONE to Red Zone everywhere it shows up, in the app and in notifications" },
+      { tag: "CHANGE", text: "Settings' subscription section simplified — Manage Subscription now covers both managing and restoring access" },
+      { tag: "FIX",    text: "Fixed level-up and a streak notification sometimes popping up on top of each other at the end of a session" },
+      { tag: "FIX",    text: "Fixed the Second Ascent achievement (and any other Prestige-gated one) not unlocking until an unrelated session completed afterward" },
+      { tag: "REMOVED", text: "Removed Focus Together and the Weekly Leaderboard for now — with so few people on the app yet, pairing or ranking you against strangers didn't mean anything" },
+      { tag: "NEW",    text: "Free tier can now save 1 task template (previously none)" },
+      { tag: "CHANGE", text: "Simplified the active-task limit to 1 for every tier — it never worked differently in practice, since the app only ever let you run one at a time" },
+    ],
+  },
+  {
     version: "1.6.0",
     title:   "Tamiro",
     entries: [

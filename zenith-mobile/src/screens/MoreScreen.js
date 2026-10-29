@@ -33,16 +33,14 @@ export default function MoreScreen({ navigation }) {
   // Grouped rather than one flat list — six equal-weight rows in a row gives
   // nothing for the eye to filter by, and this app has already fixed the same
   // problem once before (the MissionForm skill picker) for the same reason.
+  //
+  // Leaderboard and Focus Together are hidden for now, not removed — both
+  // rank/pair you against friends on the app, and the real user count is too
+  // small right now for either to show anyone anything. The screens, routes
+  // and backend both still exist; bring back a "Social" group once there's an
+  // actual reason to. Until then, Invite a Friend stands alone and doesn't
+  // need a whole section header for one row.
   const groups = [
-    {
-      label: "Social",
-      icon:  "people-outline",
-      rows: [
-        { key: "Leaderboard",   label: "Leaderboard",     icon: "podium-outline", badge: false },
-        { key: "FocusTogether", label: "Focus Together",  icon: "pulse-outline",  badge: false },
-        { key: "InviteFriend",  label: "Invite a Friend", icon: "paper-plane-outline", badge: false, onPress: handleInviteFriend },
-      ],
-    },
     {
       label: "Personal Progress",
       icon:  "trending-up-outline",
@@ -56,8 +54,9 @@ export default function MoreScreen({ navigation }) {
       label: "About & Settings",
       icon:  "options-outline",
       rows: [
-        { key: "ReleaseNotes", label: "Release Notes", icon: "newspaper-outline", badge: releaseNotesUnseen },
-        { key: "Settings",     label: "Settings",       icon: "settings-outline", badge: false },
+        { key: "InviteFriend", label: "Invite a Friend", icon: "paper-plane-outline", badge: false, onPress: handleInviteFriend },
+        { key: "ReleaseNotes", label: "Release Notes",   icon: "newspaper-outline",   badge: releaseNotesUnseen },
+        { key: "Settings",     label: "Settings",        icon: "settings-outline",   badge: false },
       ],
     },
   ];

@@ -48,6 +48,18 @@ export const WHATS_NEW_RELEASES = [
       { icon: "shield-checkmark-outline",  text: "Nothing to do on your end — you're already signed in as you" },
     ],
   },
+  {
+    version: "1.6.1",
+    icon:    "ribbon-outline",
+    title:   "A Prestige worth celebrating!",
+    points: [
+      { icon: "ribbon-outline",         text: "A real congratulations when you Prestige" },
+      { icon: "flame-outline",          text: "REDZONE is now just \"Red Zone\" everywhere! Easier to read & understand" },
+      { icon: "checkmark-done-outline", text: "Fixed popups colliding at the end of a session" },
+      { icon: "document-text-outline",  text: "Free tier can now save a task template" },
+      { icon: "eye-off-outline",        text: "Paused Focus Together & the Leaderboard for now — too few people to make them mean anything yet" },
+    ],
+  },
 ];
 
 export const LATEST_WHATS_NEW_VERSION = WHATS_NEW_RELEASES[WHATS_NEW_RELEASES.length - 1].version;
