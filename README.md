@@ -163,7 +163,7 @@ The background renders a live sky that transitions through dawn, day, golden hou
 
 | Tier  | Price     | History depth | Prestige | Streak shield | CSV export | Insights              | Saved templates | Pause per session |
 |-------|-----------|---------------|----------|----------------|------------|------------------------|-----------------|-------------------|
-| FREE  | —         | 7 days        | Yes      | Yes            | —          | —                      | —               | 3 min             |
+| FREE  | —         | 7 days        | Yes      | Yes            | —          | —                      | 1               | 3 min             |
 | PRO   | €4.99/mo  | 6 months      | Yes      | Yes            | Yes        | Yes                    | 5               | 8 min             |
 | ELITE | €9.99/mo  | All time      | Yes      | Yes, instant   | Yes        | Yes, full skill breakdown | Unlimited    | 15 min            |
 

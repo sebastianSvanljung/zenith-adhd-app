@@ -31,6 +31,7 @@ const CHANGELOG = [
       { tag: "FIX",    text: "Fixed the Second Ascent achievement (and any other Prestige-gated one) not unlocking until an unrelated session completed afterward" },
       { tag: "REMOVED", text: "Removed Focus Together and the Weekly Leaderboard for now — with so few people on the app yet, pairing or ranking you against strangers didn't mean anything" },
       { tag: "NEW",    text: "Free tier can now save 1 task template (previously none)" },
+      { tag: "CHANGE", text: "Simplified the active-task limit to 1 for every tier — it never worked differently in practice, since the app only ever let you run one at a time" },
     ],
   },
   {
