@@ -45,7 +45,8 @@
           "color": "#090c13",
           "sounds": [
             "./assets/833599__subquire__bright-synth-ping-ui-bell-tone.wav"
-          ]
+          ],
+          "mode": "production"
         }
       ],
       "expo-font",
