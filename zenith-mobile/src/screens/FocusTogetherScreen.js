@@ -136,11 +136,16 @@ export default function FocusTogetherScreen({ navigation }) {
   const [loading,    setLoading]    = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Polled every 10 seconds for as long as this screen is open — long enough to
+  // outlast a Clerk session token's own short lifetime, so this needs a fresh
+  // one each tick the same way handleAccept/handleDecline/handleCancel below
+  // already do, or every poll after the first starts failing on an expired JWT.
   const loadPresence = useCallback(() => {
-    return fetchFriendsPresence()
+    return refreshToken()
+      .then(() => fetchFriendsPresence())
       .then(response => setSessions(response.data?.sessions ?? []))
       .catch(() => setSessions([]));
-  }, []);
+  }, [refreshToken]);
 
   useEffect(() => {
     setLoading(true);

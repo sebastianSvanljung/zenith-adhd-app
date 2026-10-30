@@ -31,6 +31,14 @@ describe("analytics privacy guard", () => {
     it("accepts nulls and booleans", () => {
       expect(() => assertNoUserContent({ drop_rarity: null, leveled_up: false })).not.toThrow();
     });
+
+    // "context" coincidentally contains "text" ("con-text") and tripped the
+    // banned-fragment check before this was fixed — silently killing every
+    // captureException call in the backend, since that's the standard
+    // property name used for it everywhere (e.g. { context: "route_tasks_create" }).
+    it("accepts the context field every captureException call uses", () => {
+      expect(() => assertNoUserContent({ context: "route_stats_weekly_recap" })).not.toThrow();
+    });
   });
 
   describe("rejects user-authored fields by name", () => {
@@ -75,6 +83,12 @@ describe("analytics privacy guard", () => {
   it("allows a short string but rejects a long one under the same key", () => {
     expect(() => assertNoUserContent({ skill: "Logic Flow" })).not.toThrow();
     expect(() => assertNoUserContent({ skill: "L".repeat(65) })).toThrow(/free text/);
+  });
+
+  // The "context" exception only bypasses the banned-fragment-name check, not
+  // the length check — it still can't be used to smuggle real free text.
+  it("still rejects a suspiciously long context value", () => {
+    expect(() => assertNoUserContent({ context: "C".repeat(65) })).toThrow(/free text/);
   });
 });
 

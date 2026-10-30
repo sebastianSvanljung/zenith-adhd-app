@@ -39,12 +39,20 @@ const BANNED_KEY_FRAGMENTS = [
 // to ban, which is the failure mode a name-based list can't cover on its own.
 const MAX_STRING_LENGTH = 64;
 
+// "context" is our own fixed convention (e.g. "route_stats_weekly_recap"),
+// never user input, but it coincidentally contains "text" ("con-text"), which
+// otherwise trips the substring match below and silently killed every
+// captureException call across the backend that used it — nearly all of
+// them. Narrow, named exception rather than loosening the substring match
+// itself, which stays strict for every other key.
+const ALLOWED_KEYS = new Set(["context"]);
+
 function assertNoUserContent(properties, path = "") {
   for (const [key, value] of Object.entries(properties)) {
     const fullPath = path ? `${path}.${key}` : key;
     const lowerKey = key.toLowerCase();
 
-    if (BANNED_KEY_FRAGMENTS.some(fragment => lowerKey.includes(fragment))) {
+    if (!ALLOWED_KEYS.has(lowerKey) && BANNED_KEY_FRAGMENTS.some(fragment => lowerKey.includes(fragment))) {
       throw new Error(`analytics: refusing to send user-authored field "${fullPath}"`);
     }
     if (typeof value === "string" && value.length > MAX_STRING_LENGTH) {

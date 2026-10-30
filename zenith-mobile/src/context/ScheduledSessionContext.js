@@ -94,6 +94,12 @@ export function ScheduledSessionProvider({ paused = false, children }) {
   const refresh = useCallback(async () => {
     const requestSentAtMs = Date.now();
     try {
+      // This runs on a 30-second interval for as long as the app is open, far
+      // longer than a Clerk session token's own short lifetime — without a
+      // fresh token first, every tick after the first one starts failing on
+      // an expired JWT and silently never recovers, since the catch below
+      // doesn't retry. rerollSession already does this; this poll just missed it.
+      await refreshToken();
       const response = await fetchUpcomingFocusSessions();
       const responseReceivedAtMs = Date.now();
       setSessions(response.data?.sessions ?? []);
@@ -105,7 +111,7 @@ export function ScheduledSessionProvider({ paused = false, children }) {
     } catch {
       // Keep showing what is already there; the next check tries again.
     }
-  }, []);
+  }, [refreshToken]);
 
   // Whether any not-yet-started session is close enough to start or to be over.
   const hasSoon = sessions.some((session) => {
