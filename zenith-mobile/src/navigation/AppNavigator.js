@@ -321,7 +321,6 @@ const DASHBOARD_NOTIFICATIONS = new Set([
 ]);
 const HOME_TAB = { name: "Tabs", params: { screen: "Home" } };
 const FOCUS_TOGETHER_SCREEN = { name: "More", params: { screen: "FocusTogether" } };
-const WEEKLY_RECAP_SCREEN   = { name: "More", params: { screen: "WeeklyRecap" } };
 
 export default function AppNavigator() {
   const { isSignedIn, isLoaded, signOut } = useAuth();
@@ -352,10 +351,7 @@ export default function AppNavigator() {
     if (typeof type !== "string") return;
     if (handledNotificationId.current === request.identifier) return;
 
-    if (type === "weekly_summary") {
-      handledNotificationId.current = request.identifier;
-      pendingScreen.current = WEEKLY_RECAP_SCREEN;
-    } else if (type.startsWith("focus_together_")) {
+    if (type.startsWith("focus_together_")) {
       handledNotificationId.current = request.identifier;
       pendingScreen.current = DASHBOARD_NOTIFICATIONS.has(type) ? HOME_TAB : FOCUS_TOGETHER_SCREEN;
     } else {

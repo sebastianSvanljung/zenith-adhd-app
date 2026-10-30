@@ -40,7 +40,6 @@ cron.schedule("0 * * * *", async () => {
       await sendExpoPushToUser(row.id, {
         title: "Tamiro — Weekly Summary",
         body:  `${row.session_count} sessions · ${row.total_minutes} min focused.${skillLine}`,
-        data:  { type: "weekly_summary" },
       });
     }
 

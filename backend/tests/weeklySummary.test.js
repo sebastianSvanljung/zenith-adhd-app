@@ -22,18 +22,6 @@ describe("Weekly summary cron", () => {
     expect(cron.schedule.mock.calls[0][0]).toBe("0 * * * *");
   });
 
-  it("tags the push with a type so tapping it opens Weekly Recap, not wherever the app happened to be", async () => {
-    pool.query.mockResolvedValue({
-      rows: [{ id: 7, session_count: 4, total_minutes: 120, top_skill: "Resolve" }],
-    });
-
-    await runTick();
-
-    expect(sendExpoPushToUser).toHaveBeenCalledWith(7, expect.objectContaining({
-      data: { type: "weekly_summary" },
-    }));
-  });
-
   it("sends nothing when nobody's week-boundary hour matches", async () => {
     pool.query.mockResolvedValue({ rows: [] });
 
