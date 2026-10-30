@@ -58,6 +58,7 @@ export const fetchSummitHistory = (limit) => api.get(`/api/stats/summit-history?
 // .text() method, so reading a blob response back out as a string doesn't work.
 export const exportSessionsCsv  = ()      => api.get("/api/stats/export-csv", { responseType: "text" });
 export const fetchInsights      = ()      => api.get("/api/stats/insights");
+export const fetchWeeklyRecap   = ()      => api.get("/api/stats/weekly-recap");
 
 // ── Presence ──────────────────────────────────────────────────────────────────
 export const fetchFriendsPresence = () => api.get("/api/presence/friends");

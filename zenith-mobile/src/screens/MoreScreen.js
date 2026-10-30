@@ -45,9 +45,10 @@ export default function MoreScreen({ navigation }) {
       label: "Personal Progress",
       icon:  "trending-up-outline",
       rows: [
-        { key: "Awards",   label: "Achievements", icon: "trophy-outline",    badge: achievementsUnseen },
-        { key: "Insights", label: "Insights",     icon: "analytics-outline", badge: false, proOnly: true },
-        { key: "History",  label: "History",      icon: "time-outline",     badge: false },
+        { key: "Awards",      label: "Achievements",  icon: "trophy-outline",    badge: achievementsUnseen },
+        { key: "Insights",    label: "Insights",      icon: "analytics-outline", badge: false, proOnly: true },
+        { key: "WeeklyRecap", label: "Weekly Recap",  icon: "calendar-outline",  badge: false },
+        { key: "History",     label: "History",       icon: "time-outline",      badge: false },
       ],
     },
     {

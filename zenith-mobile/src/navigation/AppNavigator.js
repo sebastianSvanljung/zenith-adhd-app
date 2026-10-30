@@ -22,6 +22,7 @@ import FriendsScreen        from "../screens/FriendsScreen";
 import FocusTogetherScreen  from "../screens/FocusTogetherScreen";
 import ScheduleFocusSessionScreen from "../screens/ScheduleFocusSessionScreen";
 import InsightsScreen       from "../screens/InsightsScreen";
+import WeeklyRecapScreen    from "../screens/WeeklyRecapScreen";
 import ReleaseNotesScreen   from "../screens/ReleaseNotesScreen";
 import PrivacyScreen        from "../screens/PrivacyScreen";
 import TermsScreen          from "../screens/TermsScreen";
@@ -125,6 +126,7 @@ function MoreStack() {
       <Stack.Screen name="FocusTogether" component={FocusTogetherScreen} />
       <Stack.Screen name="ScheduleFocusSession" component={ScheduleFocusSessionScreen} />
       <Stack.Screen name="Insights"     component={InsightsScreen} />
+      <Stack.Screen name="WeeklyRecap"  component={WeeklyRecapScreen} />
       <Stack.Screen name="Settings"     component={SettingsScreen} />
       <Stack.Screen name="ReleaseNotes" component={ReleaseNotesScreen} />
       <Stack.Screen name="Privacy"      component={PrivacyScreen} />
@@ -319,14 +321,17 @@ const DASHBOARD_NOTIFICATIONS = new Set([
 ]);
 const HOME_TAB = { name: "Tabs", params: { screen: "Home" } };
 const FOCUS_TOGETHER_SCREEN = { name: "More", params: { screen: "FocusTogether" } };
+const WEEKLY_RECAP_SCREEN   = { name: "More", params: { screen: "WeeklyRecap" } };
 
 export default function AppNavigator() {
   const { isSignedIn, isLoaded, signOut } = useAuth();
   const { authChecked, user, loadError, retryLoadUser } = useUser() || {};
 
   // Tapping a Focus Together notification opens the Dashboard (reminders, "it's time")
-  // or the Focus Together screen (invites). On a cold launch the tap arrives before the
-  // app is signed in and its navigator exists, so the destination waits until both are ready.
+  // or the Focus Together screen (invites); the Sunday weekly-summary notification opens
+  // the Weekly Recap screen instead of just dismissing into whatever the app happened to
+  // already be showing. On a cold launch the tap arrives before the app is signed in and
+  // its navigator exists, so the destination waits until both are ready.
   const lastNotificationResponse = Notifications.useLastNotificationResponse();
   const handledNotificationId = useRef(null);
   const pendingScreen = useRef(null);
@@ -344,10 +349,18 @@ export default function AppNavigator() {
   useEffect(() => {
     const request = lastNotificationResponse?.notification?.request;
     const type = request?.content?.data?.type;
-    if (typeof type !== "string" || !type.startsWith("focus_together_")) return;
+    if (typeof type !== "string") return;
     if (handledNotificationId.current === request.identifier) return;
-    handledNotificationId.current = request.identifier;
-    pendingScreen.current = DASHBOARD_NOTIFICATIONS.has(type) ? HOME_TAB : FOCUS_TOGETHER_SCREEN;
+
+    if (type === "weekly_summary") {
+      handledNotificationId.current = request.identifier;
+      pendingScreen.current = WEEKLY_RECAP_SCREEN;
+    } else if (type.startsWith("focus_together_")) {
+      handledNotificationId.current = request.identifier;
+      pendingScreen.current = DASHBOARD_NOTIFICATIONS.has(type) ? HOME_TAB : FOCUS_TOGETHER_SCREEN;
+    } else {
+      return;
+    }
     openPendingScreen();
   }, [lastNotificationResponse, openPendingScreen]);
 

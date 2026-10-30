@@ -89,6 +89,84 @@ router.get("/api/stats/summit-history", requireAuth, async (req, res) => {
   }
 });
 
+// ── Weekly Recap — this week's sessions/minutes/top skill, PRO+ gets a trend ──
+// "This week" is a rolling 7-day window ending on the player's own local day,
+// not a Monday-Sunday calendar week — same convention as /api/stats/elevation.
+// The Sunday push notification (backend/cron/weeklySummary.js) reports the
+// same shape of numbers but isn't timezone-corrected to the same precision;
+// keep both in sync if either changes, but that's a separate, pre-existing
+// gap this route doesn't need to fix.
+router.get("/api/stats/weekly-recap", requireAuth, async (req, res) => {
+  const clerk_id = req.auth.userId;
+  try {
+    const userRes = await pool.query(
+      "SELECT id, COALESCE(account_tier, 0) AS account_tier, COALESCE(timezone, 'UTC') AS timezone FROM users WHERE external_id = $1",
+      [clerk_id],
+    );
+    if (!userRes.rows.length) return res.status(404).json({ error: "USER_NOT_FOUND" });
+    const { id: userId, account_tier: accountTier, timezone } = userRes.rows[0];
+
+    const thisWeekRes = await pool.query(
+      `SELECT
+         COUNT(tasks.id)::int                          AS session_count,
+         COALESCE(SUM(tasks.duration_minutes), 0)::int AS total_minutes,
+         top_skill.name                                AS top_skill
+       FROM tasks
+       LEFT JOIN LATERAL (
+         SELECT skills.name
+         FROM tasks AS recent_tasks
+         JOIN skills ON skills.id = recent_tasks.skill_id
+         WHERE recent_tasks.user_id = $1::text
+           AND (recent_tasks.completed_at AT TIME ZONE $2) >= (NOW() AT TIME ZONE $2) - INTERVAL '7 days'
+           AND recent_tasks.status = 'SUCCESS'
+           AND recent_tasks.skill_id IS NOT NULL
+         GROUP BY skills.name
+         ORDER BY COUNT(recent_tasks.id) DESC
+         LIMIT 1
+       ) top_skill ON true
+       WHERE tasks.user_id = $1::text
+         AND (tasks.completed_at AT TIME ZONE $2) >= (NOW() AT TIME ZONE $2) - INTERVAL '7 days'
+         AND tasks.status = 'SUCCESS'`,
+      [String(userId), timezone],
+    );
+    const thisWeek = thisWeekRes.rows[0] ?? { session_count: 0, total_minutes: 0, top_skill: null };
+
+    // PRO sees the past month, ELITE a full quarter — same depth-scaling ratio
+    // as History (7d/6mo/all-time) and Insights (locked/90d/365d), applied here.
+    let trend = null;
+    if (accountTier >= 1) {
+      const weekCount = accountTier >= 2 ? 12 : 4;
+      const trendRes = await pool.query(
+        `SELECT
+           week_series.week_start::date                   AS week_start,
+           COUNT(tasks.id)::int                            AS session_count,
+           COALESCE(SUM(tasks.duration_minutes), 0)::int   AS total_minutes
+         FROM generate_series(
+           date_trunc('week', (NOW() AT TIME ZONE $3)) - (($2::int - 1) * INTERVAL '1 week'),
+           date_trunc('week', (NOW() AT TIME ZONE $3)),
+           INTERVAL '1 week'
+         ) AS week_series(week_start)
+         LEFT JOIN tasks ON (
+           (tasks.completed_at AT TIME ZONE $3) >= week_series.week_start
+           AND (tasks.completed_at AT TIME ZONE $3) < week_series.week_start + INTERVAL '1 week'
+           AND tasks.user_id = $1::text
+           AND tasks.status = 'SUCCESS'
+         )
+         GROUP BY week_series.week_start
+         ORDER BY week_series.week_start ASC`,
+        [String(userId), weekCount, timezone],
+      );
+      trend = trendRes.rows;
+    }
+
+    res.json({ thisWeek, trend });
+  } catch (err) {
+    console.error("WEEKLY_RECAP_ERROR:", err.message);
+    captureException(err, clerk_id, { context: "route_stats_weekly_recap" });
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ── Session history CSV export — PRO/ELITE only ───────────────────────────────
 router.get("/api/stats/export-csv", requireAuth, async (req, res) => {
   const clerk_id = req.auth.userId;
