@@ -20,7 +20,7 @@ cron.schedule("0 * * * *", async () => {
          AND EXTRACT(HOUR FROM (NOW() AT TIME ZONE COALESCE(users.timezone, 'UTC'))) = 12`,
     );
 
-    const lapsedUsers = candidates.rows.filter(u => isEligibleForReengagementPush(u.days_since_last_session));
+    const lapsedUsers = candidates.rows.filter(user => isEligibleForReengagementPush(user.days_since_last_session));
     if (!lapsedUsers.length) return;
 
     for (const user of lapsedUsers) {
@@ -32,7 +32,7 @@ cron.schedule("0 * * * *", async () => {
 
     await pool.query(
       `UPDATE users SET reengagement_push_sent = true WHERE id = ANY($1::int[])`,
-      [lapsedUsers.map(u => u.id)],
+      [lapsedUsers.map(user => user.id)],
     );
 
     console.log(`Re-engagement push sent to ${lapsedUsers.length} user(s)`);
