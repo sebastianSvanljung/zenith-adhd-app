@@ -17,7 +17,7 @@ const LAST_DURATION_KEY = "zenith_last_duration";
 const DEFAULT_DURATION  = 30;
 
 export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
-  const { user } = useUser();
+  const { user, refreshToken } = useUser();
   const { startLock } = useScheduledSessions();
   const accountTier = user?.account_tier ?? 0;
 
@@ -39,10 +39,11 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
   }, []);
 
   useEffect(() => {
-    fetchTaskTemplates()
+    refreshToken()
+      .then(fetchTaskTemplates)
       .then(res => setTemplates(res.data || []))
       .catch(() => {});
-  }, [accountTier]);
+  }, [accountTier, refreshToken]);
 
   const hasName = taskName.trim().length > 0;
   // While a scheduled Focus Together session is about to begin, starting a different

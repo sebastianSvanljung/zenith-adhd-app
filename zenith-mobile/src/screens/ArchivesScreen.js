@@ -203,7 +203,7 @@ function WeeklyActivityChart({ days, accentColor }) {
 }
 
 export default function ArchivesScreen({ navigation }) {
-  const { user } = useUser();
+  const { user, refreshToken } = useUser();
   const { accentColor } = useTheme();
   const [sessions,   setSessions]   = useState([]);
   const [loading,    setLoading]    = useState(true);
@@ -230,11 +230,12 @@ export default function ArchivesScreen({ navigation }) {
 
   const loadSessions = useCallback(
     () =>
-      fetchSummitHistory(historyLimit)
+      refreshToken()
+        .then(() => fetchSummitHistory(historyLimit))
         .then(response => setSessions(Array.isArray(response.data) ? response.data : []))
         .catch(() => setSessions([]))
         .finally(() => setLoading(false)),
-    [historyLimit],
+    [historyLimit, refreshToken],
   );
 
   useEffect(() => { loadSessions(); }, [loadSessions, user?.id]);
@@ -248,6 +249,7 @@ export default function ArchivesScreen({ navigation }) {
   const handleExportCsv = async () => {
     setExporting(true);
     try {
+      await refreshToken();
       const response = await exportSessionsCsv();
 
       const csvFile = new File(Paths.cache, "tamiro-sessions.csv");

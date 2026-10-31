@@ -259,6 +259,7 @@ export default function DashboardScreen() {
 
   const handleDailyChallengeClaim = async () => {
     try {
+      await refreshToken();
       await claimDailyChallenge();
       addNotification({ type: "success", message: `${CREDITS_ICON} +150 Credits — challenge complete!` });
       await fetchUser();

@@ -6,6 +6,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "../context/ThemeContext";
+import { useUser } from "../context/UserContext";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import onboardingRefs from "../utils/onboardingRefs";
@@ -101,6 +102,7 @@ export default function OnboardingModal({
 }) {
   const { accentColor } = useTheme() || {};
   const activeAccentColor = accentColor || COLORS.accent;
+  const { refreshToken } = useUser() || {};
 
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [spotlight, setSpotlight]               = useState(null);
@@ -225,7 +227,7 @@ export default function OnboardingModal({
   // best-effort: the app also backfills it on the next launch.
   const rememberOnboardingDone = async () => {
     await AsyncStorage.setItem(ONBOARDING_KEY(userId), "1");
-    markOnboardingComplete().catch(() => {});
+    refreshToken().then(markOnboardingComplete).catch(() => {});
   };
 
   const goToNextStep = async () => {

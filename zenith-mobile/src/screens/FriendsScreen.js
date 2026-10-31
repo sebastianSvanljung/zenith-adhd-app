@@ -7,6 +7,7 @@ import * as Clipboard from "expo-clipboard";
 import IconLabel from "../components/IconLabel";
 import ScreenHeader from "../components/ScreenHeader";
 import { useTheme } from "../context/ThemeContext";
+import { useUser } from "../context/UserContext";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
@@ -40,6 +41,7 @@ function friendErrorMessage(errorCode) {
 
 export default function FriendsScreen({ navigation }) {
   const { accentColor } = useTheme() || {};
+  const { refreshToken } = useUser() || {};
   const [query, setQuery]     = useState("");
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
@@ -56,10 +58,11 @@ export default function FriendsScreen({ navigation }) {
   const debounceRef = useRef(null);
 
   useEffect(() => {
-    fetchInviteCode()
+    refreshToken()
+      .then(fetchInviteCode)
       .then(response => setInviteCode(response.data?.code ?? null))
       .catch(() => {});
-  }, []);
+  }, [refreshToken]);
 
   const handleCopyCode = async () => {
     if (!inviteCode) return;
@@ -83,6 +86,7 @@ export default function FriendsScreen({ navigation }) {
     setRedeeming(true);
     setRedeemMessage(null);
     try {
+      await refreshToken();
       const response = await redeemInviteCode(code);
       const accepted = response.data?.status === "ACCEPTED";
       setRedeemMessage({
@@ -100,14 +104,15 @@ export default function FriendsScreen({ navigation }) {
   };
 
   const loadFriends = useCallback(() => {
-    return fetchFriends()
+    return refreshToken()
+      .then(fetchFriends)
       .then(response => {
         setFriends(response.data.friends ?? []);
         setIncoming(response.data.incoming_requests ?? []);
         setOutgoing(response.data.outgoing_requests ?? []);
       })
       .catch(() => {});
-  }, []);
+  }, [refreshToken]);
 
   useEffect(() => {
     loadFriends().finally(() => setLoading(false));
@@ -122,17 +127,19 @@ export default function FriendsScreen({ navigation }) {
     }
     setSearching(true);
     debounceRef.current = setTimeout(() => {
-      searchUsers(query.trim())
+      refreshToken()
+        .then(() => searchUsers(query.trim()))
         .then(response => setResults(response.data ?? []))
         .catch(() => setResults([]))
         .finally(() => setSearching(false));
     }, 400);
     return () => clearTimeout(debounceRef.current);
-  }, [query]);
+  }, [query, refreshToken]);
 
   const handleAdd = async (userId) => {
     setAddMessage(null);
     try {
+      await refreshToken();
       const response = await sendFriendRequest(userId);
       const status = response.data?.status === "ACCEPTED" ? "ACCEPTED" : "PENDING";
       setResults(prev => prev.map(row => (row.id === userId ? { ...row, friendship_status: status, requested_by_me: true } : row)));
@@ -144,6 +151,7 @@ export default function FriendsScreen({ navigation }) {
 
   const handleAccept = async (id) => {
     try {
+      await refreshToken();
       await acceptFriendRequest(id);
       loadFriends();
     } catch {}
@@ -151,6 +159,7 @@ export default function FriendsScreen({ navigation }) {
 
   const handleDecline = async (id) => {
     try {
+      await refreshToken();
       await declineFriendRequest(id);
       loadFriends();
     } catch {}
@@ -158,6 +167,7 @@ export default function FriendsScreen({ navigation }) {
 
   const handleRemove = async (id) => {
     try {
+      await refreshToken();
       await removeFriend(id);
       loadFriends();
     } catch {}

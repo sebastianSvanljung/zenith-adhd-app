@@ -135,7 +135,7 @@ function LockedCard({ achievement, accentColor }) {
 
 export default function AchievementsScreen({ navigation }) {
   const { accentColor } = useTheme() || {};
-  const { clearAchievementsUnseen } = useUser() || {};
+  const { clearAchievementsUnseen, refreshToken } = useUser() || {};
   const activeAccentColor = accentColor || COLORS.accent;
 
   const [achievements,  setAchievements]  = useState([]);
@@ -148,6 +148,7 @@ export default function AchievementsScreen({ navigation }) {
 
   const loadAchievements = useCallback(async () => {
     try {
+      await refreshToken();
       const response = await fetchAchievements();
       setAchievements(response.data.achievements ?? []);
       setUnlockedCount(response.data.unlocked_count ?? 0);
@@ -159,7 +160,7 @@ export default function AchievementsScreen({ navigation }) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [refreshToken]);
 
   useEffect(() => { loadAchievements(); }, [loadAchievements]);
 

@@ -65,6 +65,7 @@ export default function ShopScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
+    await refreshToken();
     await Promise.all([fetchUser(), fetchShopState().then(res => {
       setOwned(res.data?.owned ?? []);
     }).catch(() => {})]);
@@ -86,7 +87,8 @@ export default function ShopScreen() {
     if (!user?.id) return;
     setLoading(true);
     setFetchError(false);
-    fetchShopState()
+    refreshToken()
+      .then(fetchShopState)
       .then(res => {
         const ownedList = res.data?.owned ?? [];
         setOwned(ownedList);
@@ -98,7 +100,7 @@ export default function ShopScreen() {
       })
       .catch(() => setFetchError(true))
       .finally(() => setLoading(false));
-  }, [user?.id, retryKey]);
+  }, [user?.id, retryKey, refreshToken]);
 
   useEffect(() => {
     if (!feedback) return;

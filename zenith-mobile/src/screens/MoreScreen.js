@@ -11,7 +11,7 @@ import { FONTS } from "../constants/fonts";
 import { RADIUS, SURFACE } from "../constants/layout";
 
 export default function MoreScreen({ navigation }) {
-  const { achievementsUnseen, releaseNotesUnseen, user } = useUser() || {};
+  const { achievementsUnseen, releaseNotesUnseen, user, refreshToken } = useUser() || {};
   const { accentColor } = useTheme() || {};
   const isProPlus = (user?.account_tier ?? 0) >= 1;
 
@@ -21,6 +21,7 @@ export default function MoreScreen({ navigation }) {
   // works for a share-sheet recipient with nothing installed yet.
   const handleInviteFriend = async () => {
     try {
+      await refreshToken();
       const response = await fetchInviteCode();
       const code = response.data?.code;
       if (!code) return;

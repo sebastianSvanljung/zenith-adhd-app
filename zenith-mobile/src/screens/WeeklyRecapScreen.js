@@ -22,7 +22,7 @@ import { RADIUS, SPACING, SURFACE } from "../constants/layout";
 // gating it would punish work someone already did). Only the multi-week trend
 // below it is PRO+, same depth-scaling shape as History and Insights.
 export default function WeeklyRecapScreen({ navigation }) {
-  const { user } = useUser() || {};
+  const { user, refreshToken } = useUser() || {};
   const { accentColor } = useTheme() || {};
   const activeAccentColor = accentColor || COLORS.accent;
   const isProPlus = (user?.account_tier ?? 0) >= 1;
@@ -36,6 +36,7 @@ export default function WeeklyRecapScreen({ navigation }) {
 
   const load = useCallback(async () => {
     try {
+      await refreshToken();
       const response = await fetchWeeklyRecap();
       setRecap(response.data);
       setLoadError(false);
@@ -45,7 +46,7 @@ export default function WeeklyRecapScreen({ navigation }) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [refreshToken]);
 
   useEffect(() => { load(); }, [load]);
 

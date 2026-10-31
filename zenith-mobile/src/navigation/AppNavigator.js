@@ -183,7 +183,7 @@ function AppTabs() {
 }
 
 function RootStack() {
-  const { user, fetchUser } = useUser() || {};
+  const { user, fetchUser, refreshToken } = useUser() || {};
   const { contracts, notifications, handleComplete, handleAbort, handlePause, handleResume } = useTasks();
   const activeContract = contracts?.[0] ?? null;
 
@@ -194,6 +194,7 @@ function RootStack() {
   // the app fetches it.
   const handleDismissLeaderboardWin = async () => {
     try {
+      await refreshToken();
       await acknowledgeLeaderboardWin();
     } catch {
       // Best-effort — worst case it shows again next time the user object refreshes
@@ -222,7 +223,7 @@ function RootStack() {
       // side was recorded.
       const seenOnDevice = Boolean(await AsyncStorage.getItem(ONBOARDING_KEY(user.external_id)));
       const seenOnAccount = user.has_seen_onboarding === true;
-      if (seenOnDevice && !seenOnAccount) markOnboardingComplete().catch(() => {});
+      if (seenOnDevice && !seenOnAccount) refreshToken().then(markOnboardingComplete).catch(() => {});
       if (seenOnAccount && !seenOnDevice) AsyncStorage.setItem(ONBOARDING_KEY(user.external_id), "1").catch(() => {});
 
       if (!seenOnDevice && !seenOnAccount) {

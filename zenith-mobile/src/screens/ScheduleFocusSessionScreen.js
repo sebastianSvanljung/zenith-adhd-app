@@ -105,7 +105,8 @@ export default function ScheduleFocusSessionScreen({ navigation }) {
   const [submitting, setSubmitting]     = useState(false);
 
   useEffect(() => {
-    fetchFriends()
+    refreshToken()
+      .then(fetchFriends)
       .then(res => {
         const loadedFriends = res.data?.friends ?? [];
         setFriends(loadedFriends);
@@ -114,7 +115,7 @@ export default function ScheduleFocusSessionScreen({ navigation }) {
       })
       .catch(() => {})
       .finally(() => setLoadingFriends(false));
-  }, []);
+  }, [refreshToken]);
 
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), TIME_REFRESH_MS);

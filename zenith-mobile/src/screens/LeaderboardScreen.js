@@ -18,6 +18,7 @@ function formatActiveDays(days) {
 
 function UsernameGate({ onSet }) {
   const { accentColor } = useTheme() || {};
+  const { refreshToken } = useUser() || {};
   const [value, setValue]     = useState("");
   const [error, setError]     = useState(null);
   const [saving, setSaving]   = useState(false);
@@ -26,6 +27,7 @@ function UsernameGate({ onSet }) {
     setError(null);
     setSaving(true);
     try {
+      await refreshToken();
       await setUsernameApi(value.trim());
       onSet(value.trim());
     } catch (err) {
@@ -72,17 +74,18 @@ function UsernameGate({ onSet }) {
 }
 
 export default function LeaderboardScreen({ navigation }) {
-  const { user, fetchUser } = useUser() || {};
+  const { user, fetchUser, refreshToken } = useUser() || {};
   const { accentColor } = useTheme() || {};
   const [rows, setRows]           = useState([]);
   const [loading, setLoading]     = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadLeaderboard = useCallback(() => {
-    return fetchWeeklyLeaderboard()
+    return refreshToken()
+      .then(fetchWeeklyLeaderboard)
       .then(response => setRows(response.data ?? []))
       .catch(() => setRows([]));
-  }, []);
+  }, [refreshToken]);
 
   useEffect(() => {
     if (user?.has_set_username) {

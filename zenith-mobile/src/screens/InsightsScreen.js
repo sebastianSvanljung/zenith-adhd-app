@@ -292,7 +292,7 @@ function HeatmapGrid({ heatmap, accentColor }) {
 }
 
 export default function InsightsScreen({ navigation }) {
-  const { user } = useUser() || {};
+  const { user, refreshToken } = useUser() || {};
   const { accentColor } = useTheme() || {};
   const activeAccentColor = accentColor || COLORS.accent;
   const isProPlus = (user?.account_tier ?? 0) >= 1;
@@ -305,6 +305,7 @@ export default function InsightsScreen({ navigation }) {
 
   const load = useCallback(async () => {
     try {
+      await refreshToken();
       const response = await fetchInsights();
       setInsights(response.data);
       setLoadError(false);
@@ -314,7 +315,7 @@ export default function InsightsScreen({ navigation }) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [refreshToken]);
 
   useEffect(() => {
     if (!isProPlus) { setLoading(false); return; }
