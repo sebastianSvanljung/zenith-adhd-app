@@ -803,8 +803,8 @@ body::after {
   color: #fff;
   outline: none;
   transition: border-color 0.2s;
-  width: 320px;
-  max-width: 100%;
+  width: 100%;
+  max-width: 320px;
 }
 .subscribe-input::placeholder {
   color: rgba(255, 255, 255, 0.2);
