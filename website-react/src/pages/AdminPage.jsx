@@ -33,11 +33,11 @@ export default function AdminPage() {
     if (isLoaded && !isSignedIn) navigate('/login')
   }, [isLoaded, isSignedIn, navigate])
 
-  const fetchUsers = useCallback(async (q = '') => {
+  const fetchUsers = useCallback(async (query = '') => {
     setLoading(true)
     try {
       const token = await getToken()
-      const url   = `${import.meta.env.VITE_BACKEND_URL}/admin/users${q ? `?search=${encodeURIComponent(q)}` : ''}`
+      const url   = `${import.meta.env.VITE_BACKEND_URL}/admin/users${query ? `?search=${encodeURIComponent(query)}` : ''}`
       const res   = await fetch(url, {
         headers: { Authorization: `Bearer ${token}` },
       })

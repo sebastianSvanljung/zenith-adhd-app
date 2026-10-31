@@ -17,5 +17,8 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      'id-length': ['error', { min: 3, exceptions: ['id', 'js', '_'] }],
+    },
   },
 ])

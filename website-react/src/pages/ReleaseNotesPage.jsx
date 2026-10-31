@@ -35,12 +35,12 @@ export default function ReleaseNotesPage() {
           <span className="legal-updated">Current version: {CHANGELOG[0].version}</span>
 
           <div className="rn-feed">
-            {CHANGELOG.map((release, i) => (
+            {CHANGELOG.map((release, releaseIndex) => (
               <div key={release.version} className="rn-block">
                 <div className="rn-block-header">
                   <div className="rn-version-row">
                     <span className="rn-version">v{release.version}</span>
-                    {i === 0 && <span className="rn-latest-badge">LATEST</span>}
+                    {releaseIndex === 0 && <span className="rn-latest-badge">LATEST</span>}
                   </div>
                   <span className="rn-date">{release.date}</span>
                   <span className="rn-release-title">{release.title}</span>
@@ -49,10 +49,10 @@ export default function ReleaseNotesPage() {
                   )}
                 </div>
                 <ul className="rn-entry-list">
-                  {release.entries.map((entry, j) => {
+                  {release.entries.map((entry, entryIndex) => {
                     const meta = TYPE_META[entry.type] ?? TYPE_META.change
                     return (
-                      <li key={j} className="rn-entry">
+                      <li key={entryIndex} className="rn-entry">
                         <span className={`rn-chip ${meta.cls}`}>{meta.label}</span>
                         <span className="rn-entry-text">{entry.text}</span>
                       </li>

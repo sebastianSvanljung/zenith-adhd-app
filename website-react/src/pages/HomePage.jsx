@@ -70,24 +70,24 @@ const TIERS = [
 
 const FAQ = [
   {
-    q: "I've tried every productivity app. Why would this one be different?",
-    a: "Most apps assume motivation is the problem. Tamiro assumes it isn't — it assumes your brain needs an external feedback loop. Every session gives you XP, skill levels, and a loot drop to roll. The loop runs on completion, not on willpower.",
+    question: "I've tried every productivity app. Why would this one be different?",
+    answer: "Most apps assume motivation is the problem. Tamiro assumes it isn't — it assumes your brain needs an external feedback loop. Every session gives you XP, skill levels, and a loot drop to roll. The loop runs on completion, not on willpower.",
   },
   {
-    q: 'Is Tamiro actually free?',
-    a: 'Yes. Free users get one focus session at a time — same as every other tier — all 12 skills, loot drops, every cosmetic theme, a Streak Shield earned the same way as every other tier, and the full progression system, Prestige included. PRO and ELITE unlock capacity — longer history, a longer pause allowance, CSV export, and Insights into your own focus patterns — not outcomes. You can hit the ceiling on free.',
+    question: 'Is Tamiro actually free?',
+    answer: 'Yes. Free users get one focus session at a time — same as every other tier — all 12 skills, loot drops, every cosmetic theme, a Streak Shield earned the same way as every other tier, and the full progression system, Prestige included. PRO and ELITE unlock capacity — longer history, a longer pause allowance, CSV export, and Insights into your own focus patterns — not outcomes. You can hit the ceiling on free.',
   },
   {
-    q: 'What happens if I miss a day?',
-    a: 'Your streak resets. Your XP, skill levels, and credits stay. Missing a day is a streak problem, not a wipeout. Streak Rescue items in the shop let you protect a streak if that matters to you.',
+    question: 'What happens if I miss a day?',
+    answer: 'Your streak resets. Your XP, skill levels, and credits stay. Missing a day is a streak problem, not a wipeout. Streak Rescue items in the shop let you protect a streak if that matters to you.',
   },
   {
-    q: 'What happens if I quit a session early?',
-    a: "You lose the XP and credits for that session. No other penalty. One quit doesn't break your streak — but if quitting becomes the habit, your skill levels will show it.",
+    question: 'What happens if I quit a session early?',
+    answer: "You lose the XP and credits for that session. No other penalty. One quit doesn't break your streak — but if quitting becomes the habit, your skill levels will show it.",
   },
   {
-    q: 'Does paying give you an actual advantage?',
-    a: "No. Every account earns identical XP, loot rates, and skill progression — including Prestige at level 99 and the Streak Shield, both open to every tier the same way. PRO and ELITE add more capacity (history, pause allowance, CSV export), deeper Insights into your own patterns, and ELITE's shield replenishes instantly instead of needing another 30-day streak. Paying buys room to grow and a clearer view of yourself, never an outcome you couldn't reach for free.",
+    question: 'Does paying give you an actual advantage?',
+    answer: "No. Every account earns identical XP, loot rates, and skill progression — including Prestige at level 99 and the Streak Shield, both open to every tier the same way. PRO and ELITE add more capacity (history, pause allowance, CSV export), deeper Insights into your own patterns, and ELITE's shield replenishes instantly instead of needing another 30-day streak. Paying buys room to grow and a clearer view of yourself, never an outcome you couldn't reach for free.",
   },
 ]
 
@@ -107,7 +107,7 @@ function useScrollReveal() {
       },
       { threshold: 0.15 }
     )
-    els.forEach((el) => observer.observe(el))
+    els.forEach((element) => observer.observe(element))
     return () => observer.disconnect()
   }, [])
   return ref
@@ -133,8 +133,8 @@ const FAQ_SCHEMA = {
   '@type':    'FAQPage',
   mainEntity: FAQ.map(item => ({
     '@type': 'Question',
-    name:    item.q,
-    acceptedAnswer: { '@type': 'Answer', text: item.a },
+    name:    item.question,
+    acceptedAnswer: { '@type': 'Answer', text: item.answer },
   })),
 }
 
@@ -223,7 +223,7 @@ export default function HomePage() {
             Every tier earns the same XP and rolls loot at the same odds. Paying buys capacity and depth — not an outcome you couldn't reach for free.
           </p>
           <div className="pricing-grid">
-            {TIERS.map((tier, i) => (
+            {TIERS.map((tier, tierIndex) => (
               <div
                 key={tier.id}
                 className={
@@ -232,7 +232,7 @@ export default function HomePage() {
                   + (tier.variant === 'elite' ? ' pricing-card--elite' : '')
                 }
                 data-reveal
-                data-delay={i + 1}
+                data-delay={tierIndex + 1}
               >
                 {tier.badge && <span className="pricing-badge">{tier.badge}</span>}
                 <span className="pricing-tier">{tier.name}</span>
@@ -262,10 +262,10 @@ export default function HomePage() {
         <div className="section-inner">
           <h2 className="section-headline" data-reveal data-delay="1">Common questions</h2>
           <div className="faq-list">
-            {FAQ.map((item, i) => (
-              <details key={i} className="faq-item">
-                <summary className="faq-q">{item.q}</summary>
-                <p className="faq-a">{item.a}</p>
+            {FAQ.map((item, faqIndex) => (
+              <details key={faqIndex} className="faq-item">
+                <summary className="faq-q">{item.question}</summary>
+                <p className="faq-a">{item.answer}</p>
               </details>
             ))}
           </div>
