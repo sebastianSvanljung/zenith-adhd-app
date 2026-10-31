@@ -47,11 +47,11 @@ async function sendExpoPushToUser(userId, payload) {
 
     // Clean up invalid tokens
     const data = Array.isArray(result.data) ? result.data : [result.data];
-    for (let i = 0; i < data.length; i++) {
-      if (data[i]?.details?.error === "DeviceNotRegistered") {
+    for (let index = 0; index < data.length; index++) {
+      if (data[index]?.details?.error === "DeviceNotRegistered") {
         await pool.query(
           "DELETE FROM expo_push_tokens WHERE token = $1",
-          [messages[i].to],
+          [messages[index].to],
         ).catch(() => {});
       }
     }
