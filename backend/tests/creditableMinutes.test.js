@@ -51,4 +51,14 @@ describe("computeCreditableMinutes", () => {
     const other = [{ start: T(-10), end: T(40) }]; // wider than the task itself
     expect(computeCreditableMinutes(T(0), T(30), other)).toBe(0);
   });
+
+  it("merges correctly even when the caller's windows arrive out of order", () => {
+    const other = [
+      { start: T(20), end: T(40) }, // later window listed first
+      { start: T(10), end: T(30) },
+    ];
+    // Same pair as the earlier "merges overlapping" case, just reversed —
+    // covered = [10,40) = 30 minutes, creditable = 60 - 30 = 30.
+    expect(computeCreditableMinutes(T(0), T(60), other)).toBe(30);
+  });
 });

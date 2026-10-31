@@ -230,7 +230,7 @@ function computeCreditableMinutes(taskStart, taskEnd, otherCompletedWindows) {
       Math.min(end.getTime(),   ownEndMs),
     ])
     .filter(([start, end]) => end > start)
-    .sort((a, b) => a[0] - b[0]);
+    .sort((windowA, windowB) => windowA[0] - windowB[0]);
 
   let coveredMs  = 0;
   let mergedEnd  = -Infinity;
