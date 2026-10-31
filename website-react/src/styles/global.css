@@ -42,7 +42,7 @@ button {
   --ui-accent: #22d3ee;
   --solar-core: #010101;
   --text-dim: rgba(255, 255, 255, 0.55);
-  --text-muted: rgba(255, 255, 255, 0.32);
+  --text-muted: rgba(255, 255, 255, 0.5);
   --border-dim: rgba(255, 255, 255, 0.08);
 }
 
@@ -456,6 +456,9 @@ body::after {
   pointer-events: none;
   z-index: -1;
 }
+.features-section {
+  min-height: 100dvh;
+}
 
 .eyebrow {
   display: block;
@@ -503,18 +506,22 @@ body::after {
 }
 
 /* ── Hero ── */
+.hero-section {
+  min-height: 90svh;
+  padding: 100px 0 80px;
+}
 .hero-section .section-inner {
   max-width: 1180px;
 }
 .hero-inner {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 60px;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
 }
 .hero-content {
   display: flex;
   flex-direction: column;
+  align-items: center;
+
 }
 .hero-headline {
   font-size: clamp(2.4rem, 6vw, 4rem);
@@ -625,51 +632,6 @@ body::after {
   .btn--ghost:hover {
     border-color: rgba(255, 255, 255, 0.4);
     color: #fff;
-  }
-}
-
-/* ── Mockup ── */
-.hero-mockup {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.mockup-frame {
-  width: min(100%, 420px);
-  height: auto;
-  aspect-ratio: 840 / 1746;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
-  background: #030712;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
-  position: relative;
-  overflow: hidden;
-  animation: mockup-float 4.5s ease-in-out infinite;
-  will-change: transform;
-}
-.phone-screenshot {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.mockup-frame::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 28%;
-  background: linear-gradient(to bottom, transparent, #030712);
-  pointer-events: none;
-}
-@keyframes mockup-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-14px);
   }
 }
 
