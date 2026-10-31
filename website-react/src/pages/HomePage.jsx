@@ -98,10 +98,10 @@ function useScrollReveal() {
     const els = document.querySelectorAll('[data-reveal]')
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.add('visible')
-            observer.unobserve(e.target)
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible')
+            observer.unobserve(entry.target)
           }
         })
       },
@@ -149,8 +149,8 @@ export default function HomePage() {
   const [email, setEmail]             = useState('')
   const [subscribeStatus, setStatus]  = useState('idle') // idle | loading | success | error
 
-  async function handleSubscribe(e) {
-    e.preventDefault()
+  async function handleSubscribe(event) {
+    event.preventDefault()
     setStatus('loading')
     try {
       const res = await fetch(`${import.meta.env.VITE_BACKEND_URL}/email-subscribe`, {
@@ -204,11 +204,11 @@ export default function HomePage() {
         <div className="section-inner">
           <h2 className="section-headline" data-reveal data-delay="1">Four Mechanics.<br />One System.</h2>
           <div className="features-grid">
-            {FEATURES.map((f, i) => (
-              <div className="feature-card" key={f.title} data-reveal data-delay={i + 1}>
-                <span className="feature-icon"><f.Icon aria-hidden="true" /></span>
-                <h3 className="feature-title">{f.title}</h3>
-                <p className="feature-desc">{f.desc}</p>
+            {FEATURES.map((feature, featureIndex) => (
+              <div className="feature-card" key={feature.title} data-reveal data-delay={featureIndex + 1}>
+                <span className="feature-icon"><feature.Icon aria-hidden="true" /></span>
+                <h3 className="feature-title">{feature.title}</h3>
+                <p className="feature-desc">{feature.desc}</p>
               </div>
             ))}
           </div>
@@ -290,7 +290,7 @@ export default function HomePage() {
                   required
                   placeholder="you@example.com"
                   value={email}
-                  onChange={e => setEmail(e.target.value)}
+                  onChange={event => setEmail(event.target.value)}
                   className="subscribe-input"
                   aria-label="Email address"
                 />

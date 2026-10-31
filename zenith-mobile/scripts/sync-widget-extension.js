@@ -37,9 +37,9 @@ function copyDirRecursive(source, dest) {
   }
 }
 
-function filesDiffer(a, b) {
-  if (!fs.existsSync(b)) return true;
-  return !fs.readFileSync(a).equals(fs.readFileSync(b));
+function filesDiffer(sourcePath, destPath) {
+  if (!fs.existsSync(destPath)) return true;
+  return !fs.readFileSync(sourcePath).equals(fs.readFileSync(destPath));
 }
 
 function syncWidgetExtension() {

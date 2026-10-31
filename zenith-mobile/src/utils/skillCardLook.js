@@ -65,23 +65,23 @@ const RESERVED_HUES    = [0, 43.3]; // hue of COLORS.red (#ef4444), COLORS.gold 
 const RESERVED_HUE_GAP = 15;
 
 function hexHue(hex) {
-  const r = parseInt(hex.slice(1, 3), 16) / 255;
-  const g = parseInt(hex.slice(3, 5), 16) / 255;
-  const b = parseInt(hex.slice(5, 7), 16) / 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const red = parseInt(hex.slice(1, 3), 16) / 255;
+  const green = parseInt(hex.slice(3, 5), 16) / 255;
+  const blue = parseInt(hex.slice(5, 7), 16) / 255;
+  const max = Math.max(red, green, blue), min = Math.min(red, green, blue);
   if (max === min) return 0; // grey has no hue; can't collide with a saturated reserved color
-  const d = max - min;
-  let h;
+  const delta = max - min;
+  let hue;
   switch (max) {
-    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-    case g: h = (b - r) / d + 2; break;
-    default: h = (r - g) / d + 4;
+    case red: hue = (green - blue) / delta + (green < blue ? 6 : 0); break;
+    case green: hue = (blue - red) / delta + 2; break;
+    default: hue = (red - green) / delta + 4;
   }
-  return h * 60;
+  return hue * 60;
 }
 
-function hueDistance(a, b) {
-  const diff = Math.abs(a - b);
+function hueDistance(hueA, hueB) {
+  const diff = Math.abs(hueA - hueB);
   return Math.min(diff, 360 - diff);
 }
 

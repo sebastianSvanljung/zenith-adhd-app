@@ -18,9 +18,9 @@ import { estimatedXpLabel } from "../utils/estimatedXp";
 const TIER_MAX_PAUSE_SECONDS = { 0: 180, 1: 480, 2: 900 };
 
 function formatTime(totalSeconds) {
-  const m = Math.floor(totalSeconds / 60);
-  const s = String(totalSeconds % 60).padStart(2, "0");
-  return `${m}:${s}`;
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = String(totalSeconds % 60).padStart(2, "0");
+  return `${minutes}:${seconds}`;
 }
 
 // ── Done state — the shared reward card, centered full-screen ────────────────

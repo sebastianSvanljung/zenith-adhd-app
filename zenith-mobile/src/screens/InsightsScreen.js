@@ -26,8 +26,8 @@ function formatHour(hour) {
 // which would need extra day-of-week bookkeeping this doesn't need to earn.
 function chunkIntoWeeks(days) {
   const weeks = [];
-  for (let i = 0; i < days.length; i += 7) {
-    weeks.push(days.slice(i, i + 7));
+  for (let index = 0; index < days.length; index += 7) {
+    weeks.push(days.slice(index, index + 7));
   }
   return weeks;
 }
@@ -68,8 +68,8 @@ function computeWeekTrend(heatmap) {
 // same "deeper visibility into your own data" category as everything else
 // on this PRO+ screen.
 function FocusMilestones({ thresholds, claimed, totalFocusMinutes, accentColor }) {
-  const claimedByMinutes = new Map(claimed.map(m => [m.minutes, m]));
-  const sortedThresholds = Object.keys(thresholds).map(Number).sort((a, b) => a - b);
+  const claimedByMinutes = new Map(claimed.map(milestone => [milestone.minutes, milestone]));
+  const sortedThresholds = Object.keys(thresholds).map(Number).sort((thresholdA, thresholdB) => thresholdA - thresholdB);
 
   return (
     <View style={styles.milestoneList}>

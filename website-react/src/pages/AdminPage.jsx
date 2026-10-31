@@ -55,8 +55,8 @@ export default function AdminPage() {
   useEffect(() => { fetchUsers() }, [fetchUsers])
 
   useEffect(() => {
-    const t = setTimeout(() => fetchUsers(search), 350)
-    return () => clearTimeout(t)
+    const debounceTimer = setTimeout(() => fetchUsers(search), 350)
+    return () => clearTimeout(debounceTimer)
   }, [search, fetchUsers])
 
   function showToast(msg, type = 'ok') {
@@ -83,13 +83,13 @@ export default function AdminPage() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
-      setUsers(prev => prev.map(u =>
-        u.external_id === externalId ? { ...u, is_banned: data.is_banned } : u
+      setUsers(prev => prev.map(user =>
+        user.external_id === externalId ? { ...user, is_banned: data.is_banned } : user
       ))
       showToast(`${username} ${data.is_banned ? 'banned' : 'unbanned'}`, data.is_banned ? 'error' : 'ok')
       setBanReason('')
-    } catch (e) {
-      showToast(e.message || 'Failed to update ban.', 'error')
+    } catch (error) {
+      showToast(error.message || 'Failed to update ban.', 'error')
     } finally {
       setPending(null)
     }
@@ -110,12 +110,12 @@ export default function AdminPage() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
-      setUsers(prev => prev.map(u =>
-        u.external_id === externalId ? { ...u, role: data.role, account_tier: data.tier } : u
+      setUsers(prev => prev.map(user =>
+        user.external_id === externalId ? { ...user, role: data.role, account_tier: data.tier } : user
       ))
       showToast(`${username} → ${tier}`, 'ok')
-    } catch (e) {
-      showToast(e.message || 'Failed to update tier.', 'error')
+    } catch (error) {
+      showToast(error.message || 'Failed to update tier.', 'error')
     } finally {
       setPending(null)
     }
@@ -139,14 +139,14 @@ export default function AdminPage() {
               type="search"
               placeholder="Search by username or email…"
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={event => setSearch(event.target.value)}
             />
             <input
               className="adm-search"
               type="text"
               placeholder="Ban reason (optional)…"
               value={banReason}
-              onChange={e => setBanReason(e.target.value)}
+              onChange={event => setBanReason(event.target.value)}
             />
           </div>
 
@@ -169,48 +169,48 @@ export default function AdminPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map(u => (
-                    <tr key={u.external_id}>
-                      <td className="adm-username">{u.username}</td>
-                      <td className="adm-email">{u.email_address}</td>
+                  {users.map(user => (
+                    <tr key={user.external_id}>
+                      <td className="adm-username">{user.username}</td>
+                      <td className="adm-email">{user.email_address}</td>
                       <td>
-                        <span className={`adm-tier-chip ${TIER_CLS[u.role] ?? TIER_CLS.FREE}`}>
-                          {u.role}
+                        <span className={`adm-tier-chip ${TIER_CLS[user.role] ?? TIER_CLS.FREE}`}>
+                          {user.role}
                         </span>
-                        {u.is_admin && (
+                        {user.is_admin && (
                           <span className="adm-tier-chip adm-tier--admin" style={{ marginLeft: '4px' }}>ADMIN</span>
                         )}
                       </td>
-                      <td>{u.level}</td>
-                      <td>{(u.total_xp ?? 0).toLocaleString()}</td>
+                      <td>{user.level}</td>
+                      <td>{(user.total_xp ?? 0).toLocaleString()}</td>
                       <td>
-                        {u.is_admin ? (
+                        {user.is_admin ? (
                           <span className="adm-protected">—</span>
                         ) : (
                           <div className="adm-tier-btns">
-                            {TIERS.map(t => (
+                            {TIERS.map(tier => (
                               <button
-                                key={t}
-                                className={`adm-tier-btn adm-tier-btn--${t.toLowerCase()}${u.role === t ? ' active' : ''}`}
-                                disabled={u.role === t || pending === `${u.external_id}-${t}`}
-                                onClick={() => grantTier(u.external_id, u.username, t)}
+                                key={tier}
+                                className={`adm-tier-btn adm-tier-btn--${tier.toLowerCase()}${user.role === tier ? ' active' : ''}`}
+                                disabled={user.role === tier || pending === `${user.external_id}-${tier}`}
+                                onClick={() => grantTier(user.external_id, user.username, tier)}
                               >
-                                {t}
+                                {tier}
                               </button>
                             ))}
                           </div>
                         )}
                       </td>
                       <td>
-                        {u.is_admin ? (
+                        {user.is_admin ? (
                           <span className="adm-protected">—</span>
                         ) : (
                           <button
-                            className={`adm-ban-btn${u.is_banned ? ' adm-ban-btn--unban' : ''}`}
-                            disabled={pending === `${u.external_id}-ban`}
-                            onClick={() => toggleBan(u.external_id, u.username, u.is_banned)}
+                            className={`adm-ban-btn${user.is_banned ? ' adm-ban-btn--unban' : ''}`}
+                            disabled={pending === `${user.external_id}-ban`}
+                            onClick={() => toggleBan(user.external_id, user.username, user.is_banned)}
                           >
-                            {u.is_banned ? 'Unban' : 'Ban'}
+                            {user.is_banned ? 'Unban' : 'Ban'}
                           </button>
                         )}
                       </td>

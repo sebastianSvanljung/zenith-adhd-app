@@ -173,10 +173,10 @@ describe("evaluateAchievements", () => {
 
   it("unlocks Back-to-Back only once 3 consecutive weeks are won", async () => {
     const short = createMockClient({ stats: { leaderboardWinStreak: 2 } });
-    expect((await evaluateAchievements(1, short)).map(e => e.key)).not.toContain("leaderboard_streak_3");
+    expect((await evaluateAchievements(1, short)).map(achievement => achievement.key)).not.toContain("leaderboard_streak_3");
 
     const long = createMockClient({ stats: { leaderboardWinStreak: 3 } });
-    expect((await evaluateAchievements(1, long)).map(e => e.key)).toContain("leaderboard_streak_3");
+    expect((await evaluateAchievements(1, long)).map(achievement => achievement.key)).toContain("leaderboard_streak_3");
   });
 
   it("unlocks Flawless Week after a 7/7 active-day win", async () => {

@@ -12,17 +12,17 @@ export default function SolarBackdrop() {
 
   useEffect(() => {
     if (phase !== 'night' || !starsRef.current) return
-    const el = starsRef.current
-    el.innerHTML = ''
-    for (let i = 0; i < 60; i++) {
+    const starsContainer = starsRef.current
+    starsContainer.innerHTML = ''
+    for (let starIndex = 0; starIndex < 60; starIndex++) {
       const star = document.createElement('span')
       star.className = 'star'
-      star.style.left           = ((i * 37) % 100) + '%'
-      star.style.top            = ((i * 53) % 90)  + '%'
-      star.style.width          = (1 + ((i * 7) % 3)) + 'px'
+      star.style.left           = ((starIndex * 37) % 100) + '%'
+      star.style.top            = ((starIndex * 53) % 90)  + '%'
+      star.style.width          = (1 + ((starIndex * 7) % 3)) + 'px'
       star.style.height         = star.style.width
-      star.style.animationDelay = ((i * 0.37) % 4) + 's'
-      el.appendChild(star)
+      star.style.animationDelay = ((starIndex * 0.37) % 4) + 's'
+      starsContainer.appendChild(star)
     }
   }, [phase])
 

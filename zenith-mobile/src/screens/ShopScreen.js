@@ -91,7 +91,7 @@ export default function ShopScreen() {
         const ownedList = res.data?.owned ?? [];
         setOwned(ownedList);
         // Fix stale theme from a previous account (e.g. sandbox cache)
-        const freeIds = THEMES.filter(t => t.type === "free").map(t => t.id);
+        const freeIds = THEMES.filter(theme => theme.type === "free").map(theme => theme.id);
         if (!freeIds.includes(activeTheme) && !ownedList.includes(activeTheme)) {
           setActiveTheme("default");
         }
@@ -117,8 +117,8 @@ export default function ShopScreen() {
       fetchUser();
       setFeedback({ ok: true, msg: `${item.label} unlocked!` });
       setActiveTheme(item.id);
-    } catch (e) {
-      const code = e.response?.data?.error;
+    } catch (error) {
+      const code = error.response?.data?.error;
       const msg =
         code === "INSUFFICIENT_CREDITS" ? "Not enough credits" :
         code === "ALREADY_OWNED"        ? "Already owned" :
@@ -214,7 +214,7 @@ export default function ShopScreen() {
           <Text style={styles.errorSub}>Check your connection and try again</Text>
           <TouchableOpacity
             style={[styles.retryBtn, { borderColor: accentColor + "55" }]}
-            onPress={() => setRetryKey(k => k + 1)}
+            onPress={() => setRetryKey(previousKey => previousKey + 1)}
           >
             <Text style={[styles.retryTxt, { color: accentColor }]}>Try again</Text>
           </TouchableOpacity>

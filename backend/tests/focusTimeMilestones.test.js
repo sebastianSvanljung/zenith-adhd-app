@@ -28,9 +28,9 @@ describe("crossedFocusTimeMilestones", () => {
 
 describe("FOCUS_TIME_MILESTONES", () => {
   it("escalates credits with each threshold", () => {
-    const thresholds = Object.keys(FOCUS_TIME_MILESTONES).map(Number).sort((a, b) => a - b);
-    for (let i = 1; i < thresholds.length; i++) {
-      expect(FOCUS_TIME_MILESTONES[thresholds[i]].credits).toBeGreaterThan(FOCUS_TIME_MILESTONES[thresholds[i - 1]].credits);
+    const thresholds = Object.keys(FOCUS_TIME_MILESTONES).map(Number).sort((thresholdA, thresholdB) => thresholdA - thresholdB);
+    for (let index = 1; index < thresholds.length; index++) {
+      expect(FOCUS_TIME_MILESTONES[thresholds[index]].credits).toBeGreaterThan(FOCUS_TIME_MILESTONES[thresholds[index - 1]].credits);
     }
   });
 });

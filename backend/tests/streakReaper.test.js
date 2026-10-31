@@ -33,31 +33,31 @@ describe("streak reaper — shield auto-replenish (ELITE only)", () => {
   it("sets an ELITE user's shield back to true, not false, when it absorbs a missed day", async () => {
     const calls = await runReaperAgainst([ELITE_USER]);
 
-    const shieldUpdate = calls.find(c => c.sql.includes("SET streak_shield = true"));
+    const shieldUpdate = calls.find(call => call.sql.includes("SET streak_shield = true"));
     expect(shieldUpdate).toBeDefined();
     expect(shieldUpdate.params[0]).toEqual([ELITE_USER.id]);
 
     // Never also run through the "consume it" branch for the same user.
-    const consumeUpdate = calls.find(c => c.sql.includes("SET streak_shield = false"));
+    const consumeUpdate = calls.find(call => call.sql.includes("SET streak_shield = false"));
     expect(consumeUpdate).toBeUndefined();
   });
 
   it("still consumes a PRO user's one-time shield for good, same as before", async () => {
     const calls = await runReaperAgainst([PRO_USER]);
 
-    const consumeUpdate = calls.find(c => c.sql.includes("SET streak_shield = false"));
+    const consumeUpdate = calls.find(call => call.sql.includes("SET streak_shield = false"));
     expect(consumeUpdate).toBeDefined();
     expect(consumeUpdate.params[0]).toEqual([PRO_USER.id]);
 
-    const replenishUpdate = calls.find(c => c.sql.includes("SET streak_shield = true"));
+    const replenishUpdate = calls.find(call => call.sql.includes("SET streak_shield = true"));
     expect(replenishUpdate).toBeUndefined();
   });
 
   it("sorts a mixed batch correctly — each tier only ever gets its own update", async () => {
     const calls = await runReaperAgainst([ELITE_USER, PRO_USER]);
 
-    const replenishUpdate = calls.find(c => c.sql.includes("SET streak_shield = true"));
-    const consumeUpdate   = calls.find(c => c.sql.includes("SET streak_shield = false"));
+    const replenishUpdate = calls.find(call => call.sql.includes("SET streak_shield = true"));
+    const consumeUpdate   = calls.find(call => call.sql.includes("SET streak_shield = false"));
 
     expect(replenishUpdate.params[0]).toEqual([ELITE_USER.id]);
     expect(consumeUpdate.params[0]).toEqual([PRO_USER.id]);
@@ -67,6 +67,6 @@ describe("streak reaper — shield auto-replenish (ELITE only)", () => {
     const calls = await runReaperAgainst([]);
     // The initial SELECT always lists streak_shield as a column — only an
     // UPDATE touching it would mean the reaper acted on someone's shield.
-    expect(calls.some(c => c.sql.includes("UPDATE") && c.sql.includes("streak_shield"))).toBe(false);
+    expect(calls.some(call => call.sql.includes("UPDATE") && call.sql.includes("streak_shield"))).toBe(false);
   });
 });

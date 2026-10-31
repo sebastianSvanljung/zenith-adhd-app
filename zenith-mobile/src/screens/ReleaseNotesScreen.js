@@ -191,17 +191,17 @@ export default function ReleaseNotesScreen({ navigation }) {
             {entry.description && (
               <Text style={styles.description}>{entry.description}</Text>
             )}
-            {entry.entries.map((e, j) => {
+            {entry.entries.map((entryLine, lineIndex) => {
               // The tag is a colored label at the start of the line, not a column of its
               // own, so the sentence gets the card's full width. Text can't have padding
               // inside a line, so the non-breaking spaces around the word stand in for it.
-              const tagColor = TAG_COLORS[e.tag];
+              const tagColor = TAG_COLORS[entryLine.tag];
               return (
-                <Text key={j} style={styles.entryText}>
+                <Text key={lineIndex} style={styles.entryText}>
                   <Text style={[styles.tag, { color: tagColor || COLORS.textMuted }, tagColor && { backgroundColor: tagColor + "2E" }]}>
-                    {" "}{e.tag}{" "}
+                    {" "}{entryLine.tag}{" "}
                   </Text>
-                  {"  "}{e.text}
+                  {"  "}{entryLine.text}
                 </Text>
               );
             })}

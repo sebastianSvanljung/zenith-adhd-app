@@ -48,12 +48,13 @@ const WREATH_R_INNER    = WREATH_SIZE * 0.40;
 // real "prestige" sound is sourced.
 const PRESTIGE_SOUND = require("../../assets/loot-sounds/mythic.wav");
 
-function toRoman(n) {
+function toRoman(number) {
   const romanValues  = [1000,900,500,400,100,90,50,40,10,9,5,4,1];
   const romanSymbols = ["M","CM","D","CD","C","XC","L","XL","X","IX","V","IV","I"];
   let result = "";
+  let remaining = number;
   romanValues.forEach((value, index) => {
-    while (n >= value) { result += romanSymbols[index]; n -= value; }
+    while (remaining >= value) { result += romanSymbols[index]; remaining -= value; }
   });
   return result;
 }
@@ -108,18 +109,18 @@ function Shockwave({ color }) {
 function LaurelWreath({ color }) {
   const center = WREATH_SIZE / 2;
 
-  const leaves = Array.from({ length: WREATH_LEAVES }, (_, i) => {
-    const t         = i / (WREATH_LEAVES - 1);
-    const angleDeg   = WREATH_START_DEG + (WREATH_END_DEG - WREATH_START_DEG) * t;
+  const leaves = Array.from({ length: WREATH_LEAVES }, (_, leafIndex) => {
+    const leafProgress = leafIndex / (WREATH_LEAVES - 1);
+    const angleDeg   = WREATH_START_DEG + (WREATH_END_DEG - WREATH_START_DEG) * leafProgress;
     const angleRad   = (angleDeg * Math.PI) / 180;
-    const radius     = WREATH_R_OUTER - (WREATH_R_OUTER - WREATH_R_INNER) * t;
+    const radius     = WREATH_R_OUTER - (WREATH_R_OUTER - WREATH_R_INNER) * leafProgress;
     const cx         = center + radius * Math.cos(angleRad);
     const cy         = center - radius * Math.sin(angleRad);
-    const leafLength = 15 - t * 7; // tapers toward the tip, like a real sprig
-    const leafWidth  = 6 - t * 3;
+    const leafLength = 15 - leafProgress * 7; // tapers toward the tip, like a real sprig
+    const leafWidth  = 6 - leafProgress * 3;
     const rotation   = angleDeg + 90; // tangent to the arc at this point
 
-    return { key: i, cx, cy, leafLength, leafWidth, rotation };
+    return { key: leafIndex, cx, cy, leafLength, leafWidth, rotation };
   });
 
   return (

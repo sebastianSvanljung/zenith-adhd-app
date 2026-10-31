@@ -49,7 +49,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
   // one is refused by the server too; saying so here beats a failed tap.
   const canStart = hasName && !startLock;
   const buttonColor   = skill ? SKILL_COLORS[skill.toUpperCase()] : accentColor;
-  const durationLabel = DURATIONS.find(d => d.mins === duration)?.label ?? `${duration} Min`;
+  const durationLabel = DURATIONS.find(option => option.mins === duration)?.label ?? `${duration} Min`;
 
   const handleStart = async () => {
     if (!canStart || busy) return;
@@ -80,7 +80,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
           text: "Delete",
           style: "destructive",
           onPress: () => {
-            setTemplates(prev => prev.filter(t => t.id !== template.id));
+            setTemplates(prev => prev.filter(savedTemplate => savedTemplate.id !== template.id));
             deleteTaskTemplate(template.id).catch(() => {});
           },
         },

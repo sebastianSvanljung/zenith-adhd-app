@@ -8,7 +8,7 @@
 
 function hexToRgb(hex) {
   const value = String(hex).replace("#", "");
-  const full  = value.length === 3 ? value.split("").map(c => c + c).join("") : value;
+  const full  = value.length === 3 ? value.split("").map(character => character + character).join("") : value;
   return [0, 2, 4].map(start => parseInt(full.slice(start, start + 2), 16));
 }
 

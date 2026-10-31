@@ -44,7 +44,7 @@ function pickDashboardSession(sessions, nowMs) {
     return nowMs >= start - DASHBOARD_LEAD_MINUTES * MINUTE_MS
       && nowMs <= start + session.graceMinutes * MINUTE_MS;
   });
-  candidates.sort((a, b) => startTimeMs(a) - startTimeMs(b));
+  candidates.sort((candidateA, candidateB) => startTimeMs(candidateA) - startTimeMs(candidateB));
   return candidates[0] ?? null;
 }
 

@@ -51,7 +51,7 @@ describe("pickNextUp", () => {
       award("mid",   { progress: 5,  threshold: 10 }),
     ];
 
-    expect(pickNextUp(awards).map(a => a.key)).toEqual(["close", "mid", "far"]);
+    expect(pickNextUp(awards).map(award => award.key)).toEqual(["close", "mid", "far"]);
   });
 
   it("breaks a tie by how little is left", () => {
@@ -60,7 +60,7 @@ describe("pickNextUp", () => {
       award("small", { progress: 5,  threshold: 10 }),
     ];
 
-    expect(pickNextUp(awards).map(a => a.key)).toEqual(["small", "big"]);
+    expect(pickNextUp(awards).map(award => award.key)).toEqual(["small", "big"]);
   });
 
   it("skips earned awards, ones not started, and one-offs", () => {
@@ -71,7 +71,7 @@ describe("pickNextUp", () => {
       award("started", { progress: 3 }),
     ];
 
-    expect(pickNextUp(awards).map(a => a.key)).toEqual(["started"]);
+    expect(pickNextUp(awards).map(award => award.key)).toEqual(["started"]);
   });
 
   it("returns at most the limit", () => {
@@ -98,14 +98,14 @@ describe("splitAwards", () => {
   ];
 
   it("lists earned awards newest first", () => {
-    expect(splitAwards(awards).earned.map(a => a.key)).toEqual(["new", "old"]);
+    expect(splitAwards(awards).earned.map(award => award.key)).toEqual(["new", "old"]);
   });
 
   it("keeps what is in Next up out of the locked rest", () => {
     const { nextUp, lockedRest } = splitAwards(awards);
 
-    expect(nextUp.map(a => a.key)).toEqual(["next", "almost2", "halfway"]);
-    expect(lockedRest.map(a => a.key)).toEqual(["started", "blank"]);
+    expect(nextUp.map(award => award.key)).toEqual(["next", "almost2", "halfway"]);
+    expect(lockedRest.map(award => award.key)).toEqual(["started", "blank"]);
   });
 
   it("puts every award in exactly one place", () => {

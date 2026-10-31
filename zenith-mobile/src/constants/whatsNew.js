@@ -68,9 +68,9 @@ export const WHATS_NEW_KEY = "zenith_whatsnew_seen_version";
 
 // Positive when version a is newer than b. Compared number by number, so
 // "1.10.0" is newer than "1.9.0" (a plain string comparison gets that wrong).
-export function compareVersions(a, b) {
-  const partsA = a.split(".").map(Number);
-  const partsB = b.split(".").map(Number);
+export function compareVersions(versionA, versionB) {
+  const partsA = versionA.split(".").map(Number);
+  const partsB = versionB.split(".").map(Number);
   const length = Math.max(partsA.length, partsB.length);
   for (let index = 0; index < length; index++) {
     const difference = (partsA[index] ?? 0) - (partsB[index] ?? 0);

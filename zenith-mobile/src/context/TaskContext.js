@@ -73,14 +73,14 @@ export function TaskProvider({ children }) {
   // used to close the session-complete screen instantly instead of waiting on
   // another network round trip that could stall or silently fail.
   const removeContract = useCallback((taskId) => {
-    setContracts(prev => prev.filter(c => String(c.id) !== String(taskId)));
+    setContracts(prev => prev.filter(contract => String(contract.id) !== String(taskId)));
   }, []);
 
   const addNotification = useCallback((notif) => {
     const id = Date.now();
     const duration = notif.type === "streak_lost" ? STREAK_LOST_DURATION_MS : DEFAULT_NOTIFICATION_DURATION_MS;
     setNotifications(prev => [...prev, { ...notif, id }]);
-    setTimeout(() => setNotifications(prev => prev.filter(n => n.id !== id)), duration);
+    setTimeout(() => setNotifications(prev => prev.filter(notification => notification.id !== id)), duration);
   }, []);
 
   const handleCreateTask = useCallback(async ({ taskName, durationMinutes, skillName, focusSessionId }) => {

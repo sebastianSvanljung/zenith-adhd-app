@@ -114,7 +114,7 @@ export default function AuthScreen() {
               placeholder="000000"
               placeholderTextColor="rgba(255,255,255,0.5)"
               value={code}
-              onChangeText={(t) => { setCode(t); clearError(); }}
+              onChangeText={(text) => { setCode(text); clearError(); }}
               keyboardType="number-pad"
               maxLength={6}
               autoFocus
@@ -148,7 +148,7 @@ export default function AuthScreen() {
               placeholder="Email"
               placeholderTextColor="rgba(255,255,255,0.5)"
               value={email}
-              onChangeText={(t) => { setEmail(t); clearError(); }}
+              onChangeText={(text) => { setEmail(text); clearError(); }}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}

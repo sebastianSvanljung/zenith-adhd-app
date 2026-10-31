@@ -25,16 +25,16 @@ export default function NotificationToast({ notifications }) {
   if (!notifications?.length) return null;
   return (
     <View style={styles.root} pointerEvents="none">
-      {notifications.map(n => (
-        <View key={n.id} style={[styles.toast, { borderLeftColor: TYPE_COLORS[n.type?.toLowerCase()] || COLORS.accent }]}>
-          {n.type === "streak_lost" && (
+      {notifications.map(notification => (
+        <View key={notification.id} style={[styles.toast, { borderLeftColor: TYPE_COLORS[notification.type?.toLowerCase()] || COLORS.accent }]}>
+          {notification.type === "streak_lost" && (
             <View style={styles.streakLostHeader}>
               <Ionicons name="flame-outline" size={14} color={STREAK_COLOR} />
               <Text style={styles.streakLostCaption}>STREAK ENDED</Text>
             </View>
           )}
-          <Text style={styles.msg}>{n.message}</Text>
-          {n.rarity && <Text style={[styles.rarity, { color: TYPE_COLORS.loot }]}>{n.rarity.toUpperCase()}</Text>}
+          <Text style={styles.msg}>{notification.message}</Text>
+          {notification.rarity && <Text style={[styles.rarity, { color: TYPE_COLORS.loot }]}>{notification.rarity.toUpperCase()}</Text>}
         </View>
       ))}
     </View>

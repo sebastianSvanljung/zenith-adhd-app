@@ -33,11 +33,11 @@ export default function ContactPage() {
   const [error, setError]     = useState(null)
 
   function set(field, value) {
-    setForm(f => ({ ...f, [field]: value }))
+    setForm(previousForm => ({ ...previousForm, [field]: value }))
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault()
+  async function handleSubmit(event) {
+    event.preventDefault()
     setLoading(true)
     setError(null)
     try {
@@ -85,7 +85,7 @@ export default function ContactPage() {
                   type="email"
                   placeholder="you@example.com"
                   value={form.email}
-                  onChange={e => set('email', e.target.value)}
+                  onChange={event => set('email', event.target.value)}
                   required
                 />
               </div>
@@ -96,12 +96,12 @@ export default function ContactPage() {
                   id="cf-topic"
                   className="contact-input contact-select"
                   value={form.topic}
-                  onChange={e => set('topic', e.target.value)}
+                  onChange={event => set('topic', event.target.value)}
                   required
                 >
                   <option value="" disabled>Select a topic…</option>
-                  {TOPICS.map(t => (
-                    <option key={t} value={t}>{t}</option>
+                  {TOPICS.map(topic => (
+                    <option key={topic} value={topic}>{topic}</option>
                   ))}
                 </select>
               </div>
@@ -113,7 +113,7 @@ export default function ContactPage() {
                   className="contact-input contact-textarea"
                   placeholder="Describe your issue or question in detail…"
                   value={form.message}
-                  onChange={e => set('message', e.target.value)}
+                  onChange={event => set('message', event.target.value)}
                   required
                   rows={6}
                 />
