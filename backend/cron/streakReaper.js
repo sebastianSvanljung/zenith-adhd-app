@@ -26,23 +26,23 @@ cron.schedule("0 * * * *", async () => {
     // Shielded users take priority: shield absorbs the miss, grace doesn't apply.
     // Unshielded users entering grace for the first time get a 24h buffer.
     // Users already in grace who missed again get a full reset.
-    const shieldedUsers   = expired.rows.filter(u => u.streak_shield);
-    const enterGraceUsers = expired.rows.filter(u => !u.streak_shield && !u.streak_in_grace);
-    const resetUsers      = expired.rows.filter(u => !u.streak_shield && u.streak_in_grace);
+    const shieldedUsers   = expired.rows.filter(user => user.streak_shield);
+    const enterGraceUsers = expired.rows.filter(user => !user.streak_shield && !user.streak_in_grace);
+    const resetUsers      = expired.rows.filter(user => !user.streak_shield && user.streak_in_grace);
 
     // Shielded: consume shield, reset the 24h window, streak count preserved.
     // ELITE's shield auto-replenishes immediately — same rule the /fail route
     // already applies when a streak breaks by abandoning an active session.
     // Missing a day with no session at all has to honor the same promise, or
     // ELITE's "auto-replenishes, no re-earning it" is only true some of the time.
-    const eliteShielded   = shieldedUsers.filter(u => u.role === "ELITE");
-    const nonEliteShielded = shieldedUsers.filter(u => u.role !== "ELITE");
+    const eliteShielded   = shieldedUsers.filter(user => user.role === "ELITE");
+    const nonEliteShielded = shieldedUsers.filter(user => user.role !== "ELITE");
     if (eliteShielded.length) {
       await pool.query(
         `UPDATE users
          SET streak_shield = true, streak_last_updated = NOW()
          WHERE id = ANY($1::int[])`,
-        [eliteShielded.map(u => u.id)],
+        [eliteShielded.map(user => user.id)],
       );
     }
     if (nonEliteShielded.length) {
@@ -50,7 +50,7 @@ cron.schedule("0 * * * *", async () => {
         `UPDATE users
          SET streak_shield = false, streak_last_updated = NOW()
          WHERE id = ANY($1::int[])`,
-        [nonEliteShielded.map(u => u.id)],
+        [nonEliteShielded.map(user => user.id)],
       );
     }
 
@@ -61,7 +61,7 @@ cron.schedule("0 * * * *", async () => {
         `UPDATE users
          SET streak_in_grace = true, streak_last_updated = NOW()
          WHERE id = ANY($1::int[])`,
-        [enterGraceUsers.map(u => u.id)],
+        [enterGraceUsers.map(user => user.id)],
       );
     }
 
@@ -71,34 +71,34 @@ cron.schedule("0 * * * *", async () => {
         `UPDATE users
          SET streak = 0, streak_in_grace = false
          WHERE id = ANY($1::int[])`,
-        [resetUsers.map(u => u.id)],
+        [resetUsers.map(user => user.id)],
       );
     }
 
-    for (const u of expired.rows) {
+    for (const user of expired.rows) {
       try {
-        pushUserPatch(u.external_id).catch(() => {});
-        if (u.streak_shield) {
-          await sendExpoPushToUser(u.id, {
+        pushUserPatch(user.external_id).catch(() => {});
+        if (user.streak_shield) {
+          await sendExpoPushToUser(user.id, {
             title: "Streak Shield used",
-            body:  `Your ${u.streak}-day streak was protected. Complete a session today to keep it.`,
+            body:  `Your ${user.streak}-day streak was protected. Complete a session today to keep it.`,
           });
-        } else if (!u.streak_in_grace) {
+        } else if (!user.streak_in_grace) {
           // First miss — entering grace. Encouraging, not alarming — the title
           // should say the streak is safe, not name the internal mechanism.
-          await sendExpoPushToUser(u.id, {
+          await sendExpoPushToUser(user.id, {
             title: "Streak on hold",
-            body:  `Your ${u.streak}-day streak is on hold. Complete one session today to keep it.`,
+            body:  `Your ${user.streak}-day streak is on hold. Complete one session today to keep it.`,
           });
         } else {
           // Was in grace, missed again — streak resets.
-          await sendExpoPushToUser(u.id, {
+          await sendExpoPushToUser(user.id, {
             title: "Streak reset",
-            body:  `${u.streak} days was solid. Come back whenever you're ready.`,
+            body:  `${user.streak} days was solid. Come back whenever you're ready.`,
           });
         }
       } catch (perUserErr) {
-        console.error(`Streak reaper: notify failed for user ${u.id}:`, perUserErr.message);
+        console.error(`Streak reaper: notify failed for user ${user.id}:`, perUserErr.message);
         captureException(perUserErr, undefined, { context: "cron_streak_reaper_per_user" });
       }
     }
