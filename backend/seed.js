@@ -39,9 +39,9 @@ async function main() {
 
     await client.query("COMMIT");
     console.log("--- SYSTEM READY: RESTART SERVER AND REFRESH APP ---");
-  } catch (e) {
+  } catch (error) {
     await client.query("ROLLBACK");
-    console.error("SEED FAILED:", e.message);
+    console.error("SEED FAILED:", error.message);
   } finally {
     client.release();
     await pool.end();
