@@ -33,7 +33,22 @@ window.addEventListener('unhandledrejection', (event) => {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ErrorBoundary>
-      <ClerkProvider publishableKey={PUBLISHABLE_KEY}>
+      <ClerkProvider
+        publishableKey={PUBLISHABLE_KEY}
+        appearance={{
+          variables: {
+            colorPrimary:         '#22d3ee',
+            colorBackground:      '#030712',
+            colorInputBackground: 'rgba(255, 255, 255, 0.04)',
+            colorInputText:       '#ffffff',
+            colorText:            '#ffffff',
+            colorTextSecondary:   'rgba(255, 255, 255, 0.55)',
+            colorNeutral:         '#ffffff',
+            borderRadius:         '10px',
+            fontFamily:           '"Inter", sans-serif',
+          },
+        }}
+      >
         <BrowserRouter>
           <App />
         </BrowserRouter>
