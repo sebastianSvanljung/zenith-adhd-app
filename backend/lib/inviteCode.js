@@ -16,7 +16,7 @@ const CODE_LENGTH = 6;
 
 function generateInviteCode() {
   let code = "";
-  for (let i = 0; i < CODE_LENGTH; i++) {
+  for (let index = 0; index < CODE_LENGTH; index++) {
     code += SAFE_CHARS[Math.floor(Math.random() * SAFE_CHARS.length)];
   }
   return code;
