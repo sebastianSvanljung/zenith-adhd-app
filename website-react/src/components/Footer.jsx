@@ -1,16 +1,15 @@
 import { Link, useLocation } from 'react-router-dom'
-import { useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { CHANGELOG } from '../data/changelog.js'
 
 const SEEN_KEY = 'zenith_rn_seen'
 
 export default function Footer() {
   const location = useLocation()
-  const [hasUnread, setHasUnread] = useState(false)
-
-  useEffect(() => {
-    setHasUnread(localStorage.getItem(SEEN_KEY) !== CHANGELOG[0].version)
-  }, [location.pathname])
+  const hasUnread = useMemo(
+    () => localStorage.getItem(SEEN_KEY) !== CHANGELOG[0].version,
+    [location.pathname],
+  )
 
   return (
     <footer className="site-footer">

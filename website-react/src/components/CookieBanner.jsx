@@ -1,14 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 const SEEN_KEY = 'zenith_cookie_notice_seen'
 
 export default function CookieBanner() {
-  const [visible, setVisible] = useState(false)
-
-  useEffect(() => {
-    if (localStorage.getItem(SEEN_KEY) !== '1') setVisible(true)
-  }, [])
+  const [visible, setVisible] = useState(() => localStorage.getItem(SEEN_KEY) !== '1')
 
   if (!visible) return null
 

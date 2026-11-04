@@ -20,7 +20,7 @@ Live at [tamiroapp.org](https://tamiroapp.org) · Mobile on the App Store (Live 
 | Analytics   | PostHog (EU region), server-side events only                 |
 | Email       | Resend                                                       |
 | Hosting     | Railway (API + DB) + Vercel (web)                            |
-| CI          | GitHub Actions — Jest, build and typecheck gates             |
+| CI          | GitHub Actions — Jest, build, typecheck and lint gates        |
 
 ---
 
@@ -30,7 +30,7 @@ Live at [tamiroapp.org](https://tamiroapp.org) · Mobile on the App Store (Live 
 zenith-mobile/        React Native client (Expo, bare workflow)
   ios/                Native iOS project, including the widget and Live Activity targets
   Widget-Extension/   Swift widget + Live Activity sources, synced into ios/ by a script
-website-react/        Marketing site + web billing portal
+website-react/        Marketing/Main landing page.
 backend/              Express REST API, PostgreSQL, and the scheduled jobs
 ```
 

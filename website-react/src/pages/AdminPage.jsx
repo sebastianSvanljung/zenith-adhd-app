@@ -52,7 +52,7 @@ export default function AdminPage() {
     }
   }, [getToken, navigate])
 
-  useEffect(() => { fetchUsers() }, [fetchUsers])
+  useEffect(() => { Promise.resolve().then(() => fetchUsers()) }, [fetchUsers])
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => fetchUsers(search), 350)

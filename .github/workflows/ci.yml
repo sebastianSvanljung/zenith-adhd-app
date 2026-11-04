@@ -65,6 +65,9 @@ jobs:
       - name: Install dependencies
         working-directory: website-react
         run: npm ci
+      - name: Lint
+        working-directory: website-react
+        run: npx eslint .
       # Runs vite directly, not `npm run build` — that would also trigger the
       # postbuild prerender script, which needs a real VITE_CLERK_PUBLISHABLE_KEY
       # to render anything (Clerk has to resolve signed-in/out state before the

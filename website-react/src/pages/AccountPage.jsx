@@ -36,7 +36,7 @@ export default function AccountPage() {
         )
         if (!res.ok) throw new Error('Failed to load profile')
         setProfile(await res.json())
-      } catch (fetchErr) {
+      } catch {
         setError('Could not load your profile. Please refresh or try again later.')
       } finally {
         setLoading(false)
@@ -56,7 +56,7 @@ export default function AccountPage() {
       if (!res.ok) throw new Error('Deletion failed')
       await signOut()
       navigate('/')
-    } catch (deleteErr) {
+    } catch {
       setError('Account deletion failed. Please try again or contact support.')
       setDeleting(false)
       setDeleteConfirm(false)
