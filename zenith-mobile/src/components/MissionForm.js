@@ -1,20 +1,68 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, ActivityIndicator, ScrollView, Alert,
+  StyleSheet, ActivityIndicator, ScrollView, Alert, Animated,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Haptics from "expo-haptics";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { DURATIONS, SKILL_INFO, LAST_SKILL_KEY, DEFAULT_SKILL } from "../constants/skills";
 import SkillIcon from "./SkillIcon";
 import SkillPickerModal from "./SkillPickerModal";
+import DurationSlider from "./DurationSlider";
 import { useUser } from "../context/UserContext";
 import { useScheduledSessions } from "../context/ScheduledSessionContext";
+import { useReducedMotion } from "../hooks/useReducedMotion";
 import { fetchTaskTemplates, createTaskTemplate, deleteTaskTemplate } from "../services/api";
 
 const LAST_DURATION_KEY = "zenith_last_duration";
 const DEFAULT_DURATION  = 30;
+
+// One saved-template chip: a selection tick plus a brief pop on tap — the same
+// "choose a thing" vocabulary as SkillPickerModal's chips, kept a notch lighter
+// (smaller pop, no secondary haptic) because reusing a template is the more
+// frequent, lower-stakes action of the two. The template fills in immediately;
+// the pop is decorative flavor that plays in parallel and never blocks it. Long
+// press gets its own heavier impact — it's the gesture that opens the destructive
+// confirm Alert, so it earns a tap that reads as "that registered as something
+// bigger," distinct from a plain tap. Its own component (not inlined in the
+// .map() below) because each chip needs its own Animated.Value.
+function TemplateChip({ template, onUse, onDelete }) {
+  const reduceMotion = useReducedMotion();
+  const scale = useRef(new Animated.Value(1)).current;
+
+  const handlePress = () => {
+    Haptics.selectionAsync();
+    onUse(template);
+    if (reduceMotion) return;
+    Animated.sequence([
+      Animated.spring(scale, { toValue: 1.08, useNativeDriver: true, speed: 40, bounciness: 10 }),
+      Animated.spring(scale, { toValue: 1,    useNativeDriver: true, speed: 20, bounciness: 6  }),
+    ]).start();
+  };
+
+  const handleLongPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    onDelete(template);
+  };
+
+  return (
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <TouchableOpacity
+        style={styles.templateChip}
+        onPress={handlePress}
+        onLongPress={handleLongPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Use template ${template.task_name}, ${template.duration_minutes} minutes`}
+        accessibilityHint="Double tap to fill in this task. Long press to delete it."
+      >
+        <Text style={styles.templateChipText} numberOfLines={1}>{template.task_name}</Text>
+        <Text style={styles.templateChipMeta}>{template.duration_minutes}m</Text>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
 
 export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
   const { user, refreshToken } = useUser();
@@ -54,12 +102,21 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
 
   const handleStart = async () => {
     if (!canStart || busy) return;
+    // Medium, not Heavy: starting a session carries less weight than finishing
+    // one (SessionScreen.js's own mount haptic uses this same Medium weight;
+    // ContractCard.js's session-complete action is the one that earns Heavy).
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setBusy(true);
     try {
       await onStart({ taskName: taskName.trim(), durationMinutes: duration, skillName: skill });
       AsyncStorage.multiSet([[LAST_SKILL_KEY, skill], [LAST_DURATION_KEY, String(duration)]]).catch(() => {});
       setTaskName("");
+      // No success haptic here: SessionScreen.js fires its own impactAsync(Medium)
+      // on mount, which happens almost immediately after this resolves (the
+      // Dashboard swaps this form out for SessionScreen). A second haptic here
+      // would double up back-to-back with that one, not fill a real gap.
     } catch (error) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       // A refusal (the task limit, a scheduled session about to begin) explains itself.
       Alert.alert("Couldn't start the session", error.response?.data?.message ?? "Try again in a moment.");
     } finally { setBusy(false); }
@@ -119,18 +176,12 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
           <Text style={[styles.sectionLabel, { color: accentColor, borderBottomColor: accentColor + "38" }]}>QUICK START</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.skillRow}>
             {templates.map(template => (
-              <TouchableOpacity
+              <TemplateChip
                 key={template.id}
-                style={styles.templateChip}
-                onPress={() => handleUseTemplate(template)}
-                onLongPress={() => handleDeleteTemplate(template)}
-                accessibilityRole="button"
-                accessibilityLabel={`Use template ${template.task_name}, ${template.duration_minutes} minutes`}
-                accessibilityHint="Double tap to fill in this task. Long press to delete it."
-              >
-                <Text style={styles.templateChipText} numberOfLines={1}>{template.task_name}</Text>
-                <Text style={styles.templateChipMeta}>{template.duration_minutes}m</Text>
-              </TouchableOpacity>
+                template={template}
+                onUse={handleUseTemplate}
+                onDelete={handleDeleteTemplate}
+              />
             ))}
           </ScrollView>
         </>
@@ -176,32 +227,14 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
         <Text style={styles.skillHint}>e.g. {SKILL_INFO[skill]}</Text>
       )}
 
-      {/* Duration buttons */}
+      {/* Duration — tap or drag to set */}
       <Text style={[styles.sectionLabel, { color: accentColor, borderBottomColor: accentColor + "38" }]}>DURATION</Text>
-      <View style={styles.durGrid}>
-        {[DURATIONS.slice(0, 3), DURATIONS.slice(3)].map((row, rowIndex) => (
-          <View key={rowIndex} style={styles.durRow}>
-            {row.map(dur => {
-              const isActive = duration === dur.mins;
-              return (
-                <TouchableOpacity
-                  key={dur.mins}
-                  style={[
-                    styles.durBtn,
-                    isActive && { borderColor: buttonColor, backgroundColor: buttonColor + "1a" },
-                  ]}
-                  onPress={() => setDuration(dur.mins)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${dur.label} session`}
-                  accessibilityState={{ selected: isActive }}
-                >
-                  <Text style={[styles.durLabel, isActive && { color: buttonColor }]}>{dur.label}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        ))}
-      </View>
+      <DurationSlider
+        stops={DURATIONS}
+        value={duration}
+        onChange={setDuration}
+        color={buttonColor}
+      />
 
       {/* Save as template (Free gets 1, PRO/ELITE get more — see TIER_MAX_TEMPLATES) */}
       {hasName && (
@@ -356,32 +389,6 @@ const styles = StyleSheet.create({
     fontStyle:         "italic",
     textAlign:         "center",
     paddingHorizontal: 4,
-  },
-
-  durGrid: {
-    gap: 8,
-  },
-  durRow: {
-    flexDirection:  "row",
-    justifyContent: "center",
-    gap:            8,
-  },
-  durBtn: {
-    flex:            1,
-    backgroundColor: "rgba(255,255,255,0.05)",
-    borderWidth:     1,
-    borderColor:     "rgba(255,255,255,0.1)",
-    borderRadius:    8,
-    paddingVertical: 10,
-    alignItems:      "center",
-  },
-  durLabel: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      12,
-    fontWeight:    "700",
-    letterSpacing: 1,
-    color:         "rgba(255,255,255,0.7)",
-    textTransform: "uppercase",
   },
 
   startBtn: {

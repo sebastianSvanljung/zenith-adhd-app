@@ -47,8 +47,11 @@ export const SKILL_ICONS = {
 
 export const DURATIONS = [
   { mins: 5,   label: "5 Min"  },
+  { mins: 10,  label: "10 Min" },
   { mins: 15,  label: "15 Min" },
+  { mins: 20,  label: "20 Min" },
   { mins: 30,  label: "30 Min" },
+  { mins: 45,  label: "45 Min" },
   { mins: 60,  label: "1 Hr"   },
   { mins: 90,  label: "90 Min" },
   { mins: 120, label: "2 Hr"   },
