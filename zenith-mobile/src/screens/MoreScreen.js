@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Share } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import ScreenHeader from "../components/ScreenHeader";
 import IconLabel from "../components/IconLabel";
 import { useUser } from "../context/UserContext";
@@ -80,7 +81,10 @@ export default function MoreScreen({ navigation }) {
                 <TouchableOpacity
                   key={row.key}
                   style={styles.row}
-                  onPress={() => (row.onPress ? row.onPress() : navigation.navigate(row.key))}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    if (row.onPress) row.onPress(); else navigation.navigate(row.key);
+                  }}
                   activeOpacity={0.75}
                   accessibilityRole="button"
                   accessibilityLabel={row.badge ? `${row.label}, new items` : row.label}

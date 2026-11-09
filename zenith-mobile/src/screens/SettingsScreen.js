@@ -5,6 +5,7 @@ import {
 } from "react-native";
 import { useAuth } from "@clerk/clerk-expo";
 import Constants from "expo-constants";
+import * as Haptics from "expo-haptics";
 import { useUser } from "../context/UserContext";
 import { useTheme } from "../context/ThemeContext";
 import ScreenHeader from "../components/ScreenHeader";
@@ -124,12 +125,15 @@ export default function SettingsScreen({ navigation }) {
   useEffect(() => { loadOfferings(); }, [loadOfferings]);
 
   const handlePurchase = async (purchasePackage) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setPurchaseLoading(true);
     try {
       await Purchases.purchasePackage(purchasePackage);
       await fetchUser();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (purchaseError) {
       if (!purchaseError.userCancelled) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         Alert.alert("Purchase failed", "Something went wrong. Please try again.");
       }
     } finally {
@@ -138,10 +142,12 @@ export default function SettingsScreen({ navigation }) {
   };
 
   const handleManageSubscription = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSubscriptionLoading(true);
     try {
       await Purchases.showManageSubscriptions();
     } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert("Error", "Could not open subscription management. Please try again.");
     } finally {
       setSubscriptionLoading(false);
@@ -149,12 +155,14 @@ export default function SettingsScreen({ navigation }) {
   };
 
   const handleDeleteAccount = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     setDeleting(true);
     try {
       await refreshToken();
       await deleteAccount();
       await signOut();
     } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert("Error", "Failed to delete account. Please try again.");
     } finally {
       setDeleting(false);
@@ -252,7 +260,10 @@ export default function SettingsScreen({ navigation }) {
                 <TouchableOpacity
                   key={planTier}
                   style={[styles.upgradeBtn, { borderColor: accentColor + "40" }]}
-                  onPress={() => loadOfferings({ announceFailure: true })}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    loadOfferings({ announceFailure: true });
+                  }}
                   activeOpacity={0.75}
                   accessibilityRole="button"
                   accessibilityLabel={`${planTier}, ${plan.price}. Tap to retry loading plans.`}
@@ -279,7 +290,10 @@ export default function SettingsScreen({ navigation }) {
               <React.Fragment key={legalLink.screen}>
                 {linkIndex > 0 && <Text style={styles.legalSeparator}>·</Text>}
                 <TouchableOpacity
-                  onPress={() => navigation.navigate(legalLink.screen)}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    navigation.navigate(legalLink.screen);
+                  }}
                   hitSlop={8}
                   accessibilityRole="button"
                   accessibilityLabel={legalLink.label}
@@ -313,7 +327,10 @@ export default function SettingsScreen({ navigation }) {
         <View style={styles.actionCard}>
           <TouchableOpacity
             style={styles.actionRow}
-            onPress={() => signOut()}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              signOut();
+            }}
             accessibilityRole="button"
             accessibilityLabel="Sign out"
           >
@@ -321,7 +338,10 @@ export default function SettingsScreen({ navigation }) {
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.actionRow, styles.actionRowDivided]}
-            onPress={() => setShowDeleteModal(true)}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              setShowDeleteModal(true);
+            }}
             accessibilityRole="button"
             accessibilityLabel="Delete account"
           >

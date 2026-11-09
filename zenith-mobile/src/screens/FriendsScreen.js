@@ -4,6 +4,7 @@ import {
   StyleSheet, ActivityIndicator, ScrollView, SafeAreaView, Share,
 } from "react-native";
 import * as Clipboard from "expo-clipboard";
+import * as Haptics from "expo-haptics";
 import IconLabel from "../components/IconLabel";
 import ScreenHeader from "../components/ScreenHeader";
 import { useTheme } from "../context/ThemeContext";
@@ -66,6 +67,7 @@ export default function FriendsScreen({ navigation }) {
 
   const handleCopyCode = async () => {
     if (!inviteCode) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await Clipboard.setStringAsync(inviteCode);
     setCopyLabel("Copied!");
     setTimeout(() => setCopyLabel("Copy"), 2000);
@@ -73,6 +75,7 @@ export default function FriendsScreen({ navigation }) {
 
   const handleShareCode = async () => {
     if (!inviteCode) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     try {
       await Share.share({
         message: `Add me as a friend on Tamiro! My invite code is ${inviteCode} — enter it under Friends → Have a code?`,
@@ -83,12 +86,14 @@ export default function FriendsScreen({ navigation }) {
   const handleRedeemCode = async () => {
     const code = redeemValue.trim();
     if (!code || redeeming) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setRedeeming(true);
     setRedeemMessage(null);
     try {
       await refreshToken();
       const response = await redeemInviteCode(code);
       const accepted = response.data?.status === "ACCEPTED";
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setRedeemMessage({
         ok: true,
         text: accepted ? `You and ${response.data.username} are now friends!` : `Friend request sent to ${response.data.username}.`,
@@ -96,6 +101,7 @@ export default function FriendsScreen({ navigation }) {
       setRedeemValue("");
       loadFriends();
     } catch (err) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       const text = friendErrorMessage(err.response?.data?.error) ?? "Couldn't redeem that code — try again.";
       setRedeemMessage({ ok: false, text });
     } finally {
@@ -137,14 +143,17 @@ export default function FriendsScreen({ navigation }) {
   }, [query, refreshToken]);
 
   const handleAdd = async (userId) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setAddMessage(null);
     try {
       await refreshToken();
       const response = await sendFriendRequest(userId);
       const status = response.data?.status === "ACCEPTED" ? "ACCEPTED" : "PENDING";
+      if (status === "ACCEPTED") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setResults(prev => prev.map(row => (row.id === userId ? { ...row, friendship_status: status, requested_by_me: true } : row)));
       loadFriends();
     } catch (err) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setAddMessage(friendErrorMessage(err.response?.data?.error) ?? "Couldn't send that request — try again.");
     }
   };
@@ -153,11 +162,13 @@ export default function FriendsScreen({ navigation }) {
     try {
       await refreshToken();
       await acceptFriendRequest(id);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       loadFriends();
     } catch {}
   };
 
   const handleDecline = async (id) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     try {
       await refreshToken();
       await declineFriendRequest(id);
@@ -166,6 +177,7 @@ export default function FriendsScreen({ navigation }) {
   };
 
   const handleRemove = async (id) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       await refreshToken();
       await removeFriend(id);
