@@ -1,7 +1,7 @@
 // Stake amounts per duration — mirrors client getMissionStakes but is authoritative.
 // Red Zone (0–4am in the player's local time) halves the stake so the server, not the client, decides.
-const STAKE_BY_DURATION      = { 5: 250, 15: 1200, 30: 4000, 60: 10000, 90: 15800, 120: 30000 };
-const SESSION_CR_BY_DURATION = { 5:  25, 15:   60, 30:  120, 60:   220, 90: 320, 120:   420 };
+const STAKE_BY_DURATION      = { 5: 250, 10: 650, 15: 1200, 20: 2000, 30: 4000, 45: 6800, 60: 10000, 90: 15800, 120: 30000 };
+const SESSION_CR_BY_DURATION = { 5:  25, 10:  45, 15:   60, 20:   80, 30:  120, 45:  170, 60:   220, 90: 320, 120:   420 };
 
 // The hour of day (0-23) it is right now for a player in the given IANA timezone
 // (e.g. "Europe/Helsinki"). The Red Zone and Neural Clock windows are described to

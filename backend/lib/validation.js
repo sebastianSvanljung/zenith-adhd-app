@@ -37,7 +37,7 @@ function isValidEmailFormat(email) {
   return typeof email === "string" && email.length <= 320 && EMAIL_FORMAT.test(email);
 }
 
-const VALID_DURATIONS = new Set([5, 15, 30, 60, 90, 120]);
+const VALID_DURATIONS = new Set([5, 10, 15, 20, 30, 45, 60, 90, 120]);
 const VALID_SKILLS    = new Set([
   "LOGIC FLOW","VITALITY","NUTRITION","ENVIRONMENT","MOMENTUM",
   "LEARNING","LOGISTICS","CREATIVITY","DISCIPLINE","PRESENCE","RECOVERY","RESOLVE",

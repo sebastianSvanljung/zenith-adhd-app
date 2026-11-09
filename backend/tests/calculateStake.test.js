@@ -48,11 +48,28 @@ describe("calculateStake", () => {
 
   it("falls back to duration * 10 for an unknown duration", () => {
     jest.spyOn(Date.prototype, "getHours").mockReturnValue(12);
-    expect(calculateStake(45)).toBe(450);
+    expect(calculateStake(7)).toBe(70);
   });
 
   it("halves the fallback during REDZONE", () => {
     jest.spyOn(Date.prototype, "getHours").mockReturnValue(2);
-    expect(calculateStake(45)).toBe(225);
+    expect(calculateStake(7)).toBe(35);
+  });
+
+  // ── New stops added for the expanded duration picker ──────────────────────
+
+  it("returns 650 for a 10-minute session outside REDZONE", () => {
+    jest.spyOn(Date.prototype, "getHours").mockReturnValue(12);
+    expect(calculateStake(10)).toBe(650);
+  });
+
+  it("returns 2000 for a 20-minute session outside REDZONE", () => {
+    jest.spyOn(Date.prototype, "getHours").mockReturnValue(12);
+    expect(calculateStake(20)).toBe(2000);
+  });
+
+  it("returns 6800 for a 45-minute session outside REDZONE", () => {
+    jest.spyOn(Date.prototype, "getHours").mockReturnValue(12);
+    expect(calculateStake(45)).toBe(6800);
   });
 });

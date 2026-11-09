@@ -66,7 +66,7 @@ The TypeScript compiler also checks the app's JavaScript (`checkJs`), and CI fai
 
 ### Session economy
 
-A completed session pays XP plus a fixed credit reward by duration (5 min → 25 CR, 15 → 60, 30 → 120, 60 → 220, 90 → 320, 120 → 420). Sessions have a flat 25% chance to drop loot, which pays credits by rarity: Junk 50, Uncommon 150, Rare 350, Epic 700, Legendary 1,500, Mythic 3,500. Drop odds are identical for every tier.
+A completed session pays XP plus a fixed credit reward by duration (5 min → 25 CR, 10 → 45, 15 → 60, 20 → 80, 30 → 120, 45 → 170, 60 → 220, 90 → 320, 120 → 420). Sessions have a flat 25% chance to drop loot, which pays credits by rarity: Junk 50, Uncommon 150, Rare 350, Epic 700, Legendary 1,500, Mythic 3,500. Drop odds are identical for every tier.
 
 ### Neural Clock
 

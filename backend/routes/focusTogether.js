@@ -40,7 +40,7 @@ router.post("/api/focus-together/sessions", requireAuth, mutationLimiter, async 
 
   const parsedDuration = parseInt(durationMinutes);
   if (!VALID_DURATIONS.has(parsedDuration)) {
-    return res.status(400).json({ error: "Duration must be 5, 15, 30, 60, 90, or 120 minutes" });
+    return res.status(400).json({ error: "Duration must be 5, 10, 15, 20, 30, 45, 60, 90, or 120 minutes" });
   }
 
   const scheduledDate = new Date(scheduledAt);
