@@ -121,6 +121,10 @@ const SOFTWARE_APPLICATION_SCHEMA = {
   operatingSystem:  'iOS',
   description:      'Turn daily tasks into XP, loot drops, and real momentum. The gamified productivity system built for how your brain actually works.',
   url:              'https://tamiroapp.org',
+  sameAs: [
+    'https://www.instagram.com/tamiroapp/',
+    'https://www.tiktok.com/@tamiroapp',
+  ],
   offers: [
     { '@type': 'Offer', name: 'Free',  price: '0',    priceCurrency: 'EUR' },
     { '@type': 'Offer', name: 'Pro',   price: '4.99', priceCurrency: 'EUR' },
