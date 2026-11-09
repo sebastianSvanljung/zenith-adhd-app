@@ -9,7 +9,7 @@
 /* Begin PBXBuildFile section */
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		18860B0C7BA74AE5BDA5E5F3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 31CA5EEEDC774FF7BA6CEAA2 /* Assets.xcassets */; };
-		2998173A72744D0695BAD566 /* 833599__subquire__bright-synth-ping-ui-bell-tone.wav in Resources */ = {isa = PBXBuildFile; fileRef = 982EC24D726E4BBE8BF2BAFA /* 833599__subquire__bright-synth-ping-ui-bell-tone.wav */; };
+		2998173A72744D0695BAD566 /* notification-sound.wav in Resources */ = {isa = PBXBuildFile; fileRef = 982EC24D726E4BBE8BF2BAFA /* notification-sound.wav */; };
 		34D16F99D90A469C8C3B5C05 /* ZenithIconWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1FEB38698C04DD9AD133954 /* ZenithIconWidget.swift */; };
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
 		4AED5DC3CBD84DAB9F9AD749 /* Attributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCA3A39727AB445AA9422943 /* Attributes.swift */; };
@@ -67,7 +67,7 @@
 		7F664C64C8CBDDD21F2D2FA3 /* Pods-TamiroWidgets.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TamiroWidgets.debug.xcconfig"; path = "Target Support Files/Pods-TamiroWidgets/Pods-TamiroWidgets.debug.xcconfig"; sourceTree = "<group>"; };
 		825BC85AD32812FB57F62F4E /* Pods-Tamiro.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tamiro.debug.xcconfig"; path = "Target Support Files/Pods-Tamiro/Pods-Tamiro.debug.xcconfig"; sourceTree = "<group>"; };
 		96DB68964407ED21261A867A /* Pods-TamiroWidgets.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TamiroWidgets.release.xcconfig"; path = "Target Support Files/Pods-TamiroWidgets/Pods-TamiroWidgets.release.xcconfig"; sourceTree = "<group>"; };
-		982EC24D726E4BBE8BF2BAFA /* 833599__subquire__bright-synth-ping-ui-bell-tone.wav */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "833599__subquire__bright-synth-ping-ui-bell-tone.wav"; path = "Tamiro/833599__subquire__bright-synth-ping-ui-bell-tone.wav"; sourceTree = "<group>"; };
+		982EC24D726E4BBE8BF2BAFA /* notification-sound.wav */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "notification-sound.wav"; path = "Tamiro/notification-sound.wav"; sourceTree = "<group>"; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = Tamiro/SplashScreen.storyboard; sourceTree = "<group>"; };
 		B1FEB38698C04DD9AD133954 /* ZenithIconWidget.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = ZenithIconWidget.swift; path = ZenithIconWidget.swift; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
@@ -118,7 +118,7 @@
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
-				982EC24D726E4BBE8BF2BAFA /* 833599__subquire__bright-synth-ping-ui-bell-tone.wav */,
+				982EC24D726E4BBE8BF2BAFA /* notification-sound.wav */,
 				49727E56F79D32380057ABD4 /* PrivacyInfo.xcprivacy */,
 			);
 			name = Tamiro;
@@ -300,7 +300,7 @@
 				BB2F792D24A3F905000567C9 /* Expo.plist in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
-				2998173A72744D0695BAD566 /* 833599__subquire__bright-synth-ping-ui-bell-tone.wav in Resources */,
+				2998173A72744D0695BAD566 /* notification-sound.wav in Resources */,
 				DC8E9925A4B8593A5F4D3910 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

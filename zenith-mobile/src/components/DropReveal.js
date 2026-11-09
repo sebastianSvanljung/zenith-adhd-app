@@ -11,12 +11,12 @@ import { RARITY_COLORS, RARITY_EMBLEMS, rarityKeyOf } from "../constants/loot";
 import { shareViewAsImage } from "../utils/shareCard";
 import SparkBurst from "./SparkBurst";
 
-// One file per rarity, so a real distinct sound can replace any single file
-// later with zero code changes — right now they're all the same placeholder.
-// When real sounds get sourced, aim for the same escalation as everything
-// else here: something plain for Junk, something genuinely rich for Mythic.
+// Real, distinct sounds per rarity (confirmed non-placeholder — each file has
+// its own checksum). Junk deliberately has none: it's the "unvaluable" drop,
+// and silence is the natural bottom rung under Uncommon's quiet cue — matching
+// the same escalation SUSPENSE_MS/EMBLEM_SIZE/CELEBRATION_BY_RARITY already
+// use (Junk already gets the least suspense and the smallest emblem below).
 const LOOT_SOUND_SOURCE = {
-  junk:      require("../../assets/loot-sounds/junk.wav"),
   uncommon:  require("../../assets/loot-sounds/uncommon.wav"),
   rare:      require("../../assets/loot-sounds/rare.wav"),
   epic:      require("../../assets/loot-sounds/epic.wav"),
@@ -49,14 +49,17 @@ const CELEBRATION_BY_RARITY = {
 
 // Its own component because useAudioPlayer is a hook and each drop only ever
 // needs one file. Mounted from the start so the sound is loaded by the time the
-// emblem flips, and only played when `play` turns true.
+// emblem flips, and only played when `play` turns true. Junk (and any rarity
+// with no entry in LOOT_SOUND_SOURCE) has no source, so it simply stays silent
+// instead of falling back to another rarity's sound.
 function DropSound({ rarityKey, play }) {
-  const player = useAudioPlayer(LOOT_SOUND_SOURCE[rarityKey] ?? LOOT_SOUND_SOURCE.junk);
+  const source = LOOT_SOUND_SOURCE[rarityKey] ?? null;
+  const player = useAudioPlayer(source);
   useEffect(() => {
-    if (!play) return;
+    if (!play || !source) return;
     player.seekTo(0).catch(() => {});
     player.play();
-  }, [play]);
+  }, [play, source]);
   return null;
 }
 

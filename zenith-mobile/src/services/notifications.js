@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 
-const SOUND   = '833599__subquire__bright-synth-ping-ui-bell-tone.wav';
+const SOUND   = 'notification-sound.wav';
 const API_BASE = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:5000';
 
 Notifications.setNotificationHandler({

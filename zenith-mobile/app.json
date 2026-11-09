@@ -44,7 +44,7 @@
           "icon": "./assets/tamiro-icon-1024.png",
           "color": "#090c13",
           "sounds": [
-            "./assets/833599__subquire__bright-synth-ping-ui-bell-tone.wav"
+            "./assets/notification-sound.wav"
           ],
           "mode": "production"
         }
