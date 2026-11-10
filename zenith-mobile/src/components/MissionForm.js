@@ -222,9 +222,9 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
         onClose={() => setShowSkillPicker(false)}
       />
 
-      {/* Example tasks for selected skill */}
+      {/* What the selected skill actually covers */}
       {skill && (
-        <Text style={styles.skillHint}>e.g. {SKILL_INFO[skill]}</Text>
+        <Text style={styles.skillHint}>{SKILL_INFO[skill]}</Text>
       )}
 
       {/* Duration — tap or drag to set */}
