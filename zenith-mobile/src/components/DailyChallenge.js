@@ -6,17 +6,27 @@ import { CREDITS_ICON } from "../constants/currency";
 import { deviceLocalDate, challengeIndexFor } from "../utils/localDay";
 
 // metric drives which stat is used for progress:
-//   sessions → sessions_today (count of completed sessions)
+//   sessions → sessions_today (count of completed sessions, >=15min each)
 //   minutes  → minutes_today  (total minutes logged today)
-//   skills   → skills_today   (distinct skills trained today)
+//   skills   → skills_today   (distinct skills trained today, >=15min sessions)
+//
+// Text/target/metric mirror backend/lib/dailyChallenge.js — keep both in sync if the
+// list ever changes. The credit reward is NOT duplicated here: it comes from the
+// server as the rewardCredits prop (user.daily_challenge_reward), so the amount is
+// never hand-kept in sync in two places on top of the text.
 const CHALLENGES = [
-  { text: "Complete 3 sessions today",  target: 3,  metric: "sessions" },
-  { text: "Log 60 minutes of focus",    target: 60, metric: "minutes"  },
-  { text: "Log 30 minutes of focus",    target: 30, metric: "minutes"  },
-  { text: "Train 3 different skills",   target: 3,  metric: "skills"   },
-  { text: "Complete 5 sessions today",  target: 5,  metric: "sessions" },
-  { text: "Log 90 minutes of focus",    target: 90, metric: "minutes"  },
-  { text: "Log 60 minutes of focus",    target: 60, metric: "minutes"  },
+  { text: "Complete 2 sessions today",  target: 2,   metric: "sessions" },
+  { text: "Complete 3 sessions today",  target: 3,   metric: "sessions" },
+  { text: "Complete 4 sessions today",  target: 4,   metric: "sessions" },
+  { text: "Log 15 minutes of focus",    target: 15,  metric: "minutes"  },
+  { text: "Log 30 minutes of focus",    target: 30,  metric: "minutes"  },
+  { text: "Log 45 minutes of focus",    target: 45,  metric: "minutes"  },
+  { text: "Log 60 minutes of focus",    target: 60,  metric: "minutes"  },
+  { text: "Log 90 minutes of focus",    target: 90,  metric: "minutes"  },
+  { text: "Log 120 minutes of focus",   target: 120, metric: "minutes"  },
+  { text: "Train 2 different skills",   target: 2,   metric: "skills"   },
+  { text: "Train 3 different skills",   target: 3,   metric: "skills"   },
+  { text: "Train 4 different skills",   target: 4,   metric: "skills"   },
 ];
 
 // The server picks today's challenge for the player's own date and sends its index, so
@@ -29,7 +39,7 @@ function getTodayChallenge(challengeIndex, today) {
 
 export default function DailyChallenge({
   sessionsToday = 0, minutesToday = 0, skillsToday = 0, claimedToday, onClaim,
-  challengeIndex = null, today = null,
+  challengeIndex = null, today = null, rewardCredits = null,
 }) {
   const { accentColor } = useTheme();
   const [claiming,      setClaiming]      = useState(false);
@@ -65,7 +75,9 @@ export default function DailyChallenge({
         <Text style={styles.eyebrow}>DAILY CHALLENGE</Text>
         {claimed
           ? <Text style={styles.doneBadge}>✓ CLAIMED</Text>
-          : <Text style={styles.reward} accessibilityLabel="150 Credits">{CREDITS_ICON} +150</Text>
+          : rewardCredits != null && (
+              <Text style={styles.reward} accessibilityLabel={`${rewardCredits} Credits`}>{CREDITS_ICON} +{rewardCredits}</Text>
+            )
         }
       </View>
 
@@ -91,7 +103,7 @@ export default function DailyChallenge({
           >
             {claiming
               ? <ActivityIndicator size="small" color="#030712" />
-              : <Text style={styles.claimTxt}>CLAIM {CREDITS_ICON} +150</Text>
+              : <Text style={styles.claimTxt}>CLAIM {CREDITS_ICON} +{rewardCredits ?? "…"}</Text>
             }
           </TouchableOpacity>
         )}
@@ -155,9 +167,6 @@ const styles = StyleSheet.create({
     height:          "100%",
     backgroundColor: "#22d3ee",
     borderRadius:    2,
-  },
-  barDone: {
-    backgroundColor: "#34d399",
   },
 
   footer: {

@@ -36,7 +36,8 @@ describe("the challenge for a player's own date", () => {
   });
 
   it("picks the same challenge for the same date", () => {
-    expect(getTodayChallenge("2026-09-26")).toBe(CHALLENGES[3]);
+    // Day-of-year 269 % CHALLENGES.length (12) = 5.
+    expect(getTodayChallenge("2026-09-26")).toBe(CHALLENGES[269 % CHALLENGES.length]);
   });
 
   it("falls back to today in UTC when no date is given", () => {

@@ -20,8 +20,8 @@ describe("getTodayChallenge", () => {
     expect(getTodayChallenge()).toEqual(CHALLENGES[2]);
   });
 
-  it("wraps around after 7 days, landing back on the same challenge as Jan 1", () => {
-    jest.useFakeTimers().setSystemTime(new Date("2026-01-08T00:00:00Z"));
+  it("wraps around after 12 days, landing back on the same challenge as Jan 1", () => {
+    jest.useFakeTimers().setSystemTime(new Date("2026-01-13T00:00:00Z"));
     expect(getTodayChallenge()).toEqual(CHALLENGES[1]);
   });
 

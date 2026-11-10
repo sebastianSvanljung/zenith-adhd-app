@@ -6,7 +6,7 @@ const { mutationLimiter } = require("../lib/rateLimiters.js");
 const { pushUserPatch } = require("../lib/realtime.js");
 const { isReservedUsername } = require("../lib/validation.js");
 const { LOCAL_TODAY, LOCAL_COMPLETED_DAY, LOCAL_TODAY_TEXT } = require("../lib/localDay.js");
-const { challengeIndexFor } = require("../lib/dailyChallenge.js");
+const { challengeIndexFor, CHALLENGES } = require("../lib/dailyChallenge.js");
 const { captureException } = require("../analytics.js");
 
 const router = express.Router();
@@ -93,7 +93,7 @@ router.get("/user/:externalId", requireAuth, async (req, res) => {
               ${LOCAL_TODAY_TEXT}         AS local_today,
               (SELECT COUNT(*) FROM tasks
                WHERE user_id::text = users.id::text
-                 AND status = 'SUCCESS' AND credited_minutes > 0
+                 AND status = 'SUCCESS' AND credited_minutes >= 15
                  AND ${LOCAL_COMPLETED_DAY} = ${LOCAL_TODAY}) AS sessions_today,
               (SELECT COALESCE(SUM(credited_minutes), 0) FROM tasks
                WHERE user_id::text = users.id::text
@@ -101,7 +101,7 @@ router.get("/user/:externalId", requireAuth, async (req, res) => {
                  AND ${LOCAL_COMPLETED_DAY} = ${LOCAL_TODAY}) AS minutes_today,
               (SELECT COUNT(DISTINCT skill_id) FROM tasks
                WHERE user_id::text = users.id::text
-                 AND status = 'SUCCESS' AND credited_minutes > 0
+                 AND status = 'SUCCESS' AND credited_minutes >= 15
                  AND ${LOCAL_COMPLETED_DAY} = ${LOCAL_TODAY}) AS skills_today,
               CASE
                 WHEN streak_last_updated IS NULL THEN 0
@@ -152,7 +152,9 @@ router.get("/user/:externalId", requireAuth, async (req, res) => {
       [activeUser.id],
     );
     activeUser.mastery = activeMasteryRes.rows;
-    activeUser.daily_challenge_index = challengeIndexFor(activeUser.local_today);
+    const dailyChallengeIndex = challengeIndexFor(activeUser.local_today);
+    activeUser.daily_challenge_index  = dailyChallengeIndex;
+    activeUser.daily_challenge_reward = CHALLENGES[dailyChallengeIndex % CHALLENGES.length].reward;
 
     res.json(activeUser);
   } catch (err) {

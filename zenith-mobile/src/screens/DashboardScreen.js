@@ -28,7 +28,10 @@ import { FONTS } from "../constants/fonts";
 import { RADIUS } from "../constants/layout";
 import { CREDITS_ICON } from "../constants/currency";
 
-/** @returns {{ icon: import("../types").IoniconName, text: string, color: string } | null} */
+// severity drives how loud the badge reads: "alert" for a real active penalty
+// (the only one that pulses — it's reporting a live state, not decorating),
+// "boost" for a positive-but-routine window, "neutral" for everything else.
+/** @returns {{ icon: import("../types").IoniconName, text: string, color: string, severity: "alert" | "boost" | "neutral" } | null} */
 function getContextHint(user) {
   const hour             = new Date().getHours();
   const streak           = user?.streak ?? 0;
@@ -37,18 +40,18 @@ function getContextHint(user) {
 
   // Re-entry greeting takes priority — a gap of 3+ days means showing anything
   // else first (Red Zone, streak count) would feel tone-deaf.
-  if (daysSinceLast >= 3) return { icon: "hand-right-outline", text: "Good to have you back, One session at a time!", color: "#22d3ee" };
+  if (daysSinceLast >= 3) return { icon: "hand-right-outline", text: "You're back. Let's go.", color: "#22d3ee", severity: "neutral" };
 
   // Grace state — streak is frozen, one session saves it.
-  if (inGrace && streak > 0) return { icon: "hourglass-outline", text: `Your ${streak}-day streak is on hold. Complete one session to save it.`, color: "#fb923c" };
+  if (inGrace && streak > 0) return { icon: "hourglass-outline", text: `Your ${streak}-day streak is on hold — one session saves it.`, color: "#fb923c", severity: "neutral" };
 
-  if (hour >= 0  && hour < 5)  return { icon: "warning-outline", text: "Red Zone active — rewards halved.",      color: WINDOW_COLORS.redZone };
-  if (hour >= 8  && hour < 11) return { icon: "sunny-outline",   text: "Peak window. Best XP until 11am.",        color: WINDOW_COLORS.peak };
-  if (hour >= 22)               return { icon: "moon-outline",   text: "Hyperfocus window. Best XP of the day.", color: WINDOW_COLORS.hyperfocus };
+  if (hour >= 0  && hour < 5)  return { icon: "warning-outline", text: "Red Zone. Rewards are cut in half until 5AM.",   color: WINDOW_COLORS.redZone,   severity: "alert" };
+  if (hour >= 8  && hour < 11) return { icon: "sunny-outline",   text: "Peak window — best XP until 11AM.",              color: WINDOW_COLORS.peak,       severity: "boost" };
+  if (hour >= 22)               return { icon: "moon-outline",   text: "Hyperfocus window. The best XP of the day.",    color: WINDOW_COLORS.hyperfocus, severity: "boost" };
   // Filled vs outline flame mirrors the app's own active/muted icon convention
   // elsewhere (e.g. the skill picker) — a 7+ day streak reads as more established.
-  if (streak >= 7)              return { icon: "flame",         text: `${streak}-day streak. Don't break it.`,  color: "#fb923c" };
-  if (streak >= 3)              return { icon: "flame-outline", text: `${streak}-day streak. Keep it going.`,   color: "#fb923c" };
+  if (streak >= 7)              return { icon: "flame",         text: `${streak}-day streak. Don't blow it now.`, color: "#fb923c", severity: "neutral" };
+  if (streak >= 3)              return { icon: "flame-outline", text: `${streak}-day streak — keep it going.`,    color: "#fb923c", severity: "neutral" };
   return null;
 }
 
@@ -239,6 +242,24 @@ export default function DashboardScreen() {
   const hint         = getContextHint(user);
   const reduceMotion = useReducedMotion();
   const waveRotation = useRef(new Animated.Value(0)).current;
+  const redZonePulse = useRef(new Animated.Value(1)).current;
+
+  // The Red Zone dot pulses because it's reporting a real, currently-active
+  // state — rewards actually are halved right now — not decorating an idle
+  // screen. The one looping animation on this screen, and it earns the
+  // exception: it stops the instant severity isn't "alert", so it never runs
+  // for Peak/Hyperfocus/streak, only for the one state that's a live penalty.
+  useEffect(() => {
+    if (hint?.severity !== "alert" || reduceMotion) { redZonePulse.setValue(1); return; }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(redZonePulse, { toValue: 0.35, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
+        Animated.timing(redZonePulse, { toValue: 1,    duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [hint?.severity, reduceMotion]);
 
   // Re-entry hand icon waves hello a couple of times, then settles — a one-off
   // gesture, not a persistent loop, so it reads as a greeting and not a tic.
@@ -260,8 +281,8 @@ export default function DashboardScreen() {
   const handleDailyChallengeClaim = async () => {
     try {
       await refreshToken();
-      await claimDailyChallenge();
-      addNotification({ type: "success", message: `${CREDITS_ICON} +150 Credits — challenge complete!` });
+      const res = await claimDailyChallenge();
+      addNotification({ type: "success", message: `${CREDITS_ICON} +${res.data.credits_earned} Credits — challenge complete!` });
       await fetchUser();
     } catch (err) {
       if (err.response?.status === 409) {
@@ -346,9 +367,14 @@ export default function DashboardScreen() {
           <StatHUD user={user} accentColor={accentColor} />
         </View>
 
-        {/* Context hint — only shown during notable windows or active streaks */}
+        {/* Context hint — a real status badge, weight scaled to severity, not
+            flat text regardless of whether it's an active penalty or a streak FYI. */}
         {hint && (
-          <View style={styles.hint}>
+          <View style={[
+            styles.hintBadge,
+            hint.severity === "alert" && { borderColor: hint.color + "55", backgroundColor: hint.color + "14" },
+            hint.severity === "boost" && { borderColor: hint.color + "40", backgroundColor: hint.color + "0f" },
+          ]}>
             {hint.icon === "hand-right-outline" ? (
               <Animated.View style={{
                 transform: [{
@@ -357,10 +383,16 @@ export default function DashboardScreen() {
               }}>
                 <Ionicons name={hint.icon} size={14} color={hint.color ?? accentColor} />
               </Animated.View>
+            ) : hint.severity === "alert" ? (
+              <Animated.View style={[styles.hintDot, { backgroundColor: hint.color, opacity: redZonePulse }]} />
             ) : (
               <Ionicons name={hint.icon} size={14} color={hint.color ?? accentColor} />
             )}
-            <Text style={[styles.hintText, { color: hint.color ?? COLORS.text }]}>{hint.text}</Text>
+            <Text style={[
+              styles.hintText,
+              { color: hint.color ?? COLORS.text },
+              hint.severity === "alert" && styles.hintTextAlert,
+            ]}>{hint.text}</Text>
           </View>
         )}
 
@@ -402,6 +434,7 @@ export default function DashboardScreen() {
           claimedToday={claimedToday}
           onClaim={handleDailyChallengeClaim}
           challengeIndex={user?.daily_challenge_index ?? null}
+          rewardCredits={user?.daily_challenge_reward ?? null}
           today={today}
         />
 
@@ -447,8 +480,21 @@ const styles = StyleSheet.create({
   scroll:        { flex: 1 },
   scrollContent: { padding: 16, gap: 14, paddingBottom: 40 },
 
-  hint: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  hintText: { color: COLORS.textMuted, fontSize: 13, fontFamily: FONTS.semiBold },
+  hintBadge: {
+    flexDirection:     "row",
+    alignItems:        "center",
+    justifyContent:    "center",
+    gap:               8,
+    paddingVertical:   8,
+    paddingHorizontal: 12,
+    borderRadius:      10,
+    borderWidth:       1,
+    borderColor:       "rgba(255,255,255,0.06)",
+    backgroundColor:   "rgba(255,255,255,0.03)",
+  },
+  hintDot:       { width: 7, height: 7, borderRadius: 4 },
+  hintText:      { color: COLORS.textMuted, fontSize: 13, fontFamily: FONTS.semiBold },
+  hintTextAlert: { fontFamily: FONTS.bold },
 
   sectionLabel: {
     color:         "rgba(255,255,255,0.55)",

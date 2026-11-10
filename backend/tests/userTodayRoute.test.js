@@ -10,6 +10,7 @@ jest.mock("../lib/realtime.js", () => ({ pushUserPatch: jest.fn().mockResolvedVa
 
 const pool = require("../lib/db.js");
 const router = require("../routes/users.js");
+const { CHALLENGES } = require("../lib/dailyChallenge.js");
 const { startRouteServer } = require("./helpers/startRouteServer.js");
 
 let server;
@@ -31,7 +32,10 @@ describe("GET /user/:externalId — the player's own day", () => {
     const body = await response.json();
 
     expect(body.local_today).toBe("2026-09-26");
-    expect(body.daily_challenge_index).toBe(3);
+    // Day-of-year 269 % CHALLENGES.length (12) = 5.
+    const expectedIndex = 269 % CHALLENGES.length;
+    expect(body.daily_challenge_index).toBe(expectedIndex);
+    expect(body.daily_challenge_reward).toBe(CHALLENGES[expectedIndex].reward);
   });
 
   it("works out today's counters and the seven-day strip on the player's own calendar day", async () => {
