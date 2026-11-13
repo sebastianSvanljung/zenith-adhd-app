@@ -110,10 +110,16 @@ export default function DurationSlider({ stops, value, onChange, color }) {
     onChangeRef.current(stopsRef.current[index].mins);
   };
 
+  const finishDrag = () => {
+    draggingRef.current = false;
+    commitIndex(previewIndexRef.current);
+  };
+
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder:  () => true,
+      onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (evt) => {
         draggingRef.current = true;
         previewAtX(evt.nativeEvent.locationX);
@@ -121,10 +127,8 @@ export default function DurationSlider({ stops, value, onChange, color }) {
       onPanResponderMove: (evt) => {
         previewAtX(evt.nativeEvent.locationX);
       },
-      onPanResponderRelease: () => {
-        draggingRef.current = false;
-        commitIndex(previewIndexRef.current);
-      },
+      onPanResponderRelease:   finishDrag,
+      onPanResponderTerminate: finishDrag,
     }),
   ).current;
 
