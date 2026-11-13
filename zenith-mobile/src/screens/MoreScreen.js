@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import ScreenHeader from "../components/ScreenHeader";
 import IconLabel from "../components/IconLabel";
+import SoftGlow from "../components/SoftGlow";
 import { useUser } from "../context/UserContext";
 import { useTheme } from "../context/ThemeContext";
 import { fetchInviteCode } from "../services/api";
@@ -70,11 +71,13 @@ export default function MoreScreen({ navigation }) {
         {groups.map((group, groupIndex) => (
           <View key={groupIndex} style={styles.group}>
             {group.label && (
-              <View style={styles.groupHeader} accessibilityRole="header">
-                <IconLabel icon={/** @type {import("../types").IoniconName} */ (group.icon)} textStyle={styles.groupLabel}>
-                  {group.label}
-                </IconLabel>
-              </View>
+              <SoftGlow>
+                <View accessibilityRole="header">
+                  <IconLabel icon={/** @type {import("../types").IoniconName} */ (group.icon)} textStyle={styles.groupLabel}>
+                    {group.label}
+                  </IconLabel>
+                </View>
+              </SoftGlow>
             )}
             <View style={styles.list}>
               {group.rows.map(row => (
@@ -93,14 +96,14 @@ export default function MoreScreen({ navigation }) {
                     <Ionicons name={/** @type {import("../types").IoniconName} */ (row.icon)} size={20} color={accentColor || COLORS.accent} />
                     <Text style={styles.rowLabel}>{row.label}</Text>
                     {row.proOnly && !isProPlus && (
-                      <View style={[styles.proTag, { borderColor: (accentColor || COLORS.accent) + "55" }]}>
-                        <Text style={[styles.proTagText, { color: accentColor || COLORS.accent }]}>PRO</Text>
+                      <View style={[styles.proTag, { backgroundColor: accentColor || COLORS.accent, borderColor: accentColor || COLORS.accent }]}>
+                        <Text style={styles.proTagText}>PRO</Text>
                       </View>
                     )}
                   </View>
                   <View style={styles.rowRight}>
                     {row.badge && <View style={[styles.dot, { backgroundColor: accentColor || COLORS.accent }]} />}
-                    <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.55)" />
+                    <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.8)" />
                   </View>
                 </TouchableOpacity>
               ))}
@@ -114,14 +117,13 @@ export default function MoreScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   root:    { flex: 1, backgroundColor: "transparent" },
-  content: { padding: 16, gap: 20 },
+  content: { padding: 16, gap: 8 },
 
-  group:      { gap: 8 },
-  groupHeader: { paddingLeft: 4 },
+  group:      { gap: 0 },
   // The same small section label History, Insights and Shop use.
   groupLabel: {
-    color:         COLORS.textMuted,
-    fontSize:      11,
+    color:         "#ffffff",
+    fontSize:      12,
     letterSpacing: 2,
     textTransform: "uppercase",
     fontFamily:    FONTS.bold,
@@ -132,7 +134,7 @@ const styles = StyleSheet.create({
     flexDirection:     "row",
     alignItems:        "center",
     justifyContent:    "space-between",
-    backgroundColor:   SURFACE.card,
+    backgroundColor:   SURFACE.readable,
     borderWidth:       1,
     borderColor:       SURFACE.cardBorder,
     borderRadius:      RADIUS.medium,
@@ -147,7 +149,8 @@ const styles = StyleSheet.create({
     paddingVertical:   2,
   },
   proTagText: {
-    fontSize:      9,
+    color:         COLORS.onAccent,
+    fontSize:      10,
     fontFamily:    FONTS.monoBold,
     letterSpacing: 0.5,
   },

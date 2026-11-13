@@ -173,7 +173,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
       {/* Saved templates — everyone gets at least one, see TIER_MAX_TEMPLATES */}
       {templates.length > 0 && (
         <>
-          <Text style={[styles.sectionLabel, { color: accentColor, borderBottomColor: accentColor + "38" }]}>QUICK START</Text>
+          <Text style={[styles.sectionLabel, { color: accentColor, borderColor: accentColor + "55", backgroundColor: accentColor + "14" }]}>QUICK START</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.skillRow}>
             {templates.map(template => (
               <TemplateChip
@@ -199,7 +199,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
         returnKeyType="done"
       />
 
-      <Text style={[styles.sectionLabel, { color: accentColor, borderBottomColor: accentColor + "38" }]}>SKILL</Text>
+      <Text style={[styles.sectionLabel, { color: accentColor, borderColor: accentColor + "55", backgroundColor: accentColor + "14" }]}>SKILL</Text>
       <TouchableOpacity
         style={[styles.skillPickerBtn, { borderColor: SKILL_COLORS[skill.toUpperCase()] + "55" }]}
         onPress={() => setShowSkillPicker(true)}
@@ -228,7 +228,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
       )}
 
       {/* Duration — tap or drag to set */}
-      <Text style={[styles.sectionLabel, { color: accentColor, borderBottomColor: accentColor + "38" }]}>DURATION</Text>
+      <Text style={[styles.sectionLabel, { color: accentColor, borderColor: accentColor + "55", backgroundColor: accentColor + "14" }]}>DURATION</Text>
       <DurationSlider
         stops={DURATIONS}
         value={duration}
@@ -308,15 +308,16 @@ const styles = StyleSheet.create({
   },
 
   sectionLabel: {
-    fontFamily:     FONTS.monoBold,
-    fontSize:       11,
-    fontWeight:     "900",
-    letterSpacing:  3,
-    textTransform:  "uppercase",
-    textAlign:      "center",
-    paddingBottom:  6,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(34,211,238,0.22)",
+    fontFamily:        FONTS.monoBold,
+    fontSize:          12,
+    letterSpacing:     3,
+    textTransform:     "uppercase",
+    textAlign:         "center",
+    alignSelf:         "center",
+    paddingVertical:   5,
+    paddingHorizontal: 14,
+    borderRadius:      20,
+    borderWidth:       1,
   },
 
   skillRow: {

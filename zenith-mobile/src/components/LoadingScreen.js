@@ -100,6 +100,10 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontFamily: FONTS.bold,
     letterSpacing: 6,
+    alignSelf: "stretch",
+    textAlign: "center",
+    paddingLeft: 18,
+    paddingRight: 12,
   },
   dot: {
     width: 6,
