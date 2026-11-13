@@ -8,6 +8,7 @@ export const COLORS = {
   gold:       "#fbbf24",
   red:        "#ef4444",
   green:      "#22c55e",
+  onAccent:   "#030712",
 };
 
 // The three Neural Clock windows. One place, so the Dashboard hint line and the
