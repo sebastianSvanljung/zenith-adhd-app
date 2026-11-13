@@ -40,7 +40,7 @@ function getContextHint(user) {
 
   // Re-entry greeting takes priority — a gap of 3+ days means showing anything
   // else first (Red Zone, streak count) would feel tone-deaf.
-  if (daysSinceLast >= 3) return { icon: "hand-right-outline", text: "You're back. Let's go.", color: "#22d3ee", severity: "neutral" };
+  if (daysSinceLast >= 3) return { icon: "hand-right-outline", text: "Welcome back! Start small, it all counts.", color: "#22d3ee", severity: "neutral" };
 
   // Grace state — streak is frozen, one session saves it.
   if (inGrace && streak > 0) return { icon: "hourglass-outline", text: `Your ${streak}-day streak is on hold — one session saves it.`, color: "#fb923c", severity: "neutral" };
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
     backgroundColor:   "rgba(255,255,255,0.03)",
   },
   hintDot:       { width: 7, height: 7, borderRadius: 4 },
-  hintText:      { color: COLORS.textMuted, fontSize: 13, fontFamily: FONTS.semiBold },
+  hintText:      { color: COLORS.textMuted, fontSize: 13, fontFamily: FONTS.semiBold, flexShrink: 1, textAlign: "center" },
   hintTextAlert: { fontFamily: FONTS.bold },
 
   sectionLabel: {
