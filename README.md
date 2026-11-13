@@ -20,7 +20,7 @@ Live at [tamiroapp.org](https://tamiroapp.org) · Mobile on the App Store (Live 
 | Analytics   | PostHog (EU region), server-side events only                 |
 | Email       | Resend                                                       |
 | Hosting     | Railway (API + DB) + Vercel (web)                            |
-| CI          | GitHub Actions — Jest, build, typecheck and lint gates        |
+| CI          | GitHub Actions — backend and mobile Jest, website build and lint, mobile typecheck |
 
 ---
 
@@ -38,7 +38,7 @@ The backend is a single Express service in front of PostgreSQL. All writes go th
 
 The economy is deliberately server-authoritative. XP, credits, loot rolls and streak state are all computed on the backend — the client submits a request to complete a session and receives the result. A modified client cannot alter a balance, because it never calculates one.
 
-The TypeScript compiler also checks the app's JavaScript (`checkJs`), and CI fails on any type error.
+The TypeScript compiler also checks the app's JavaScript (`checkJs`), and CI fails on any type error. The mobile app has its own Jest suite (`jest-expo` and React Native Testing Library, in `zenith-mobile/__tests__`) for components and gestures. Pure helper functions are written as plain CommonJS so the backend's Jest can test them too, and CI runs both suites.
 
 ---
 
@@ -54,7 +54,7 @@ The TypeScript compiler also checks the app's JavaScript (`checkJs`), and CI fai
 - **Races**: starting a scheduled session locks the session row before anything is created, so a double tap or two devices cannot produce two staked sessions. The re-roll cap and cut-off are conditions of the same `UPDATE` that makes the change.
 - **Client-reported values**: the timezone a phone reports decides which Neural Clock window a session starts in, so it must be a real zone the database understands, and it can change at most once every 24 hours. Anything the server can decide itself — a scheduled session's skill, its title, its stake — is never taken from the client.
 - **Kill switch**: a native app cannot be patched over the air, so the riskiest new behaviour, starting a session automatically, can be switched off for every user from the server (`FOCUS_TOGETHER_AUTOSTART=false`) without a release.
-- **Secrets**: all credentials live in `.env` or Railway environment variables. The repository contains no keys, tokens, or database URLs.
+- **Secrets**: no keys, tokens or database credentials are stored in the repository.
 - **Webhooks**: the RevenueCat webhook checks a bearer secret before any payload is trusted.
 - **Headers**: Helmet on the API; HSTS, nosniff, frame-deny, Referrer-Policy and Permissions-Policy on the web front end.
 - **Analytics privacy**: events are emitted server-side and carry only numbers and short enums — duration, skill, rarity, tier. A guard rejects any property whose name suggests user-authored content, recurses into nested objects, and refuses strings over 64 characters on the assumption that free text is not an identifier. Task titles are the user's own words and never leave the server. Covered by tests.
@@ -80,7 +80,7 @@ The hour that counts is the player's own local hour, from their stored timezone,
 
 ### Streak system
 
-Consecutive days of completed sessions build a streak, which pays a flat credit bonus and unlocks milestone rewards at 7, 14, 30, 60 and 100 days. Missing a day resets it, judged by the player's own calendar date rather than a rolling 24 hours. PRO users get a streak shield that absorbs one missed day; ELITE shields replenish automatically.
+Consecutive days of completed sessions build a streak, which pays a flat credit bonus and unlocks milestone rewards at 7, 14, 30, 60 and 100 days. Missing a day resets it, judged by the player's own calendar date rather than a rolling 24 hours. Every tier earns a streak shield at 30 days, which absorbs one missed day; Free and PRO earn it back with another 30-day streak, while ELITE's replenishes automatically.
 
 ### Daily challenge
 
@@ -88,7 +88,9 @@ One rotating goal per day — sessions completed, minutes focused, or distinct s
 
 ### Loot and shop
 
-Credits are spent in the shop on sky themes that change the entire visual backdrop, and on Streak Rescue (550 CR), which revives a broken streak to 1. Every theme is purchasable by every tier; only the streak shield is tier-exclusive.
+Credits are spent in the shop on sky themes that change the entire visual backdrop, and on Streak Rescue (550 CR), which revives a broken streak to 1. Every theme is purchasable by every tier. The streak shield is not sold; it is earned at a 30-day streak (see Monetization).
+
+Tapping a theme you don't own previews it live for ten seconds, and buying is a separate button in that preview, so credits are never spent by a stray tap, even on a theme you can already afford.
 
 Loot is revealed on the same session-complete screen as the XP count-up and the skill bar filling: a gift box opens in the rarity's own color, and the rarer the drop, the longer the suspense and the bigger the celebration (sparks, haptic pulses).
 
@@ -160,6 +162,8 @@ Home Screen and Lock Screen widgets built with WidgetKit, plus an ActivityKit Li
 ### Solar backdrop
 
 The background renders a live sky that transitions through dawn, day, golden hour, dusk and night against the device clock. Animation is restricted to `transform` and `opacity` — no filters, no canvas — to hold 60fps on low-end devices.
+
+Because the sky changes colour through the day and with every theme, text has to be proven readable against it, not judged by eye. The standard is a calculated contrast of 4.5:1 across all 12 themes, the full day and every vertical position, including a bright sun disc directly behind the text. Text with nothing behind it sits on a soft glow (`SoftGlow` for short labels, `SoftScrim` for long lines), cards use `SURFACE.readable`, and buttons pair a solid accent fill with `COLORS.onAccent`. Accent-coloured text is not used on dark surfaces, since it fails on the darker themes. This is applied to the Shop and More screens so far.
 
 ---
 
