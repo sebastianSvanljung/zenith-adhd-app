@@ -11,12 +11,18 @@ import { fetchShopState, purchaseCosmetic, purchaseConsumable } from "../service
 import { LinearGradient } from "expo-linear-gradient";
 import ScreenHeader from "../components/ScreenHeader";
 import IconLabel from "../components/IconLabel";
+import SoftScrim from "../components/SoftScrim";
+import SoftGlow from "../components/SoftGlow";
 import { skyGradientFor, mixHex } from "../utils/themePreview";
 import { SURFACE } from "../constants/layout";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
 import onboardingRefs from "../utils/onboardingRefs";
+
+const SHIELD_BLUE      = "#3b82f6";
+const READABLE_SURFACE = SURFACE.readable;
+const ON_ACCENT_TEXT   = COLORS.onAccent;
 
 const CONSUMABLES = [
   {
@@ -115,6 +121,9 @@ export default function ShopScreen() {
     try {
       await refreshToken();
       await purchaseCosmetic(item.id);
+      if (previewTimer.current) clearTimeout(previewTimer.current);
+      setPreviewId(null);
+      realThemeRef.current = item.id;
       setOwned(prev => [...prev, item.id]);
       fetchUser();
       setFeedback({ ok: true, msg: `${item.label} unlocked!` });
@@ -211,19 +220,24 @@ export default function ShopScreen() {
     return (
       <SafeAreaView style={styles.root}>
         <View style={styles.errorState}>
-          <Ionicons name="storefront-outline" size={32} color="rgba(255,255,255,0.2)" style={styles.errorIcon} />
-          <Text style={styles.errorText}>Couldn't load the shop</Text>
-          <Text style={styles.errorSub}>Check your connection and try again</Text>
-          <TouchableOpacity
-            style={[styles.retryBtn, { borderColor: accentColor + "55" }]}
-            onPress={() => setRetryKey(previousKey => previousKey + 1)}
-          >
-            <Text style={[styles.retryTxt, { color: accentColor }]}>Try again</Text>
-          </TouchableOpacity>
+          <View style={styles.errorCard}>
+            <Ionicons name="storefront-outline" size={32} color="rgba(255,255,255,0.6)" style={styles.errorIcon} />
+            <Text style={styles.errorText}>Couldn't load the shop</Text>
+            <Text style={styles.errorSub}>Check your connection and try again</Text>
+            <TouchableOpacity
+              style={[styles.retryBtn, { backgroundColor: accentColor, borderColor: accentColor }]}
+              onPress={() => setRetryKey(previousKey => previousKey + 1)}
+            >
+              <Text style={styles.retryTxt}>Try again</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </SafeAreaView>
     );
   }
+
+  const previewedItem   = THEMES.find(theme => theme.id === previewId);
+  const canBuyPreviewed = Boolean(previewedItem && !isUnlocked(previewedItem, owned) && credits >= previewedItem.price);
 
   return (
     <SafeAreaView style={styles.root}>
@@ -235,21 +249,34 @@ export default function ShopScreen() {
       </ScreenHeader>
 
       {/* Preview banner */}
-      {previewId && (
-        <View style={styles.previewBanner}>
-          <Text style={[styles.previewBannerText, { color: accentColor }]}>
-            Previewing — tap again to exit
+      {previewedItem && (
+        <SoftScrim style={styles.previewBanner}>
+          <Text style={styles.previewBannerText}>
+            Previewing {previewedItem.label}, tap it again to exit
           </Text>
-        </View>
+          {canBuyPreviewed && (
+            <TouchableOpacity
+              style={[styles.previewBuyButton, { borderColor: accentColor, backgroundColor: accentColor }]}
+              onPress={() => handleBuyTheme(previewedItem)}
+              accessibilityRole="button"
+              accessibilityLabel={`Buy ${previewedItem.label} theme for ${previewedItem.price} credits`}
+            >
+              <Text style={styles.previewBuyText}>
+                Buy for {CREDITS_ICON} {previewedItem.price}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </SoftScrim>
       )}
 
       {/* Feedback toast */}
       {feedback && !previewId && (
-        <View style={[styles.toast, { borderColor: feedback.ok ? accentColor + "66" : "#ef444466" }]}>
-          <Text style={[styles.toastTxt, { color: feedback.ok ? accentColor : "#ef4444" }]}>
-            {feedback.msg}
-          </Text>
-        </View>
+        <SoftScrim style={styles.toast}>
+          <View style={styles.toastRow}>
+            <View style={[styles.toastDot, { backgroundColor: feedback.ok ? accentColor : COLORS.red }]} />
+            <Text style={styles.toastTxt}>{feedback.msg}</Text>
+          </View>
+        </SoftScrim>
       )}
 
       <ScrollView
@@ -261,7 +288,9 @@ export default function ShopScreen() {
       >
 
         {/* ── THEMES ──────────────────────────────────────────────────────── */}
-        <IconLabel icon="color-palette-outline" textStyle={styles.sectionLabel}>THEMES</IconLabel>
+        <SoftGlow>
+          <IconLabel icon="color-palette-outline" textStyle={styles.sectionLabel}>THEMES</IconLabel>
+        </SoftGlow>
         <View style={styles.themeGrid}>
           {THEMES.map(item => {
             const themeData  = THEME_DATA[item.id] ?? THEME_DATA.default;
@@ -276,13 +305,12 @@ export default function ShopScreen() {
                 key={item.id}
                 style={[
                   styles.themeCard,
-                  { backgroundColor: themeColor + "26", borderColor: themeColor + "55" },
+                  { borderColor: themeColor + "55" },
                   (active && !previewId) && { borderColor: themeColor, borderWidth: 2 },
                   previewId === item.id   && { borderColor: themeColor, borderWidth: 2 },
                 ]}
                 onPress={() => {
                   if (unlocked) handleApplyTheme(item.id);
-                  else if (canBuy) handleBuyTheme(item);
                   else handlePreview(item);
                 }}
                 activeOpacity={0.75}
@@ -290,9 +318,10 @@ export default function ShopScreen() {
                 accessibilityLabel={
                   unlocked
                     ? (active ? `${item.label} theme, currently active` : `Apply ${item.label} theme`)
-                    : `${item.label} theme, ${item.price} Credits${canBuy ? "" : ", not enough credits"}`
+                    : `Preview ${item.label} theme, ${item.price} Credits${canBuy ? "" : ", not enough credits"}`
                 }
               >
+                <View style={[StyleSheet.absoluteFill, { backgroundColor: themeColor + "26" }]} pointerEvents="none" />
                 {/* A small sky in the theme's own colors, so you see what you'd get. */}
                 <View style={styles.sky}>
                   <LinearGradient colors={skyGradientFor(themeData)} style={StyleSheet.absoluteFill} />
@@ -308,19 +337,19 @@ export default function ShopScreen() {
                 </View>
 
                 <View style={styles.themeInfo}>
-                  <Text style={[styles.themeLabel, active && { color: themeColor }]} numberOfLines={1}>
+                  <Text style={styles.themeLabel} numberOfLines={1}>
                     {item.label}
                   </Text>
 
                   {/* Price or status */}
                   {previewId === item.id ? (
-                    <Text style={[styles.themePrice, { color: themeColor }]}>Preview</Text>
+                    <Text style={[styles.themePrice, styles.themePriceStrong]}>Preview</Text>
                   ) : !unlocked && item.price ? (
-                    <Text style={[styles.themePrice, canBuy && { color: themeColor }]}>
-                      {isBuying ? "···" : canBuy ? `BUY · ${CREDITS_ICON} ${item.price}` : `${CREDITS_ICON} ${item.price}`}
+                    <Text style={[styles.themePrice, canBuy && styles.themePriceStrong]}>
+                      {isBuying ? "···" : `${CREDITS_ICON} ${item.price}`}
                     </Text>
                   ) : unlocked && active ? (
-                    <Text style={[styles.themePrice, { color: themeColor }]}>Active</Text>
+                    <Text style={[styles.themePrice, styles.themePriceStrong]}>Active</Text>
                   ) : (
                     <Text style={styles.themePrice}>Apply</Text>
                   )}
@@ -341,25 +370,27 @@ export default function ShopScreen() {
         </View>
 
         {/* ── CONSUMABLES ─────────────────────────────────────────────────── */}
-        <IconLabel icon="flask-outline" textStyle={styles.sectionLabel}>CONSUMABLES</IconLabel>
+        <SoftGlow>
+          <IconLabel icon="flask-outline" textStyle={styles.sectionLabel}>CONSUMABLES</IconLabel>
+        </SoftGlow>
 
         {/* Streak shield passive status — earned at 30-day milestone, not purchasable */}
-        <View style={[
-          styles.shieldStatus,
-          user?.streak_shield
-            ? { borderColor: "#3b82f655", backgroundColor: "rgba(59,130,246,0.06)" }
-            : { borderColor: "rgba(255,255,255,0.07)", backgroundColor: "rgba(0,0,0,0.25)" },
-        ]}>
+        <View style={[styles.shieldStatus, user?.streak_shield && { borderColor: SHIELD_BLUE + "88" }]}>
           <Ionicons
             name={user?.streak_shield ? "shield-checkmark" : "shield-outline"}
             size={18}
-            color={user?.streak_shield ? "#3b82f6" : "rgba(255,255,255,0.2)"}
+            color={user?.streak_shield ? SHIELD_BLUE : "rgba(255,255,255,0.2)"}
             style={styles.shieldIcon}
           />
           <View style={styles.shieldInfo}>
-            <Text style={[styles.shieldLabel, user?.streak_shield && { color: "#3b82f6" }]}>
-              Streak Shield {user?.streak_shield ? "ACTIVE" : "INACTIVE"}
-            </Text>
+            <View style={styles.shieldTitleRow}>
+              <Text style={styles.shieldLabel}>Streak Shield</Text>
+              <View style={[styles.shieldBadge, user?.streak_shield && styles.shieldBadgeActive]}>
+                <Text style={[styles.shieldBadgeText, user?.streak_shield && styles.shieldBadgeTextActive]}>
+                  {user?.streak_shield ? "Active" : "Inactive"}
+                </Text>
+              </View>
+            </View>
             <Text style={styles.shieldDesc}>
               {user?.streak_shield
                 ? "Your next missed day will be absorbed automatically — your streak count is protected."
@@ -385,7 +416,7 @@ export default function ShopScreen() {
               <TouchableOpacity
                 style={[
                   styles.consumableBtn,
-                  canAfford && !isPurchasing && { borderColor: accentColor + "88" },
+                  canAfford && { backgroundColor: accentColor, borderColor: accentColor },
                   !canAfford && styles.consumableBtnDisabled,
                 ]}
                 onPress={() => handleBuyConsumable(item)}
@@ -396,7 +427,7 @@ export default function ShopScreen() {
               >
                 <Text style={[
                   styles.consumableBtnTxt,
-                  canAfford && { color: accentColor },
+                  canAfford && styles.consumableBtnTxtOnAccent,
                   !canAfford && styles.consumableBtnTxtDisabled,
                 ]}>
                   {isPurchasing ? "···" : unavailable ? "Not needed" : `${CREDITS_ICON} ${item.price}`}
@@ -416,21 +447,22 @@ const styles = StyleSheet.create({
   credits: { color: COLORS.gold, fontSize: 14, fontFamily: FONTS.semiBold, flexShrink: 0 },
 
   previewBanner: {
-    marginHorizontal: 16, marginTop: 8,
-    paddingHorizontal: 14, paddingVertical: 8,
-    backgroundColor: "rgba(5,8,15,0.85)",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.1)",
-    borderRadius: 8, alignItems: "center",
+    paddingVertical: 14, paddingHorizontal: 16,
+    alignItems: "center", gap: 8,
   },
-  previewBannerText: { fontSize: 12, fontFamily: FONTS.semiBold, letterSpacing: 0.5 },
+  previewBannerText: { color: "#ffffff", fontSize: 13, fontFamily: FONTS.semiBold, letterSpacing: 0.5, textAlign: "center" },
+  previewBuyButton: {
+    borderWidth: 1, borderRadius: 8,
+    paddingHorizontal: 18, paddingVertical: 8,
+  },
+  previewBuyText: { color: ON_ACCENT_TEXT, fontSize: 13, fontFamily: FONTS.bold, letterSpacing: 0.5 },
 
   toast: {
-    marginHorizontal: 16, marginTop: 8,
-    paddingHorizontal: 14, paddingVertical: 8,
-    backgroundColor: "rgba(5,8,15,0.85)",
-    borderWidth: 1, borderRadius: 8,
+    paddingVertical: 14, paddingHorizontal: 16,
   },
-  toastTxt: { fontSize: 13, fontFamily: FONTS.semiBold, textAlign: "center" },
+  toastRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  toastDot: { width: 8, height: 8, borderRadius: 4 },
+  toastTxt: { color: "#ffffff", fontSize: 13, fontFamily: FONTS.semiBold, textAlign: "center", flexShrink: 1 },
 
   tabs: {
     flexDirection: "row",
@@ -447,19 +479,19 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 40, gap: 12 },
 
   sectionLabel: {
-    color:         "rgba(255,255,255,0.55)",
-    fontSize:      11,
+    color:         "#ffffff",
+    fontSize:      12,
     fontFamily:    FONTS.bold,
     letterSpacing: 2,
-    marginTop:     4,
-    marginBottom:  2,
   },
 
   // Shield status
   shieldStatus: {
     flexDirection:   "row",
     alignItems:      "flex-start",
+    backgroundColor: READABLE_SURFACE,
     borderWidth:     1,
+    borderColor:     "rgba(255,255,255,0.12)",
     borderRadius:    12,
     padding:         14,
     gap:             12,
@@ -469,15 +501,37 @@ const styles = StyleSheet.create({
     textAlign:  "center",
     marginTop:  1,
   },
-  shieldInfo:  { flex: 1, gap: 3 },
+  shieldInfo:     { flex: 1, gap: 3 },
+  shieldTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   shieldLabel: {
-    color:         "rgba(255,255,255,0.6)",
-    fontSize:      12,
-    fontFamily:    FONTS.bold,
+    color:      "rgba(255,255,255,0.85)",
+    fontSize:   13,
+    fontFamily: FONTS.semiBold,
+  },
+  shieldBadge: {
+    paddingHorizontal: 8,
+    paddingVertical:   2,
+    borderRadius:      10,
+    borderWidth:       1,
+    borderColor:       "rgba(255,255,255,0.12)",
+    backgroundColor:   "rgba(255,255,255,0.04)",
+  },
+  shieldBadgeActive: {
+    borderColor:     SHIELD_BLUE + "55",
+    backgroundColor: SHIELD_BLUE + "1a",
+  },
+  shieldBadgeText: {
+    color:         "rgba(255,255,255,0.8)",
+    fontSize:      10,
+    fontFamily:    FONTS.monoBold,
     letterSpacing: 1,
+    textTransform: "uppercase",
+  },
+  shieldBadgeTextActive: {
+    color: "#ffffff",
   },
   shieldDesc: {
-    color:      "rgba(255,255,255,0.55)",
+    color:      "rgba(255,255,255,0.8)",
     fontSize:   11,
     fontFamily: FONTS.regular,
     lineHeight: 16,
@@ -488,7 +542,7 @@ const styles = StyleSheet.create({
     flexDirection:  "row",
     alignItems:     "center",
     justifyContent: "space-between",
-    backgroundColor: SURFACE.card,
+    backgroundColor: READABLE_SURFACE,
     borderWidth:    1,
     borderColor:    "rgba(255,255,255,0.07)",
     borderRadius:   12,
@@ -507,7 +561,7 @@ const styles = StyleSheet.create({
   },
   consumableInfo:  { flex: 1 },
   consumableLabel: { color: "#f8fafc", fontSize: 13, fontFamily: FONTS.semiBold, marginBottom: 2 },
-  consumableDesc:  { color: "rgba(255,255,255,0.55)", fontSize: 11, fontFamily: FONTS.regular, lineHeight: 16 },
+  consumableDesc:  { color: "rgba(255,255,255,0.8)", fontSize: 11, fontFamily: FONTS.regular, lineHeight: 16 },
   consumableBtn: {
     borderWidth:       1,
     borderColor:       "rgba(255,255,255,0.15)",
@@ -515,15 +569,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical:   8,
   },
-  consumableBtnDisabled: { opacity: 0.4 },
-  consumableBtnTxt:      { color: "rgba(255,255,255,0.55)", fontSize: 12, fontFamily: FONTS.bold },
-  consumableBtnTxtDisabled: { color: "rgba(255,255,255,0.4)" },
+  consumableBtnDisabled: { borderColor: "rgba(255,255,255,0.12)" },
+  consumableBtnTxt:      { color: "rgba(255,255,255,0.85)", fontSize: 12, fontFamily: FONTS.bold },
+  consumableBtnTxtOnAccent: { color: ON_ACCENT_TEXT },
+  consumableBtnTxtDisabled: { color: "rgba(255,255,255,0.85)" },
 
   // Themes
   themeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   themeCard: {
     width:           "31%",
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: READABLE_SURFACE,
     borderWidth:     1,
     borderColor:     "rgba(255,255,255,0.07)",
     borderRadius:    14,
@@ -561,7 +616,7 @@ const styles = StyleSheet.create({
 
   miniTrack: { height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.1)", overflow: "hidden", marginTop: 2 },
   miniFill:  { height: "100%", backgroundColor: COLORS.gold },
-  togo:      { color: "rgba(255,255,255,0.6)", fontSize: 10, fontFamily: FONTS.regular },
+  togo:      { color: "rgba(255,255,255,0.9)", fontSize: 10, fontFamily: FONTS.regular },
   lockOverlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0,0,0,0.55)",
@@ -569,7 +624,8 @@ const styles = StyleSheet.create({
   },
   lockIcon:   { color: "#fff", fontSize: 9, fontFamily: FONTS.bold, letterSpacing: 1 },
   themeLabel: { color: "#f8fafc", fontSize: 12, fontFamily: FONTS.semiBold },
-  themePrice: { color: "rgba(255,255,255,0.6)", fontSize: 11, fontFamily: FONTS.monoBold },
+  themePrice: { color: "rgba(255,255,255,0.9)", fontSize: 11, fontFamily: FONTS.monoBold },
+  themePriceStrong: { color: "#ffffff" },
 
   // Upgrade
   upgradeCard: {
@@ -595,10 +651,15 @@ const styles = StyleSheet.create({
   maxedTitle: { color: "#f8fafc", fontSize: 20, fontFamily: FONTS.bold },
   maxedSub:   { color: "rgba(255,255,255,0.55)", fontSize: 14, fontFamily: FONTS.regular },
 
-  errorState: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 32 },
-  errorIcon:  { fontSize: 32, color: "rgba(255,255,255,0.2)", marginBottom: 4 },
+  errorState: { flex: 1, alignItems: "center", justifyContent: "center", padding: 32 },
+  errorCard: {
+    alignItems: "center", gap: 10, padding: 24,
+    backgroundColor: READABLE_SURFACE,
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", borderRadius: 14,
+  },
+  errorIcon:  { fontSize: 32, marginBottom: 4 },
   errorText:  { color: "#f8fafc", fontSize: 16, fontFamily: FONTS.bold },
-  errorSub:   { color: "rgba(255,255,255,0.55)", fontSize: 13, fontFamily: FONTS.regular, textAlign: "center" },
+  errorSub:   { color: "rgba(255,255,255,0.85)", fontSize: 13, fontFamily: FONTS.regular, textAlign: "center" },
   retryBtn:   { marginTop: 12, borderWidth: 1, borderRadius: 8, paddingHorizontal: 24, paddingVertical: 10 },
-  retryTxt:   { fontSize: 14, fontFamily: FONTS.semiBold },
+  retryTxt:   { color: ON_ACCENT_TEXT, fontSize: 14, fontFamily: FONTS.semiBold },
 });
