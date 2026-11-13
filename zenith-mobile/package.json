@@ -50,11 +50,23 @@
     "web": "expo start --web",
     "postinstall": "node scripts/sync-widget-module.js",
     "eas-build-post-install": "node scripts/sync-widget-module.js",
-    "sync-widget": "node scripts/sync-widget-extension.js && node scripts/sync-widget-module.js"
+    "sync-widget": "node scripts/sync-widget-extension.js && node scripts/sync-widget-module.js",
+    "test": "jest"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "testMatch": ["<rootDir>/__tests__/**/*.test.js"],
+    "modulePathIgnorePatterns": ["<rootDir>/ios/", "<rootDir>/android/"]
   },
   "private": true,
   "devDependencies": {
+    "@react-native/jest-preset": "^0.88.1",
+    "@testing-library/react-native": "^14.1.0",
     "@types/react": "~19.3.0",
+    "jest": "^30.5.2",
+    "jest-expo": "~58.0.14",
+    "react-server-dom-webpack": "~19.3.0",
+    "test-renderer": "^1.3.1",
     "typescript": "~6.0.3"
   }
 }
