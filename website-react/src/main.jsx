@@ -37,15 +37,35 @@ createRoot(document.getElementById('root')).render(
         publishableKey={PUBLISHABLE_KEY}
         appearance={{
           variables: {
-            colorPrimary:         '#22d3ee',
-            colorBackground:      '#030712',
-            colorInputBackground: 'rgba(255, 255, 255, 0.04)',
-            colorInputText:       '#ffffff',
-            colorText:            '#ffffff',
-            colorTextSecondary:   'rgba(255, 255, 255, 0.55)',
-            colorNeutral:         '#ffffff',
-            borderRadius:         '10px',
-            fontFamily:           '"Inter", sans-serif',
+            colorPrimary:                '#22d3ee',
+            colorTextOnPrimaryBackground: '#030712',
+            colorBackground:             '#1a1245',
+            colorInputBackground:        'rgba(255, 255, 255, 0.06)',
+            colorInputText:              '#ffffff',
+            colorText:                   '#ffffff',
+            colorTextSecondary:          'rgba(255, 255, 255, 0.78)',
+            colorNeutral:                '#ffffff',
+            colorDanger:                 '#fca5a5',
+            borderRadius:                '10px',
+            fontFamily:                  '"Inter", sans-serif',
+          },
+          elements: {
+            card: {
+              background: 'linear-gradient(165deg, rgba(12, 13, 47, 0.92) 0%, rgba(44, 25, 97, 0.9) 100%)',
+              border:     '1px solid rgba(93, 107, 179, 0.4)',
+              boxShadow:  '0 24px 70px rgba(12, 13, 47, 0.55), 0 0 60px rgba(82, 170, 154, 0.12)',
+            },
+            formFieldInput:        'tamiro-auth-input',
+            otpCodeFieldInput:     'tamiro-auth-input',
+            formFieldErrorText:    'tamiro-auth-error',
+            otpCodeFieldErrorText: 'tamiro-auth-error',
+          },
+        }}
+        localization={{
+          unstable__errors: {
+            form_code_incorrect:       'Try again',
+            form_identifier_not_found: 'Try again',
+            form_param_format_invalid: 'Try again',
           },
         }}
       >
