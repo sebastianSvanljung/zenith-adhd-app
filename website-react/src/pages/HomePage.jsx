@@ -181,7 +181,7 @@ export default function HomePage() {
       <section className="section hero-section">
         <div className="section-inner hero-inner">
           <div className="hero-content">
-            <span className="eyebrow hero-anim hero-anim--1"><IoFlashOutline aria-hidden="true" />GAMIFIED PRODUCTIVITY</span>
+            <span className="eyebrow hero-anim hero-anim--1">GAMIFIED PRODUCTIVITY<IoFlashOutline aria-hidden="true" /></span>
             <h1 className="hero-headline hero-anim hero-anim--2">Your Brain Has<br />a Skill Tree.</h1>
             <p className="hero-sub hero-anim hero-anim--3">Built for Anti-Productivity & ADHD brains, not willpower. Every task is a timed session — finish it, earn XP and loot drops.</p>
             <div className="hero-cta-row hero-anim hero-anim--4">
