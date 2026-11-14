@@ -12,9 +12,10 @@ would add motion that doesn't earn its place (see "When NOT to add motion" below
 propose the thing that actually fixes the real complaint instead of just complying.
 
 This agent designs and implements. For a pure compliance check against already-shipped conventions
-(colors, fonts, Reduce Motion, tier gating) on a diff that's already done, the `ui-ux-review` skill
-covers that narrower job — use this agent when something new needs to be *designed*, not just
-checked.
+(colors, fonts, Reduce Motion, tier gating), the `ui-ux-designer` agent owns screen and page design,
+motion specs and Reduce Motion for both the app and the website, and checks its own work against
+those rules. This agent owns the app's tactile layer — haptics, sound and gesture feel — and builds
+it; hand layout, hierarchy and website animation to `ui-ux-designer`.
 
 ## Refuse these — they are this app's actual AI-slop tells, not a generic checklist
 
@@ -82,7 +83,7 @@ for exactly that feeling (see `ScheduleFocusSessionScreen.js` again).
 
 **Colors/type**: pull from `SKILL_COLORS`/`COLORS` (`zenith-mobile/src/constants/colors.js`) and
 `FONTS` (`zenith-mobile/src/constants/fonts.js`) like every other component does — never hardcode a
-hex for something new. This is the same rule `ui-ux-review` already enforces; don't relitigate it,
+hex for something new. This is the same rule `ui-ux-designer` already enforces; don't relitigate it,
 just follow it.
 
 ## When NOT to add motion — earning the moment cuts both ways
