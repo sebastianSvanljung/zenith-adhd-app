@@ -182,57 +182,62 @@ router.post("/api/onboarding/complete", requireAuth, mutationLimiter, async (req
   }
 });
 
-// ── GDPR account deletion ─────────────────────────────────────────────────────
-// Permanently deletes all user data across every table. Irreversible.
-router.delete("/user/account", requireAuth, mutationLimiter, async (req, res) => {
-  const clerkId = req.auth.userId;
-
-  // Clerk goes first. If it fails, nothing else has happened — the account is
-  // untouched and safe to retry. Doing it in this order matters: the reverse
-  // (database first, Clerk after) means a failed Clerk deletion leaves the Clerk
-  // identity alive after the database row is already gone, and the next sign-in
-  // hits a 404 that loadUser() treats as a brand-new user, silently recreating
-  // the account someone just asked to delete.
+async function removeClerkLogin(clerkId) {
   try {
     await clerkClient.users.deleteUser(clerkId);
   } catch (err) {
-    console.error("ACCOUNT_DELETE_CLERK_FAILED:", err.message);
-    captureException(err, clerkId, { context: "route_account_delete_clerk" });
-    return res.status(500).json({ error: "DELETE_FAILED" });
+    if (err.status === 404) return;
+    throw err;
   }
+}
 
+router.delete("/user/account", requireAuth, mutationLimiter, async (req, res) => {
+  const clerkId = req.auth.userId;
   const client = await pool.connect();
+  let loginRemoved = false;
+
   try {
     await client.query("BEGIN");
 
-    const userRes = await client.query(      
+    const userRes = await client.query(
       "SELECT id FROM users WHERE external_id = $1",
       [clerkId],
     );
-    if (userRes.rows.length === 0) {
-      await client.query("ROLLBACK");
-      return res.json({ success: true });
-    }
-    const userId = userRes.rows[0].id;
 
-    await client.query("DELETE FROM inventory          WHERE user_id = $1", [userId]);
-    await client.query("DELETE FROM user_skills        WHERE user_id = $1", [userId]);
-    await client.query("DELETE FROM tasks              WHERE user_id = $1", [userId]);
-    await client.query("DELETE FROM daily_stats        WHERE user_id = $1", [userId]);
-    await client.query("DELETE FROM push_subscriptions WHERE user_id = $1", [userId]);
-    await client.query("DELETE FROM user_achievements  WHERE user_id = $1", [userId]);
-    await client.query("DELETE FROM users              WHERE id      = $1", [userId]);
+    if (userRes.rows.length > 0) {
+      const userId = userRes.rows[0].id;
+
+      await client.query("DELETE FROM inventory              WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM user_skills            WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM tasks                  WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM daily_stats            WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM push_subscriptions     WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM user_achievements      WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM task_templates         WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM focus_time_milestones  WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM skill_level_milestones WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM streak_milestones      WHERE user_id = $1", [userId]);
+
+      const legacyTableRes = await client.query("SELECT to_regclass('public.system_modules') AS legacy_table");
+      if (legacyTableRes.rows[0].legacy_table) {
+        await client.query("DELETE FROM system_modules WHERE owner_id = $1", [userId]);
+      }
+
+      await client.query("DELETE FROM users WHERE id = $1", [userId]);
+    }
+
+    await removeClerkLogin(clerkId);
+    loginRemoved = true;
 
     await client.query("COMMIT");
     res.json({ success: true });
   } catch (err) {
-    await client.query("ROLLBACK");
-    // The Clerk identity is already gone at this point — the user can't sign
-    // back in to retry, so this is now a background cleanup problem, not a
-    // user-facing one.
-    console.error("ACCOUNT_DELETE_DB_FAILED (Clerk identity already removed):", err.message);
-    captureException(err, clerkId, { context: "route_account_delete_db" });
-    res.status(500).json({ error: "DELETE_FAILED" });
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("ACCOUNT_DELETE_FAILED:", err.message);
+    captureException(err, clerkId, {
+      context: loginRemoved ? "route_account_delete_commit" : "route_account_delete",
+    });
+    res.status(500).json({ error: loginRemoved ? "DELETE_INCOMPLETE" : "DELETE_FAILED" });
   } finally {
     client.release();
   }
