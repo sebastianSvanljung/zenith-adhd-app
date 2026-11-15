@@ -483,8 +483,7 @@ body::after {
 }
 /* Section labels lead with a small vector icon, sized to the text */
 .eyebrow svg,
-.legal-eyebrow svg,
-.acc-section-label svg {
+.legal-eyebrow svg {
   width: 1.2em;
   height: 1.2em;
   margin-right: 0.6em;
@@ -1354,31 +1353,96 @@ body::after {
 }
 
 /* ── Account page ── */
-.acc-page {
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 140px 24px 100px;
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
+:root {
+  --panel-bg: linear-gradient(165deg, rgba(12, 13, 47, 0.92) 0%, rgba(44, 25, 97, 0.9) 100%);
+  --panel-border: rgba(93, 107, 179, 0.4);
+  --panel-shadow: 0 24px 70px rgba(12, 13, 47, 0.55), 0 0 60px rgba(82, 170, 154, 0.12);
+  --on-panel-soft: rgba(255, 255, 255, 0.8);
+  --on-panel-meta: rgba(255, 255, 255, 0.72);
+  --danger-text: #fca5a5;
+  --danger-fill: #f87171;
+  --danger-border: rgba(252, 165, 165, 0.75);
+  --tier-pro: #52aa9a;
+  --tier-elite: #fbbf24;
+  --ink-dark: #030712;
+  --focus-ring: #ffffff;
 }
 
-.acc-header {
+.acc-page {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 96px 16px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  color: #fff;
+}
+.acc-page :focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+.acc-page a:not(.acc-btn):not(.acc-appstore) {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.acc-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.acc-panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--panel-shadow);
+  border-radius: 16px;
+  padding: 20px;
+}
+.acc-panel--danger {
+  border-color: var(--danger-border);
+}
+.acc-panel--stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.acc-page [tabindex="-1"]:focus {
+  outline: none;
+}
+.acc-block {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.acc-identity {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 16px;
 }
 .acc-avatar {
-  width: 72px;
-  height: 72px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.12);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
 }
 .acc-avatar img {
   width: 100%;
@@ -1388,257 +1452,337 @@ body::after {
 }
 .acc-avatar-initials {
   font-family: "JetBrains Mono", monospace;
-  font-size: 1.4rem;
-  font-weight: 900;
-  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 800;
 }
-.acc-identity {
+.acc-who {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 .acc-name {
-  font-size: 1.1rem;
+  margin: 0;
+  font-size: 1.25rem;
   font-weight: 800;
-  color: #fff;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .acc-email {
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.4);
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--on-panel-soft);
+  overflow-wrap: anywhere;
+}
+.acc-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 4px;
+}
+.acc-username {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.8rem;
+  color: var(--on-panel-soft);
+}
+.acc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.acc-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+}
+.acc-badge--pro {
+  background: rgba(82, 170, 154, 0.18);
+  border-color: rgba(82, 170, 154, 0.65);
+}
+.acc-badge--pro .acc-badge-dot {
+  background: var(--tier-pro);
+}
+.acc-badge--elite {
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.65);
+}
+.acc-badge--elite .acc-badge-dot {
+  background: var(--tier-elite);
 }
 
-.acc-tier-badge {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 0.55rem;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  padding: 3px 8px;
-  border-radius: 4px;
+.acc-copy {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--on-panel-soft);
+}
+.acc-meta {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--on-panel-meta);
+}
+.acc-welcome-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.acc-loading {
+  min-height: 140px;
+  justify-content: center;
+}
+.acc-loading p {
+  margin: 0;
+  color: var(--on-panel-meta);
+  font-size: 0.9rem;
+}
+.acc-appstore {
   display: inline-block;
-  margin-top: 4px;
-  width: fit-content;
-}
-.acc-tier--free {
-  color: rgba(255, 255, 255, 0.5);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-.acc-tier--pro {
-  color: var(--ui-accent, #22d3ee);
-  background: rgba(34, 211, 238, 0.1);
-  border: 1px solid rgba(34, 211, 238, 0.25);
-}
-.acc-tier--elite {
-  color: #fbbf24;
-  background: rgba(251, 191, 36, 0.1);
-  border: 1px solid rgba(251, 191, 36, 0.3);
+  line-height: 0;
 }
 
 .acc-stats {
-  display: flex;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  width: 100%;
+  margin: 0;
+  padding: 14px 8px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  background: rgba(255, 255, 255, 0.06);
   border-radius: 12px;
-  padding: 20px 24px;
-  gap: 0;
 }
 .acc-stat {
-  flex: 1;
-  text-align: center;
-}
-.acc-stat-value {
-  display: block;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 1.4rem;
-  font-weight: 900;
-  color: #fff;
-}
-.acc-stat-sub {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-.acc-stat-label {
-  font-size: 0.65rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  margin-top: 4px;
-  display: block;
-}
-.acc-stat-divider {
-  width: 1px;
-  height: 40px;
-  background: rgba(255, 255, 255, 0.08);
-  flex-shrink: 0;
-}
-
-.acc-skills {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.acc-section-label {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 0.6rem;
-  font-weight: 900;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.3);
-  margin-bottom: 4px;
-}
-.acc-skill-row {
-  display: grid;
-  grid-template-columns: 1fr auto 120px;
+  flex-direction: column-reverse;
   align-items: center;
-  gap: 12px;
+  gap: 4px;
+  padding: 0 8px;
+  min-width: 0;
 }
-.acc-skill-name {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.75);
+.acc-stat + .acc-stat {
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
 }
-.acc-skill-level {
+.acc-stat dd {
+  margin: 0;
   font-family: "JetBrains Mono", monospace;
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  white-space: nowrap;
+  font-size: clamp(1rem, 5vw, 1.4rem);
+  font-weight: 800;
+  overflow-wrap: anywhere;
 }
-.acc-skill-bar {
-  height: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 2px;
-  overflow: hidden;
-}
-.acc-skill-fill {
-  height: 100%;
-  background: #22d3ee;
-  border-radius: 2px;
-  transition: width 0.6s ease;
+.acc-stat dt {
+  font-size: 0.78rem;
+  color: var(--on-panel-meta);
 }
 
-.acc-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.acc-btn {
-  display: block;
+.acc-inset {
   width: 100%;
-  padding: 14px 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(252, 165, 165, 0.1);
+  color: var(--danger-text);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.acc-inset svg {
+  flex-shrink: 0;
+  width: 1.3em;
+  height: 1.3em;
+  margin-top: 0.1em;
+}
+.acc-inset p {
+  margin: 0 0 10px;
+}
+.acc-inset p:last-child {
+  margin-bottom: 0;
+}
+
+.acc-btn {
+  box-sizing: border-box;
+  min-height: 44px;
+  width: 100%;
+  padding: 12px 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 10px;
-  font-size: 0.88rem;
+  font-family: inherit;
+  font-size: 0.92rem;
   font-weight: 700;
+  line-height: 1.2;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  border: none;
-  font-family: inherit;
-  transition: opacity 0.2s;
 }
-.acc-btn:hover {
-  opacity: 0.85;
+.acc-btn:disabled {
+  cursor: progress;
 }
-.acc-btn--primary {
-  background: var(--ui-accent, #22d3ee);
-  color: #000;
+.acc-btn--ghost {
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.55);
 }
-.acc-btn--upgrade {
-  background: rgba(251, 191, 36, 0.12);
-  color: #fbbf24;
-  border: 1px solid rgba(251, 191, 36, 0.3);
+.acc-btn--ghost:hover:not(:disabled) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
 }
-.acc-btn--signout {
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.acc-loading {
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-.acc-error {
-  color: #f87171;
-  font-size: 0.85rem;
-}
-
-/* Username sits above the display name — accent-colored, mono */
-.acc-username {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--ui-accent, #22d3ee);
-}
-
-/* Manage Subscription — neutral, not competing with Open App */
-.acc-btn--portal {
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-.acc-btn--portal:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* ── Danger zone ── */
-.acc-danger-zone {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 20px;
-  padding: 16px;
-  background: rgba(239, 68, 68, 0.04);
-  border: 1px solid rgba(239, 68, 68, 0.18);
-  border-radius: 10px;
-}
-.acc-section-label--danger {
-  color: rgba(248, 113, 113, 0.75);
-}
-
-/* Delete trigger — red border, no fill so it doesn't feel aggressive until clicked */
-.acc-btn--danger {
+.acc-btn--danger-outline {
+  color: var(--danger-text);
   background: transparent;
-  color: rgba(248, 113, 113, 0.85);
-  border: 1px solid rgba(248, 113, 113, 0.4);
+  border: 1px solid var(--danger-border);
 }
-.acc-btn--danger:hover {
-  background: rgba(239, 68, 68, 0.06);
-  opacity: 1;
+.acc-btn--danger-outline:hover {
+  background: rgba(252, 165, 165, 0.12);
+}
+.acc-btn--danger-solid {
+  color: var(--ink-dark);
+  background: var(--danger-fill);
+  border: 1px solid var(--danger-fill);
+}
+.acc-btn--danger-solid:hover:not(:disabled) {
+  background: var(--danger-text);
+  border-color: var(--danger-text);
+}
+.acc-btn--await {
+  color: var(--danger-text);
+  background: transparent;
+  border-color: var(--danger-border);
+  cursor: not-allowed;
+}
+.acc-btn--await:hover:not(:disabled) {
+  background: transparent;
+  border-color: var(--danger-border);
 }
 
-/* Confirmation box that slides in after clicking Delete Account */
-.acc-confirm-box {
+.acc-delete-title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.acc-panel--danger .acc-copy {
+  margin-bottom: 16px;
+}
+.acc-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(252, 165, 165, 0.06);
+  animation: acc-fade-in 150ms ease-out both;
+}
+@keyframes acc-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.acc-confirm-lead {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.acc-confirm-lead:focus {
+  outline: none;
+}
+.acc-confirm-body {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.9);
+}
+.acc-callout {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.6);
+}
+.acc-callout strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.95rem;
+}
+.acc-callout p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.9);
+}
+.acc-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+}
+.acc-check input {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  accent-color: var(--tier-elite);
+}
+.acc-failure {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--danger-text);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.acc-failure svg {
+  flex-shrink: 0;
+  width: 1.2em;
+  height: 1.2em;
+  margin-top: 0.15em;
+}
+.acc-status {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--on-panel-soft);
+}
+.acc-confirm-actions {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: rgba(239, 68, 68, 0.05);
-  border: 1px solid rgba(239, 68, 68, 0.18);
-  border-radius: 10px;
-  padding: 16px;
-}
-.acc-confirm-text {
-  font-size: 0.82rem;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.45);
-  margin: 0;
 }
 
-/* The irreversible "yes" button — solid red so users notice the weight of the action */
-.acc-btn--danger-confirm {
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.35);
+@media (min-width: 480px) {
+  .acc-btn {
+    width: auto;
+  }
+  .acc-confirm-actions {
+    flex-direction: row;
+  }
 }
-.acc-btn--danger-confirm:hover {
-  background: rgba(239, 68, 68, 0.22);
-  opacity: 1;
-}
-.acc-btn--danger-confirm:disabled {
-  opacity: 0.5;
-  cursor: default;
+@media (min-width: 768px) {
+  .acc-page {
+    padding: 112px 24px 100px;
+  }
+  .acc-panel {
+    padding: 28px;
+  }
+  .acc-avatar {
+    width: 64px;
+    height: 64px;
+  }
 }
 
 /* ── Auth pages (Clerk components) ── */
@@ -2631,7 +2775,8 @@ body::after {
   .moon-glow,
   .mockup-frame,
   .footer-rn-dot,
-  .auth-shake {
+  .auth-shake,
+  .acc-confirm {
     animation: none;
   }
   [data-reveal] {
