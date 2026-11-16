@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import SolarBackdrop from '../components/SolarBackdrop.jsx'
 import Nav from '../components/Nav.jsx'
 import Footer from '../components/Footer.jsx'
+import FoldHeadline from '../components/FoldHeadline.jsx'
+import ShuffleHeadline from '../components/ShuffleHeadline.jsx'
 import { useSEO } from '../hooks/useSEO.js'
+import { useShuffleReveal } from '../hooks/useShuffleReveal.js'
 import {
   IoPlayCircleOutline, IoTrendingUpOutline, IoGiftOutline, IoTimeOutline,
-  IoFlashOutline, IoMailOutline,
+  IoMailOutline,
 } from 'react-icons/io5'
 
 const FEATURES = [
@@ -144,6 +147,7 @@ const FAQ_SCHEMA = {
 
 export default function HomePage() {
   useScrollReveal()
+  useShuffleReveal()
   useSEO({
     title:       'Tamiro — Your Brain Has a Skill Tree',
     description: 'A focus app for ADHD brains. Time the task, finish it, and watch your skills level up.',
@@ -181,10 +185,9 @@ export default function HomePage() {
       <section className="section hero-section">
         <div className="section-inner hero-inner">
           <div className="hero-content">
-            <span className="eyebrow hero-anim hero-anim--1">GAMIFIED PRODUCTIVITY<IoFlashOutline aria-hidden="true" /></span>
-            <h1 className="hero-headline hero-anim hero-anim--2">Your Brain Has<br />a Skill Tree.</h1>
-            <p className="hero-sub hero-anim hero-anim--3">Built for Anti-Productivity & ADHD brains, not willpower. Every task is a timed session — finish it, earn XP and loot drops.</p>
-            <div className="hero-cta-row hero-anim hero-anim--4">
+            <h1 className="hero-headline"><FoldHeadline text={'Your Brain Has\na Skill Tree.'} /></h1>
+            <p className="hero-sub">Built for Anti-Productivity & ADHD brains, not willpower. Every task is a timed session — finish it, earn XP and loot drops.</p>
+            <div className="hero-cta-row">
               <a
                 href="https://apps.apple.com/app/id6778361410"
                 target="_blank"
@@ -206,10 +209,10 @@ export default function HomePage() {
       {/* Features */}
       <section className="section features-section" id="features">
         <div className="section-inner">
-          <h2 className="section-headline" data-reveal data-delay="1">Four Mechanics.<br />One System.</h2>
+          <h2 className="section-headline" data-shuffle><ShuffleHeadline text={'Four Mechanics.\nOne System.'} /></h2>
           <div className="features-grid">
-            {FEATURES.map((feature, featureIndex) => (
-              <div className="feature-card" key={feature.title} data-reveal data-delay={featureIndex + 1}>
+            {FEATURES.map((feature) => (
+              <div className="feature-card" key={feature.title}>
                 <span className="feature-icon"><feature.Icon aria-hidden="true" /></span>
                 <h3 className="feature-title">{feature.title}</h3>
                 <p className="feature-desc">{feature.desc}</p>
