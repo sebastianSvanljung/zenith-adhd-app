@@ -5,6 +5,7 @@ import { ClerkProvider } from '@clerk/clerk-react'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { reportClientError } from './services/reportClientError.js'
+import { rememberFoldProgress } from './utils/rememberFoldProgress.js'
 import './styles/global.css'
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
@@ -29,6 +30,8 @@ window.addEventListener('unhandledrejection', (event) => {
     screen:  'unhandled_rejection',
   })
 })
+
+rememberFoldProgress()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
