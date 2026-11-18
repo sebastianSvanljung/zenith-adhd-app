@@ -119,7 +119,7 @@ router.get("/admin/users", requireAuth, requireAdmin, adminLimiter, async (req, 
   } catch (err) {
     console.error("[ADMIN USERS]", err.message);
     captureException(err, undefined, { context: "route_admin_list_users" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 

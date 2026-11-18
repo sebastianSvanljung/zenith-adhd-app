@@ -60,7 +60,7 @@ router.patch("/api/username", requireAuth, mutationLimiter, async (req, res) => 
     }
     console.error("SET_USERNAME_ERROR:", err.message);
     captureException(err, externalId, { context: "route_social_set_username" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -97,7 +97,7 @@ router.get("/api/users/search", requireAuth, searchLimiter, async (req, res) => 
   } catch (err) {
     console.error("USER_SEARCH_ERROR:", err.message);
     captureException(err, externalId, { context: "route_social_user_search" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -160,7 +160,7 @@ router.post("/api/friends/request", requireAuth, mutationLimiter, async (req, re
   } catch (err) {
     console.error("FRIEND_REQUEST_ERROR:", err.message);
     captureException(err, externalId, { context: "route_social_friend_request" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -198,7 +198,7 @@ router.get("/api/friends/invite-code", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("INVITE_CODE_ERROR:", err.message);
     captureException(err, externalId, { context: "route_social_invite_code" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -268,7 +268,7 @@ router.post("/api/friends/redeem-invite", requireAuth, mutationLimiter, async (r
   } catch (err) {
     console.error("REDEEM_INVITE_ERROR:", err.message);
     captureException(err, externalId, { context: "route_social_redeem_invite" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -299,7 +299,7 @@ router.get("/api/invite/:code", searchLimiter, async (req, res) => {
   } catch (err) {
     console.error("INVITE_LANDING_ERROR:", err.message);
     captureException(err, undefined, { context: "route_social_invite_landing" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -326,7 +326,7 @@ router.post("/api/friends/:id/accept", requireAuth, mutationLimiter, async (req,
   } catch (err) {
     console.error("FRIEND_ACCEPT_ERROR:", err.message);
     captureException(err, externalId, { context: "route_social_friend_accept" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -353,7 +353,7 @@ router.post("/api/friends/:id/decline", requireAuth, mutationLimiter, async (req
   } catch (err) {
     console.error("FRIEND_DECLINE_ERROR:", err.message);
     captureException(err, externalId, { context: "route_social_friend_decline" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -380,7 +380,7 @@ router.delete("/api/friends/:id", requireAuth, mutationLimiter, async (req, res)
   } catch (err) {
     console.error("UNFRIEND_ERROR:", err.message);
     captureException(err, externalId, { context: "route_social_unfriend" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -412,7 +412,7 @@ router.get("/api/friends", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("FRIENDS_LIST_ERROR:", err.message);
     captureException(err, externalId, { context: "route_social_friends_list" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -454,7 +454,7 @@ router.get("/api/leaderboard/weekly", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("LEADERBOARD_ERROR:", err.message);
     captureException(err, externalId, { context: "route_social_leaderboard_weekly" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -479,7 +479,7 @@ router.post("/api/leaderboard/acknowledge-win", requireAuth, mutationLimiter, as
   } catch (err) {
     console.error("LEADERBOARD_ACKNOWLEDGE_ERROR:", err.message);
     captureException(err, externalId, { context: "route_social_leaderboard_acknowledge_win" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 

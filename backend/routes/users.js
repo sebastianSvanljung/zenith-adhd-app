@@ -2,6 +2,7 @@ const express = require("express");
 const pool = require("../lib/db.js");
 const { clerkClient } = require("../lib/clients.js");
 const { requireAuth } = require("../lib/auth.js");
+const { allowBannedAccounts } = require("../lib/banExemption.js");
 const { mutationLimiter } = require("../lib/rateLimiters.js");
 const { pushUserPatch } = require("../lib/realtime.js");
 const { isReservedUsername } = require("../lib/validation.js");
@@ -76,7 +77,7 @@ router.post("/user", requireAuth, async (req, res) => {
     await creationClient.query("ROLLBACK");
     console.error("INITIALIZATION_FATAL:", err.message);
     captureException(err, clerkId, { context: "route_user_create" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   } finally {
     creationClient.release();
   }
@@ -191,7 +192,9 @@ async function removeClerkLogin(clerkId) {
   }
 }
 
-router.delete("/user/account", requireAuth, mutationLimiter, async (req, res) => {
+// A banned account can still delete its own data: that is theirs to take back, and a
+// ban is not a reason to keep it.
+router.delete("/user/account", allowBannedAccounts, requireAuth, mutationLimiter, async (req, res) => {
   const clerkId = req.auth.userId;
   const client = await pool.connect();
   let loginRemoved = false;

@@ -25,7 +25,7 @@ router.get("/api/task-templates", requireAuth, async (req, res) => {
     res.json(templatesRes.rows);
   } catch (err) {
     captureException(err, externalId, { context: "route_task_templates_list" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -127,7 +127,7 @@ router.post("/api/task-templates", requireAuth, mutationLimiter, async (req, res
   } catch (err) {
     await client.query("ROLLBACK");
     captureException(err, externalId, { context: "route_task_templates_create" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   } finally {
     client.release();
   }
@@ -148,7 +148,7 @@ router.delete("/api/task-templates/:id", requireAuth, mutationLimiter, async (re
     res.json({ success: true });
   } catch (err) {
     captureException(err, externalId, { context: "route_task_templates_delete" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 

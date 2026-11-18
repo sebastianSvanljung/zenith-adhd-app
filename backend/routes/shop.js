@@ -26,7 +26,7 @@ router.get("/api/shop/catalog", requireAuth, async (req, res) => {
     res.json({ credits: system_credits, tier, owned: purchased_cosmetics ?? [] });
   } catch (err) {
     captureException(err, externalId, { context: "route_shop_catalog" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -81,7 +81,7 @@ router.post("/api/shop/cosmetic-purchase", requireAuth, shopLimiter, async (req,
   } catch (err) {
     await client.query("ROLLBACK");
     captureException(err, externalId, { context: "route_shop_cosmetic_purchase" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   } finally {
     client.release();
   }
@@ -147,7 +147,7 @@ router.post("/api/shop/consumable-purchase", requireAuth, shopLimiter, async (re
   } catch (err) {
     await client.query("ROLLBACK");
     captureException(err, externalId, { context: "route_shop_consumable_purchase" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   } finally {
     client.release();
   }

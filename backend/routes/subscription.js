@@ -186,7 +186,7 @@ router.post("/skills/prestige", requireAuth, mutationLimiter, async (req, res) =
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
     captureException(err, externalId, { context: "route_subscription_prestige" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   } finally {
     client.release();
   }

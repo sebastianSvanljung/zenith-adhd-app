@@ -106,7 +106,7 @@ router.post("/api/focus-together/sessions", requireAuth, mutationLimiter, async 
   } catch (err) {
     console.error("FOCUS_TOGETHER_SCHEDULE_ERROR:", err.message);
     captureException(err, externalId, { context: "route_focus_together_schedule" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -172,7 +172,7 @@ router.get("/api/focus-together/sessions", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("FOCUS_TOGETHER_LIST_ERROR:", err.message);
     captureException(err, externalId, { context: "route_focus_together_list" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -220,7 +220,7 @@ router.post("/api/focus-together/sessions/:id/accept", requireAuth, mutationLimi
   } catch (err) {
     console.error("FOCUS_TOGETHER_ACCEPT_ERROR:", err.message);
     captureException(err, externalId, { context: "route_focus_together_accept" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -275,7 +275,7 @@ router.post("/api/focus-together/sessions/:id/reroll", requireAuth, mutationLimi
   } catch (err) {
     console.error("FOCUS_TOGETHER_REROLL_ERROR:", err.message);
     captureException(err, externalId, { context: "route_focus_together_reroll" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -302,7 +302,7 @@ router.post("/api/focus-together/sessions/:id/decline", requireAuth, mutationLim
   } catch (err) {
     console.error("FOCUS_TOGETHER_DECLINE_ERROR:", err.message);
     captureException(err, externalId, { context: "route_focus_together_decline" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -342,7 +342,7 @@ router.delete("/api/focus-together/sessions/:id", requireAuth, mutationLimiter, 
   } catch (err) {
     console.error("FOCUS_TOGETHER_CANCEL_ERROR:", err.message);
     captureException(err, externalId, { context: "route_focus_together_cancel" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 

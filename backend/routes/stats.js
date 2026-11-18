@@ -35,7 +35,7 @@ router.get("/api/stats/elevation", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("ELEVATION_FETCH_ERROR:", err.message);
     captureException(err, clerk_id, { context: "route_stats_elevation" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -85,7 +85,7 @@ router.get("/api/stats/summit-history", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("SUMMIT_HISTORY_ERROR:", err.message);
     captureException(err, clerk_id, { context: "route_stats_summit_history" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -163,7 +163,7 @@ router.get("/api/stats/weekly-recap", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("WEEKLY_RECAP_ERROR:", err.message);
     captureException(err, clerk_id, { context: "route_stats_weekly_recap" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -208,7 +208,7 @@ router.get("/api/stats/export-csv", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("CSV_EXPORT_ERROR:", err.message);
     captureException(err, clerk_id, { context: "route_stats_export_csv" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -362,7 +362,7 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("INSIGHTS_ERROR:", err.message);
     captureException(err, clerk_id, { context: "route_stats_insights" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 

@@ -33,7 +33,7 @@ if (process.env.NODE_ENV !== "production") {
       res.json({ cleared: true });
     } catch (err) {
       captureException(err, clerkId, { context: "route_debug_clear_ban" });
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: "INTERNAL_ERROR" });
     }
   });
 }
