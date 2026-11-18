@@ -8,7 +8,7 @@ export default function TermsScreen({ navigation }) {
     <SafeAreaView style={styles.root}>
       <ScreenHeader title="Terms of Service" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.effective}>Effective September 2026</Text>
+        <Text style={styles.effective}>Effective November 2026</Text>
 
         <Section title="The service">
           <Text style={styles.body}>Tamiro helps you build focus and momentum by turning your work into a structured game. By creating an account you're agreeing to these terms.</Text>
@@ -36,7 +36,7 @@ export default function TermsScreen({ navigation }) {
           <Bullet text="Try to access someone else's account or data." />
           <Bullet text="Use Tamiro for anything illegal." />
           <Bullet text="Use friend requests or session invites to spam or harass people." />
-          <Text style={styles.body}>Break these rules and your account gets suspended or banned. No refund.</Text>
+          <Text style={styles.body}>Break these rules and your account gets suspended or banned. No refund. A suspended or banned account can still delete its own data.</Text>
         </Section>
 
         <Section title="Intellectual property">

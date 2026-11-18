@@ -60,6 +60,16 @@ export const WHATS_NEW_RELEASES = [
       { icon: "eye-off-outline",        text: "Paused Focus Together & the Leaderboard for now — too few people to make them mean anything yet" },
     ],
   },
+  {
+    version: "1.7.0",
+    icon:    "sparkles-outline",
+    title:   "Finishing a session just got way more fun!",
+    points: [
+      { icon: "gift-outline",      text: "A brand new reward screen" },
+      { icon: "resize-outline",    text: "New 10, 20 and 45 minute sessions" },
+      { icon: "hand-left-outline", text: "Real sounds and haptics" },
+    ],
+  },
 ];
 
 export const LATEST_WHATS_NEW_VERSION = WHATS_NEW_RELEASES[WHATS_NEW_RELEASES.length - 1].version;

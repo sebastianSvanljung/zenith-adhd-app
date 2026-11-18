@@ -21,6 +21,24 @@ const TAG_COLORS = {
 // app.json is bumped to that version.
 const CHANGELOG = [
   {
+    version: "1.7.0",
+    title:   "Finishing a session just got way more fun!",
+    entries: [
+      { tag: "NEW",    text: "A rebuilt sign in and sign up: one card, an emailed code, and clear messages when something's off. A wrong code shakes and says Try again" },
+      { tag: "NEW",    text: "A rebuilt reward screen: a waiting ring in your skill's colour, an XP count-up, one ledger of everything you earned, and a Skip button" },
+      { tag: "NEW",    text: "New 10, 20 and 45 minute sessions, and a tap-and-drag ruler to pick the length" },
+      { tag: "NEW",    text: "Preview any theme in the Shop before you buy it, with a separate Buy button" },
+      { tag: "CHANGE", text: "Real sounds for loot drops and notifications, and haptics across Settings and More" },
+      { tag: "CHANGE", text: "Daily Challenge rewards now scale with how hard the challenge is" },
+      { tag: "CHANGE", text: "The Dashboard hint is shorter and friendlier, and skill descriptions are rewritten as real explanations" },
+      { tag: "CHANGE", text: "Easier to read on every theme, in the Shop and More" },
+      { tag: "CHANGE", text: "The streak notification now just shows your day count; the +50 credits show in the reward ledger" },
+      { tag: "FIX",    text: "The duration ruler no longer gets stuck when a drag is interrupted" },
+      { tag: "FIX",    text: "The last letter of the loading wordmark is no longer clipped" },
+      { tag: "FIX",    text: "New skills and freshly prestiged ones start with the right XP bar" },
+    ],
+  },
+  {
     version: "1.6.1",
     title:   "Prestige & Polish",
     entries: [
