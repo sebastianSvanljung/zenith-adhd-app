@@ -8,13 +8,13 @@ export default function PrivacyScreen({ navigation }) {
     <SafeAreaView style={styles.root}>
       <ScreenHeader title="Privacy Policy" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.effective}>Effective September 2026</Text>
+        <Text style={styles.effective}>Effective November 2026</Text>
 
         <Section title="What we collect">
           <Item label="Account info." text="Your email address and username, provided when you sign up." />
           <Item label="Task data." text="Task names, durations, timestamps, and completion status." />
           <Item label="Session reflections." text="How a session felt, and a short note if you choose to add one. Only you can see them, and your note is never sent as analytics." />
-          <Item label="Progress data." text="XP, skill levels, streak count, and credits." />
+          <Item label="Progress data." text="XP, skill levels, streak count, credits and achievements." />
           <Item label="Scheduled sessions." text="Who you invite to a Focus Together session, the time and length you pick, and whether it's accepted." />
           <Item label="Notification data." text="Your push token and time zone, only stored if you opt in to push notifications." />
           <Text style={styles.body}>We don't collect your location, contact list, or anything unrelated to the app.</Text>
@@ -33,8 +33,8 @@ export default function PrivacyScreen({ navigation }) {
           <Item label="Railway." text="Backend and database hosting on EU-compliant servers." />
           <Item label="Vercel." text="The frontend is served through Vercel." />
           <Item label="RevenueCat." text="Processes subscription purchases and receipts. Receives your account ID and purchase history, never your payment card details — those stay with Apple." />
-          <Item label="PostHog." text="Product analytics, hosted in the EU. Receives your account ID together with events like session length, skill, and subscription tier. Task names and other text you write are never sent." />
-          <Item label="Expo." text="Delivers push notifications. Receives your device's push token and the notification text, which can include a friend's username." />
+          <Item label="PostHog." text="Product analytics, hosted in the EU. Receives your account ID together with events like session length, skill, and subscription tier. Task names and other text you write are never sent as analytics events. PostHog is also used for error tracking: when something goes wrong, the error message and a code-level stack trace are sent, which are technical by nature and not filtered the way analytics events are." />
+          <Item label="Expo." text="Delivers push notifications. Receives your device's push token and the notification text, which can include the name of a task you're running, your streak count, or a friend's username." />
           <Text style={styles.body}>Each provider operates under its own privacy policy and processes data only on our instructions.</Text>
         </Section>
 
@@ -45,7 +45,7 @@ export default function PrivacyScreen({ navigation }) {
         </Section>
 
         <Section title="Data retention">
-          <Text style={styles.body}>Your account data is kept for as long as your account exists. Delete your account and everything goes with it — progress, credits, session history, and reflections.</Text>
+          <Text style={styles.body}>Your account data is kept for as long as your account exists. Deleting your account removes your account, login, progress, credits, session history and reflections from our database and our sign-in service. It does not remove analytics events, or purchase records held by RevenueCat and Apple, and it does not cancel a subscription: cancel that in iOS Settings first.</Text>
           <Text style={styles.body}>Encrypted database backups may hold deleted data for up to 30 days before they roll over. Analytics events are retained for 12 months.</Text>
         </Section>
 
@@ -54,6 +54,7 @@ export default function PrivacyScreen({ navigation }) {
           <BulletItem text="Rectification — have inaccurate data corrected." />
           <BulletItem text="Erasure — delete your account from Settings, or ask us to do it." />
           <BulletItem text="Portability — receive your session data in a machine-readable format." />
+          <BulletItem text="Restriction — ask us to pause processing while a dispute is being resolved." />
           <BulletItem text="Objection — object to processing based on legitimate interest." />
         </Section>
 

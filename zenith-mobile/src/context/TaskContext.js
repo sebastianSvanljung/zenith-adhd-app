@@ -3,7 +3,6 @@ import { useUser } from "./UserContext";
 import { fetchTasks, createTask, completeTask, failTask, pauseTask, resumeTask, setSessionReflection } from "../services/api";
 import { beginSessionActivity, endSessionActivity } from "../services/liveActivity";
 import { scheduleSessionCompleteNotification, cancelSessionCompleteNotification } from "../services/notifications";
-import { CREDITS_ICON } from "../constants/currency";
 import { recordSessionCompleted, maybeRequestReview } from "../utils/reviewPrompt";
 import { planSessionCelebrations } from "../utils/sessionCelebrationPlan";
 
@@ -134,7 +133,7 @@ export function TaskProvider({ children }) {
 
       const {
         reward, leveledUp, newLevel, skillHit99,
-        milestone, streak_bonus, overlap_minutes, drop, focus_milestones,
+        milestone, overlap_minutes, drop, focus_milestones,
       } = res.data;
       const newStreak = res.data.user?.streak ?? 0;
 
@@ -143,7 +142,7 @@ export function TaskProvider({ children }) {
       // sees an accurate count regardless of what else did or didn't fire.
       recordSessionCompleted();
 
-      // The reward screen (RewardCard) plays the reveal itself — XP, skill bar,
+      // The reward screen (RewardCeremony) plays the reveal itself — XP, skill bar,
       // extras, and any loot drop — and calls finishCompletion when the player
       // taps Continue. Everything below that would pop a modal or toast on top of
       // that reveal is held in celebrationsRef until then.
@@ -201,7 +200,9 @@ export function TaskProvider({ children }) {
         }
 
         if (plan.streakToast) {
-          const streakMessage = `${newStreak}-day streak` + (streak_bonus ? `  ${CREDITS_ICON} +${streak_bonus} Credits` : "");
+          // The +50 credits for the first session of the day now prints in the reward
+          // screen's ledger, so the toast only names the streak.
+          const streakMessage = `${newStreak}-day streak`;
           if (plan.streakToast.deferred) {
             setTimeout(() => addNotification({ type: "success", message: streakMessage }), LEVEL_CELEBRATION_CLEAR_MS);
           } else {
@@ -243,8 +244,13 @@ export function TaskProvider({ children }) {
 
       return res.data;
     } catch (err) {
-      addNotification({ type: "error", message: "Could not collect reward" });
-      // Re-thrown so the caller (RewardCard's handleCollect) knows the
+      // Two answers the reward screen already explains on its own, with a message
+      // and a button, so a second toast over it would only be noise: "a moment
+      // early" (it retries by itself) and "already collected".
+      const serverAnswer = err.response?.data?.error;
+      const rewardScreenExplainsIt = serverAnswer === "TASK_NOT_YET_COMPLETE" || serverAnswer === "TASK_ALREADY_COMPLETED";
+      if (!rewardScreenExplainsIt) addNotification({ type: "error", message: "Could not collect reward" });
+      // Re-thrown so the caller (RewardCeremony's handleCollect) knows the
       // completion genuinely failed and doesn't fall back to a fake reward
       // preview, then show the full celebration screen for a session the
       // server never actually marked complete.

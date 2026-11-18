@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View, Text, TouchableOpacity, StyleSheet,
-  SafeAreaView, AppState, ActivityIndicator, ScrollView, Animated,
+  SafeAreaView, AppState, ActivityIndicator, Animated, Easing,
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import { COLORS, SKILL_COLORS, WINDOW_COLORS } from "../constants/colors";
@@ -10,8 +10,10 @@ import { useTheme } from "../context/ThemeContext";
 import { useTasks } from "../context/TaskContext";
 import { useUser } from "../context/UserContext";
 import { useReducedMotion } from "../hooks/useReducedMotion";
-import RewardCard from "../components/RewardCard";
+import RewardCeremony from "../components/RewardCeremony";
+import RewardWash from "../components/RewardWash";
 import SkillIcon from "../components/SkillIcon";
+import { CEREMONY_TIMING, weightTierFor } from "../constants/rewardCeremony";
 import { getNeuralWindowForContract } from "../constants/neural";
 import { estimatedXpLabel } from "../utils/estimatedXp";
 
@@ -23,48 +25,20 @@ function formatTime(totalSeconds) {
   return `${minutes}:${seconds}`;
 }
 
-// ── Done state — the shared reward card, centered full-screen ────────────────
-// The card plays the whole reveal itself (XP, skill bar, extras, loot drop).
+// ── Done state — the reward ceremony, filling the screen ─────────────────────
+// RewardCeremony plays the whole reveal itself (XP, skill ledger, loot drop).
 // Continue hands back to TaskContext, which removes the finished contract and
 // then plays any level-up / milestone celebrations that were held for after it.
-function DoneOverlay({ contract, skillColor, onComplete }) {
+function DoneLayer({ contract, skillColor, onComplete }) {
   const { finishCompletion } = useTasks();
-  const scrollRef = useRef(null);
-  const revealed  = useRef(false);
-
-  const scrollToBottom = () => scrollRef.current?.scrollToEnd({ animated: true });
 
   return (
-    // "handled" so the first tap on Continue or a rating isn't spent only on
-    // dismissing the keyboard; the inset keeps the reflection note field visible
-    // above the keyboard when it opens.
-    //
-    // A tall reveal (a loot drop especially) makes the card taller than the
-    // screen. Once the reveal has played, the view follows the bottom of the card
-    // so Continue is already in sight instead of the player having to scroll for
-    // it — both when the reveal finishes and when the content grows afterwards
-    // (the note field opening).
-    <ScrollView
-      ref={scrollRef}
-      contentContainerStyle={overlay.content}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      onContentSizeChange={() => { if (revealed.current) scrollToBottom(); }}
-    >
-      <RewardCard
-        contract={contract}
-        skillColor={skillColor}
-        onComplete={onComplete}
-        onFinished={() => finishCompletion(contract.id)}
-        onRevealed={() => {
-          revealed.current = true;
-          // The new height arrives in a later layout pass, so try once more after it.
-          scrollToBottom();
-          setTimeout(scrollToBottom, 150);
-        }}
-      />
-    </ScrollView>
+    <RewardCeremony
+      contract={contract}
+      skillColor={skillColor}
+      onComplete={onComplete}
+      onFinished={() => finishCompletion(contract.id)}
+    />
   );
 }
 
@@ -217,167 +191,192 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
   const isCritical = timeLeft > 0 && timeLeft < 60;
   const isDone     = timeLeft <= 0;
 
-  if (isDone) {
-    return (
-      <SafeAreaView style={[styles.root, { backgroundColor: "rgba(9,12,19,0.86)" }]}>
-        <View style={[styles.tint, { backgroundColor: skillColor, opacity: 0.06 }]} />
-        <DoneOverlay contract={contract} skillColor={skillColor} onComplete={onComplete} />
-      </SafeAreaView>
-    );
-  }
+  // At 0:00 the timer screen does not cut away: it stays mounted for a short fade
+  // while the reward layer takes over underneath it, so the sky never goes dark
+  // in between. A session that is already over when this screen opens (the app
+  // was in the background at the deadline) has no timer worth fading, so it
+  // starts with the running layer gone.
+  const runningFade = useRef(new Animated.Value(1)).current;
+  const runningOpacity = useRef(Animated.multiply(enterOpacity, runningFade)).current;
+  const [runningGone, setRunningGone] = useState(isDone);
+  useEffect(() => {
+    if (!isDone || runningGone) return;
+    if (reduceMotion) { setRunningGone(true); return; }
+    Animated.timing(runningFade, {
+      toValue:         0,
+      duration:        CEREMONY_TIMING.runningFadeMs,
+      easing:          Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start(({ finished }) => { if (finished) setRunningGone(true); });
+  }, [isDone, reduceMotion]);
+
+  const washPeak = weightTierFor(duration, { isRedzone: neural.isRedzone }).washPeak;
 
   const timerColor   = isCritical ? WINDOW_COLORS.redZone : "#ffffff";
   const progressColor = isCritical ? WINDOW_COLORS.redZone : skillColor;
 
   return (
     <SafeAreaView style={styles.root}>
-      {/* Skill colour ambient tint */}
-      <View style={[styles.tint, { backgroundColor: skillColor, opacity: neural.isRedzone ? 0 : 0.05 }]} />
-      {neural.isRedzone && <View style={styles.rezoneTint} />}
+      {/* Skill colour ambient tint. At 0:00 it hands over to the brighter reward wash. */}
+      {!isDone && <View style={[styles.tint, { backgroundColor: skillColor, opacity: neural.isRedzone ? 0 : 0.05 }]} />}
+      {!isDone && neural.isRedzone && <View style={styles.rezoneTint} />}
+      {isDone && <RewardWash color={skillColor} peak={washPeak} />}
 
-      {/* The padding lives on this inner view. iOS's built-in SafeAreaView replaces its
-          own padding with the safe-area insets, so padding set on it never applied and the
-          cards ran edge to edge. */}
-      <Animated.View style={[styles.content, { opacity: enterOpacity, transform: [{ scale: enterScale }] }]}>
-        {/* ── Header ── */}
-        <View style={styles.header}>
-          {/* Skill + prestige row — centred */}
-          <View style={styles.skillRow}>
-            <SkillIcon skill={contract.skill_name} size={18} color={skillColor} />
-            <Text style={[styles.skillName, { color: skillColor }]}>
-              {(contract.skill_name || "GENERAL").toUpperCase()}
+      {/* Both layers live inside this one view so they respect the safe-area padding
+          together: the running layer can then sit on top of the reward layer
+          (absolute, inside this view) while it fades out. */}
+      <View style={styles.layers}>
+        {/* The padding lives on this inner view. iOS's built-in SafeAreaView replaces its
+            own padding with the safe-area insets, so padding set on it never applied and the
+            cards ran edge to edge. */}
+        {!runningGone && (
+        <Animated.View
+          pointerEvents={isDone ? "none" : "auto"}
+          style={[styles.content, isDone && StyleSheet.absoluteFill, { opacity: runningOpacity, transform: [{ scale: enterScale }] }]}
+        >
+          {/* ── Header ── */}
+          <View style={styles.header}>
+            {/* Skill + prestige row — centred */}
+            <View style={styles.skillRow}>
+              <SkillIcon skill={contract.skill_name} size={18} color={skillColor} />
+              <Text style={[styles.skillName, { color: skillColor }]}>
+                {(contract.skill_name || "GENERAL").toUpperCase()}
+              </Text>
+              {prestige > 0 && (
+                <>
+                  <Text style={styles.skillDot}>·</Text>
+                  <View style={styles.prestigeBadge} accessible accessibilityLabel={`Prestige ${prestige}`}>
+                    <Text style={styles.prestigeText} numberOfLines={1}>
+                      ✦ {prestige}
+                    </Text>
+                  </View>
+                </>
+              )}
+            </View>
+
+            {/* Mission title — centred, dominant */}
+            <Text style={styles.missionTitle} numberOfLines={3}>
+              {(contract.title || "").toUpperCase()}
             </Text>
-            {prestige > 0 && (
-              <>
-                <Text style={styles.skillDot}>·</Text>
-                <View style={styles.prestigeBadge} accessible accessibilityLabel={`Prestige ${prestige}`}>
-                  <Text style={styles.prestigeText} numberOfLines={1}>
-                    ✦ {prestige}
+          </View>
+
+          {/* ── Timer ── */}
+          <View style={styles.timerBlock}>
+            <Text style={[styles.timer, { color: isPaused ? "rgba(255,255,255,0.35)" : timerColor }]}>
+              {formatTime(timeLeft)}
+            </Text>
+            {/* Quieter than the timer above it, so the countdown stays the one bright thing.
+                It used to take a color from the time of day, which made it a third accent
+                next to the skill's own color. */}
+            <Text style={[styles.timerLabel, { color: isPaused ? "rgba(255,255,255,0.35)" : COLORS.textMuted }]}>
+              {isPaused ? "PAUSED" : "REMAINING"}
+            </Text>
+
+            {!confirmDrop && (
+              <TouchableOpacity
+                style={[
+                  styles.pauseToggle,
+                  { borderColor: isPaused ? accentColor : "rgba(255,255,255,0.18)" },
+                  !isPaused && pauseSecondsRemaining <= 0 && styles.pauseToggleDisabled,
+                ]}
+                onPress={handlePauseToggle}
+                disabled={(!isPaused && pauseSecondsRemaining <= 0) || pauseBusy}
+                accessibilityRole="button"
+                accessibilityLabel={isPaused ? "Resume session" : "Pause session"}
+              >
+                {pauseBusy ? (
+                  <ActivityIndicator color={isPaused ? accentColor : "rgba(255,255,255,0.6)"} size="small" />
+                ) : (
+                  <Text
+                    style={[
+                      styles.pauseToggleText,
+                      isPaused ? { color: accentColor } : pauseSecondsRemaining <= 0 && styles.pauseToggleTextDisabled,
+                    ]}
+                  >
+                    {isPaused ? `PAUSED · ${formatTime(pauseTimeLeft)}` : `PAUSE · ${formatTime(pauseSecondsRemaining)} LEFT`}
                   </Text>
-                </View>
-              </>
+                )}
+              </TouchableOpacity>
             )}
           </View>
 
-          {/* Mission title — centred, dominant */}
-          <Text style={styles.missionTitle} numberOfLines={3}>
-            {(contract.title || "").toUpperCase()}
-          </Text>
-        </View>
+          {/* ── Progress bar ── */}
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, {
+              width:           `${remaining}%`,
+              backgroundColor: progressColor,
+              shadowColor:     progressColor,
+            }]} />
+          </View>
 
-        {/* ── Timer ── */}
-        <View style={styles.timerBlock}>
-          <Text style={[styles.timer, { color: isPaused ? "rgba(255,255,255,0.35)" : timerColor }]}>
-            {formatTime(timeLeft)}
-          </Text>
-          {/* Quieter than the timer above it, so the countdown stays the one bright thing.
-              It used to take a color from the time of day, which made it a third accent
-              next to the skill's own color. */}
-          <Text style={[styles.timerLabel, { color: isPaused ? "rgba(255,255,255,0.35)" : COLORS.textMuted }]}>
-            {isPaused ? "PAUSED" : "REMAINING"}
-          </Text>
+          {/* ── Data row ── */}
+          <View style={styles.dataRow}>
+            <View style={styles.dataNode}>
+              <Text style={styles.dataLabel}>REWARD</Text>
+              <Text style={[styles.dataValue, { color: skillColor }]}>{estimatedXpLabel(contract)}</Text>
+            </View>
+            <View style={styles.dataDivider} />
+            <View style={styles.dataNode}>
+              <Text style={styles.dataLabel}>NEURAL</Text>
+              <Text style={[styles.dataValue, { color: neural.label === "Peak" ? (accentColor || neural.color) : neural.color }]}>
+                ×{neural.mult} {neural.label}
+              </Text>
+            </View>
+            <View style={styles.dataDivider} />
+            <View style={styles.dataNode}>
+              <Text style={styles.dataLabel}>DURATION</Text>
+              <Text style={styles.dataValue}>{duration}M</Text>
+            </View>
+          </View>
 
-          {!confirmDrop && (
-            <TouchableOpacity
-              style={[
-                styles.pauseToggle,
-                { borderColor: isPaused ? accentColor : "rgba(255,255,255,0.18)" },
-                !isPaused && pauseSecondsRemaining <= 0 && styles.pauseToggleDisabled,
-              ]}
-              onPress={handlePauseToggle}
-              disabled={(!isPaused && pauseSecondsRemaining <= 0) || pauseBusy}
-              accessibilityRole="button"
-              accessibilityLabel={isPaused ? "Resume session" : "Pause session"}
-            >
-              {pauseBusy ? (
-                <ActivityIndicator color={isPaused ? accentColor : "rgba(255,255,255,0.6)"} size="small" />
-              ) : (
-                <Text
-                  style={[
-                    styles.pauseToggleText,
-                    isPaused ? { color: accentColor } : pauseSecondsRemaining <= 0 && styles.pauseToggleTextDisabled,
-                  ]}
-                >
-                  {isPaused ? `PAUSED · ${formatTime(pauseTimeLeft)}` : `PAUSE · ${formatTime(pauseSecondsRemaining)} LEFT`}
-                </Text>
-              )}
-            </TouchableOpacity>
+          {/* ── Red Zone warning ── */}
+          {neural.isRedzone && (
+            <View style={styles.redzoneBar}>
+              <Text style={styles.redzoneText}>⚠ Red Zone Active — Rewards Halved</Text>
+            </View>
           )}
-        </View>
 
-        {/* ── Progress bar ── */}
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, {
-            width:           `${remaining}%`,
-            backgroundColor: progressColor,
-            shadowColor:     progressColor,
-          }]} />
-        </View>
-
-        {/* ── Data row ── */}
-        <View style={styles.dataRow}>
-          <View style={styles.dataNode}>
-            <Text style={styles.dataLabel}>REWARD</Text>
-            <Text style={[styles.dataValue, { color: skillColor }]}>{estimatedXpLabel(contract)}</Text>
+          {/* ── Drop / confirm ── */}
+          <View style={styles.dropArea}>
+            {confirmDrop ? (
+              <View style={styles.confirmRow}>
+                <TouchableOpacity
+                  style={styles.dropConfirmBtn}
+                  onPress={handleAbort}
+                  accessibilityRole="button"
+                  accessibilityLabel="Confirm drop session"
+                  accessibilityHint="Ends this session early and forfeits its XP and credits"
+                >
+                  <Text style={styles.dropConfirmText}>DROP SESSION</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.keepBtn}
+                  onPress={() => setConfirmDrop(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Keep session running"
+                >
+                  <Text style={styles.keepText}>KEEP GOING</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={styles.dropBtn}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                  setConfirmDrop(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Drop session"
+              >
+                <Text style={styles.dropText}>DROP</Text>
+              </TouchableOpacity>
+            )}
           </View>
-          <View style={styles.dataDivider} />
-          <View style={styles.dataNode}>
-            <Text style={styles.dataLabel}>NEURAL</Text>
-            <Text style={[styles.dataValue, { color: neural.label === "Peak" ? (accentColor || neural.color) : neural.color }]}>
-              ×{neural.mult} {neural.label}
-            </Text>
-          </View>
-          <View style={styles.dataDivider} />
-          <View style={styles.dataNode}>
-            <Text style={styles.dataLabel}>DURATION</Text>
-            <Text style={styles.dataValue}>{duration}M</Text>
-          </View>
-        </View>
-
-        {/* ── Red Zone warning ── */}
-        {neural.isRedzone && (
-          <View style={styles.redzoneBar}>
-            <Text style={styles.redzoneText}>⚠ Red Zone Active — Rewards Halved</Text>
-          </View>
+        </Animated.View>
         )}
 
-        {/* ── Drop / confirm ── */}
-        <View style={styles.dropArea}>
-          {confirmDrop ? (
-            <View style={styles.confirmRow}>
-              <TouchableOpacity
-                style={styles.dropConfirmBtn}
-                onPress={handleAbort}
-                accessibilityRole="button"
-                accessibilityLabel="Confirm drop session"
-                accessibilityHint="Ends this session early and forfeits its XP and credits"
-              >
-                <Text style={styles.dropConfirmText}>DROP SESSION</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.keepBtn}
-                onPress={() => setConfirmDrop(false)}
-                accessibilityRole="button"
-                accessibilityLabel="Keep session running"
-              >
-                <Text style={styles.keepText}>KEEP GOING</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <TouchableOpacity
-              style={styles.dropBtn}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                setConfirmDrop(true);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Drop session"
-            >
-              <Text style={styles.dropText}>DROP</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      </Animated.View>
+        {isDone && <DoneLayer contract={contract} skillColor={skillColor} onComplete={onComplete} />}
+      </View>
     </SafeAreaView>
   );
 }
@@ -388,6 +387,7 @@ const styles = StyleSheet.create({
     flex:            1,
     backgroundColor: "transparent",
   },
+  layers: { flex: 1 },
   content: {
     flex:              1,
     paddingHorizontal: 24,
@@ -598,17 +598,5 @@ const styles = StyleSheet.create({
     fontWeight:    "700",
     color:         "rgba(255,255,255,0.55)",
     letterSpacing: 2,
-  },
-});
-
-// ── Done overlay styles ───────────────────────────────────────────────────────
-const overlay = StyleSheet.create({
-  // flexGrow + centering keeps a short card in the middle of the screen, while
-  // a tall one (skill bar, achievements, and a loot drop) can still scroll.
-  content: {
-    flexGrow:       1,
-    alignItems:     "center",
-    justifyContent: "center",
-    padding:        24,
   },
 });

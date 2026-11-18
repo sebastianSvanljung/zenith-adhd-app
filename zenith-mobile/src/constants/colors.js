@@ -7,6 +7,9 @@ export const COLORS = {
   accent:     "#22d3ee",
   gold:       "#fbbf24",
   red:        "#ef4444",
+  // Error text and error borders on the dark auth panel. COLORS.red measured only
+  // 3.22:1 there; this light red clears 5:1 and matches the website's --danger-text.
+  dangerText: "#fca5a5",
   green:      "#22c55e",
   onAccent:   "#030712",
 };

@@ -2,11 +2,9 @@ import React, { useState, useEffect, useCallback } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, AppState } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "../context/ThemeContext";
-import { useTasks } from "../context/TaskContext";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { estimatedXpLabel } from "../utils/estimatedXp";
-import RewardCard from "./RewardCard";
 import SkillIcon from "./SkillIcon";
 
 function formatTime(totalSeconds) {
@@ -15,25 +13,12 @@ function formatTime(totalSeconds) {
   return `${minutes}:${seconds}`;
 }
 
-// ── Done state — the shared reward card, inline in the list ──────────────────
-// Same card and same reveal as the full-screen SessionScreen. Continue hands
-// back to TaskContext, which removes the finished contract and then plays any
-// level-up / milestone celebrations that were held for after it.
-function DoneCard({ contract, onComplete, skillColor }) {
-  const { finishCompletion } = useTasks();
-
-  return (
-    <RewardCard
-      contract={contract}
-      skillColor={skillColor}
-      onComplete={onComplete}
-      onFinished={() => finishCompletion(contract.id)}
-    />
-  );
-}
-
 // ── Running state ───────────────────────────────────────────────────────────
-export default function ContractCard({ contract, onComplete, onAbort }) {
+// The reward screen is not drawn here. A running session always has the
+// full-screen SessionScreen on top of the Dashboard (see AppNavigator), and that
+// screen owns the whole session-complete moment. When the timer reaches 0:00 this
+// card simply sits at 0:00 underneath it until Continue removes the contract.
+export default function ContractCard({ contract, onAbort }) {
   const { accentColor } = useTheme() || {};
   const duration     = Number(contract.duration_minutes || 30);
   const totalSeconds = duration * 60;
@@ -81,17 +66,12 @@ export default function ContractCard({ contract, onComplete, onAbort }) {
   const skillColor = SKILL_COLORS[(contract.skill_name || "").toUpperCase()] || accentColor || COLORS.accent;
   const remaining  = Math.max(0, Math.min(100, (timeLeft / totalSeconds) * 100));
   const isCritical = timeLeft > 0 && timeLeft < 60;
-  const isDone     = timeLeft <= 0;
 
   const handleAbort = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     onAbort(contract.id);
     setConfirmDrop(false);
   }, [onAbort, contract.id]);
-
-  if (isDone) {
-    return <DoneCard contract={contract} onComplete={onComplete} skillColor={skillColor} />;
-  }
 
   return (
     <View style={[styles.card, { borderColor: isCritical ? "rgba(255,68,68,0.4)" : "rgba(255,255,255,0.08)" }]}>
