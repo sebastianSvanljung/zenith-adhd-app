@@ -20,7 +20,7 @@ export default function PrivacyPage() {
         <div className="legal-section">
           <span className="legal-eyebrow"><IoShieldCheckmarkOutline aria-hidden="true" />Legal</span>
           <h1 className="legal-title">Privacy Policy</h1>
-          <span className="legal-updated">Effective September 2026</span>
+          <span className="legal-updated">Effective November 2026</span>
           <div className="legal-body">
 
             <h2>What we collect</h2>
@@ -55,7 +55,7 @@ export default function PrivacyPage() {
               <li><strong>Vercel.</strong> The frontend is served through Vercel.</li>
               <li><strong>RevenueCat.</strong> Processes subscription purchases and receipts. Receives your account ID and purchase history, never your payment card details — those stay with Apple.</li>
               <li><strong>PostHog.</strong> Product analytics, hosted in the EU. Receives your account ID together with events like session length, skill, and subscription tier — task names and other text you write are never sent as analytics events. PostHog is also used for error tracking: when something goes wrong, the error message and a code-level stack trace are sent, which are technical by nature and not filtered the way analytics events are.</li>
-              <li><strong>Expo.</strong> Delivers push notifications. Receives your device's push token and the notification text, which can include a friend's username.</li>
+              <li><strong>Expo.</strong> Delivers push notifications. Receives your device's push token and the notification text, which can include the name of a task you're running, your streak count, or a friend's username.</li>
             </ul>
             <p>Each provider operates under their own privacy policy and processes data only on our instructions.</p>
 
@@ -75,7 +75,7 @@ export default function PrivacyPage() {
             <ul>
               <li><strong>Access.</strong> Ask for a copy of all personal data we hold on you.</li>
               <li><strong>Rectification.</strong> Ask us to correct anything that's wrong.</li>
-              <li><strong>Erasure.</strong> Delete your account and everything in it. You can do this from Settings at any time.</li>
+              <li><strong>Erasure.</strong> Delete your account from Settings at any time. This removes your account, login, progress and history from our database and sign-in service.</li>
               <li><strong>Portability.</strong> Receive your data in a portable format.</li>
               <li><strong>Restriction.</strong> Ask us to pause processing while a dispute is being resolved.</li>
               <li><strong>Objection.</strong> Object to processing based on legitimate interests.</li>
@@ -84,7 +84,7 @@ export default function PrivacyPage() {
             <hr className="legal-divider" />
 
             <h2>Data retention</h2>
-            <p>We keep your data for as long as your account is active. Delete your account and everything goes with it: task history, session reflections, XP, subscription info, all of it. Once it's gone, it's gone.</p>
+            <p>We keep your data for as long as your account is active. Deleting your account removes your account, login, progress, task history and session reflections from our database and our sign-in service. It does not remove analytics events, or purchase records held by RevenueCat and Apple, and it does not cancel a subscription: cancel that in iOS Settings first.</p>
             <p>Encrypted database backups may hold deleted data for up to 30 days before they roll over. Analytics events are retained for 12 months.</p>
 
             <hr className="legal-divider" />

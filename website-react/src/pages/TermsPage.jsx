@@ -20,7 +20,7 @@ export default function TermsPage() {
         <div className="legal-section">
           <span className="legal-eyebrow"><IoDocumentTextOutline aria-hidden="true" />Legal</span>
           <h1 className="legal-title">Terms of Service</h1>
-          <span className="legal-updated">Effective September 2026</span>
+          <span className="legal-updated">Effective November 2026</span>
           <div className="legal-body">
 
             <h2>The service</h2>
@@ -30,7 +30,7 @@ export default function TermsPage() {
 
             <h2>Your account</h2>
             <ul>
-              <li>You must be at least 16 to create an account. Under 16 means you need a parent or guardian present.</li>
+              <li>You must be at least 16 to create an account.</li>
               <li>You're responsible for everything that happens under your account.</li>
               <li>One account per person. Don't share it.</li>
               <li>If you think your account has been compromised, contact us right away.</li>
@@ -52,7 +52,7 @@ export default function TermsPage() {
               <li>Use Tamiro for anything illegal.</li>
               <li>Use friend requests or session invites to spam or harass people.</li>
             </ul>
-            <p>Break these rules and your account gets suspended or permanently banned. No refund.</p>
+            <p>Break these rules and your account gets suspended or banned. No refund. A suspended or banned account can still delete its own data.</p>
 
             <hr className="legal-divider" />
 
