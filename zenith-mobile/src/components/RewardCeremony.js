@@ -27,10 +27,12 @@ const SEAL_SIZE = 128;
 const SEAL_ICON_SIZE = 52;
 const HERO_HEIGHT = 190;
 const BLOOM_SIZE = 340;
-// Of the screen's height, above the title block. With the button now right under
-// the ring, the whole group is about 420 pt tall; 14% puts it near the middle of a
-// tall phone and still leaves room for the ledger below it after the reveal.
-const TOP_PADDING_SHARE = 0.14;
+// Of the screen's height, above the title block. With the button right under the
+// ring, the whole group is about 400 pt tall. Measured on a real phone, 19% put the
+// group's centre at 45% of the screen with a third of it empty below, so 24% puts
+// the centre at 50%. After the reveal the ledger may scroll a little on a shorter
+// phone, since the group now starts lower.
+const TOP_PADDING_SHARE = 0.24;
 const BUTTON_HEIGHT = 56;
 const COLUMN_MAX_WIDTH = 420;
 
