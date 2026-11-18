@@ -7,6 +7,7 @@ const { pushUserPatch } = require("../lib/realtime.js");
 const { isReservedUsername } = require("../lib/validation.js");
 const { LOCAL_TODAY, LOCAL_COMPLETED_DAY, LOCAL_TODAY_TEXT } = require("../lib/localDay.js");
 const { challengeIndexFor, CHALLENGES } = require("../lib/dailyChallenge.js");
+const { xpRequiredForLevel } = require("../lib/economy.js");
 const { captureException } = require("../analytics.js");
 
 const router = express.Router();
@@ -55,8 +56,8 @@ router.post("/user", requireAuth, async (req, res) => {
 
     await creationClient.query(
       `INSERT INTO user_skills (user_id, skill_id, xp, level, next_level_xp, prestige_level)
-       SELECT $1, id, 0, 1, 500, 0 FROM skills`,
-      [newUser.id],
+       SELECT $1, id, 0, 1, $2::integer, 0 FROM skills`,
+      [newUser.id, xpRequiredForLevel(1)],
     );
 
     const postUserMasteryRes = await creationClient.query(

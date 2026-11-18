@@ -7,7 +7,7 @@ const {
   calculateStake, getNeuralMult, getLocalHour, skillProgressFraction, applyRankXpMultiplier, TIER_MAX_TASKS, LOOT_DROP_CHANCE, STREAK_MILESTONES,
   FOCUS_TIME_MILESTONES, crossedFocusTimeMilestones,
   SKILL_LEVEL_MILESTONES, crossedSkillLevelMilestones, computeCreditableMinutes, computeSessionReward,
-  TIER_MAX_PAUSE_SECONDS,
+  TIER_MAX_PAUSE_SECONDS, xpRequiredForLevel,
 } = require("../lib/economy.js");
 const { VALID_DURATIONS, parseReflectionInput } = require("../lib/validation.js");
 const {
@@ -460,7 +460,6 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
     const { xp, level, total_xp, credits, account_tier, role, streak, first_task_completed, timezone, total_focus_minutes } = userRow.rows[0];
 
     const durationMins = Math.min(parseInt(task.durationMinutes) || 0, 180);
-    const xpRequiredForLevel = (lvl) => Math.max(1, Math.floor(100 * Math.pow(lvl, 1.6)));
 
     const streakCount  = parseInt(streak || 0);
 

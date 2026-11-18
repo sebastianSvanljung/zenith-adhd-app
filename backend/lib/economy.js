@@ -129,37 +129,14 @@ const STREAK_MILESTONES = {
   100: { credits: 2500, lootRarity: "Mythic",     shieldUnlock: false },
 };
 
-async function calculateNeuralCost(baseLoad, userId, client) {
-  const neuralHour = new Date().getHours();
-
-  let timeModifier = 1.0;
-  let timeLabel = null;
-
-  if (neuralHour >= 8 && neuralHour < 11) {
-    timeModifier = 0.9;
-    timeLabel = "Peak Sync";
-  } else if (neuralHour >= 14 && neuralHour < 16) {
-    timeModifier = 1.3;
-    timeLabel = "Drag";
-  } else if (neuralHour >= 22 || neuralHour < 2) {
-    timeModifier = 0.8;
-    timeLabel = "Hyperfocus";
-  }
-
-  const fatigueRes = await client.query(
-    `SELECT COALESCE(SUM(duration_minutes), 0) AS total_minutes
-     FROM tasks
-     WHERE user_id::text = $1
-       AND status = 'SUCCESS'
-       AND completed_at >= NOW() - INTERVAL '4 hours'`,
-    [String(userId)],
-  );
-  const totalMinutes = parseFloat(fatigueRes.rows[0].total_minutes);
-  const fatiguePenalty = totalMinutes > 120 ? 1.1 : 1.0;
-
-  const neuralFinalCost = Math.ceil(baseLoad * timeModifier * fatiguePenalty);
-
-  return { finalCost: neuralFinalCost, timeModifier, fatiguePenalty, timeLabel };
+// How much XP one level costs to climb, for a skill and for Rank alike. The one
+// place this curve lives: the completion route levels a skill up with it, and a
+// skill that is brand new or has just been prestiged is stored with the level 1
+// price from here too. A hard-coded 500 once sat in the sign-up and prestige
+// queries while this said 100, which made a fresh skill's bar look five times
+// emptier than it was.
+function xpRequiredForLevel(level) {
+  return Math.max(1, Math.floor(100 * Math.pow(level, 1.6)));
 }
 
 function getEffectiveAccountTier(accountTier) {
@@ -285,7 +262,7 @@ module.exports = {
   STAKE_BY_DURATION, SESSION_CR_BY_DURATION, calculateStake, getNeuralMult, getLocalHour, resolveSessionNeuralMult, skillProgressFraction, applyPrestigeImmunity, applyRankXpMultiplier,
   REENGAGEMENT_THRESHOLD_DAYS, isEligibleForReengagementPush,
   TIER_MAX_TASKS, TIER_MAX_TEMPLATES, TIER_MAX_PAUSE_SECONDS, LOOT_DROP_CHANCE, COSMETICS_PRICES, CONSUMABLE_PRICES, STREAK_MILESTONES,
-  calculateNeuralCost, getEffectiveAccountTier,
+  xpRequiredForLevel, getEffectiveAccountTier,
   SKILL_LEVEL_MILESTONES, crossedSkillLevelMilestones,
   FOCUS_TIME_MILESTONES, crossedFocusTimeMilestones,
   computeCreditableMinutes,
