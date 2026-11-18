@@ -5,6 +5,7 @@ const { syncLimiter, mutationLimiter } = require("../lib/rateLimiters.js");
 const { pushUserPatch } = require("../lib/realtime.js");
 const { VALID_SKILLS } = require("../lib/validation.js");
 const { CREDIT_BY_RARITY } = require("../LootData.js");
+const { xpRequiredForLevel } = require("../lib/economy.js");
 const { evaluateAchievements } = require("../achievementService.js");
 const { track: trackEvent, captureException } = require("../analytics.js");
 
@@ -116,7 +117,7 @@ router.post("/skills/prestige", requireAuth, mutationLimiter, async (req, res) =
       `UPDATE user_skills
        SET level = 1, xp = 0,
            prestige_level      = COALESCE(user_skills.prestige_level, 0) + 1,
-           next_level_xp       = 500,
+           next_level_xp       = $3::integer,
            prestige_boost_until = NOW() + INTERVAL '24 hours'
        FROM skills
        WHERE user_skills.skill_id = skills.id
@@ -124,7 +125,7 @@ router.post("/skills/prestige", requireAuth, mutationLimiter, async (req, res) =
          AND LOWER(skills.name) = LOWER($2)
          AND user_skills.level >= 99
        RETURNING user_skills.*, skills.name AS skill_name`,
-      [userId, skillName],
+      [userId, skillName, xpRequiredForLevel(1)],
     );
 
     if (skillRes.rows.length === 0) {

@@ -1,7 +1,7 @@
 const { ACHIEVEMENTS, ACHIEVEMENTS_BY_KEY } = require("./achievements.js");
 const { CREDIT_BY_RARITY } = require("./LootData.js");
 
-// Neural Clock windows, kept in step with getNeuralMult() in server.js.
+// Neural Clock windows, kept in step with getNeuralMult() in lib/economy.js.
 const PEAK_HOURS       = [8, 9, 10];
 const HYPERFOCUS_HOURS = [22, 23];
 

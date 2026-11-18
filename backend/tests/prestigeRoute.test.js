@@ -18,6 +18,7 @@ jest.mock("../achievementService.js", () => ({ evaluateAchievements: jest.fn() }
 const pool = require("../lib/db.js");
 const { track: trackEvent } = require("../analytics.js");
 const { evaluateAchievements } = require("../achievementService.js");
+const { xpRequiredForLevel } = require("../lib/economy.js");
 const router = require("../routes/subscription.js");
 const { startRouteServer } = require("./helpers/startRouteServer.js");
 
@@ -41,7 +42,7 @@ function fakeDatabase({ prestigeLevel = 1, systemCredits = 5000 } = {}) {
     "FROM users WHERE external_id": [{ id: USER_ID }],
     "SET level = 1, xp = 0": [{
       id: 11, level: 1, xp: 0, prestige_level: prestigeLevel,
-      next_level_xp: 500, skill_name: "Vitality",
+      next_level_xp: 100, skill_name: "Vitality",
     }],
     "SET system_credits = COALESCE": [{ system_credits: systemCredits }],
   };
@@ -61,6 +62,35 @@ function prestige(skillName = "Vitality") {
     body:    JSON.stringify({ skillName }),
   });
 }
+
+// A skill that has just been prestiged is back at level 1, so what it is stored
+// as needing for the next level must be the level 1 price (100), the same figure
+// session completion levels it up with. It was a hard-coded 500, which made the
+// skill's bar on the Dashboard look five times emptier than it really was.
+describe("POST /skills/prestige — the stored cost of the next level", () => {
+  function theResetQuery() {
+    return client.query.mock.calls.find(([sql]) => sql.includes("SET level = 1, xp = 0"));
+  }
+
+  it("resets the skill with the level 1 price from the shared XP curve", async () => {
+    fakeDatabase();
+
+    await prestige();
+
+    const [, parameters] = theResetQuery();
+    expect(parameters).toEqual([USER_ID, "Vitality", xpRequiredForLevel(1)]);
+    expect(xpRequiredForLevel(1)).toBe(100);
+  });
+
+  it("no longer hard-codes a price into the query text", async () => {
+    fakeDatabase();
+
+    await prestige();
+
+    const [sql] = theResetQuery();
+    expect(sql).not.toMatch(/next_level_xp\s*=\s*\d+/);
+  });
+});
 
 // evaluateAchievements used to only be wired into session completion
 // (routes/tasks.js), never into this route — so a prestige-gated achievement
