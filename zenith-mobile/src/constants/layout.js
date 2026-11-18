@@ -7,6 +7,10 @@ export const RADIUS = {
 export const SURFACE = {
   card:        "rgba(0,0,0,0.25)",
   readable:    "rgba(0,0,0,0.6)",
+  // The session-complete ledger. 12 points darker than `readable` because at 60%
+  // the Logic Flow skill bar measured 2.97:1 against its 3:1 minimum on the
+  // brightest sky; at 72% every element on the ledger clears its bar.
+  ceremony:    "rgba(0,0,0,0.72)",
   cardBorder:  "rgba(255,255,255,0.06)",
   divider:     "rgba(255,255,255,0.06)",
   header:      "rgba(0,0,0,0.32)",

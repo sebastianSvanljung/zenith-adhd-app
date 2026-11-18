@@ -234,7 +234,7 @@ export default function DashboardScreen() {
     setRefreshing(false);
   };
   const {
-    contracts, handleCreateTask, handleComplete, handleAbort,
+    contracts, handleCreateTask, handleAbort,
     addNotification, setPrestigeData,
   } = useTasks();
 
@@ -409,7 +409,6 @@ export default function DashboardScreen() {
               <ContractCard
                 key={contract.id}
                 contract={contract}
-                onComplete={handleComplete}
                 onAbort={handleAbort}
               />
             ))}

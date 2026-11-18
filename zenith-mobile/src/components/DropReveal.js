@@ -62,7 +62,12 @@ function DropSound({ rarityKey, play }) {
 
 // A loot drop shown inside the reward screen: a sealed gift box that pulses for a
 // beat, then flips to the real rarity. onDone fires once, shortly after the flip.
-export default function DropReveal({ drop, onDone }) {
+//
+// The reward screen listens in on two moments so it can react around the drop:
+// onSuspenseStart(rarityKey) when the sealed box begins to breathe, and
+// onFlip(rarityKey) the instant it opens. skipSuspense cuts the wait: the drop
+// still flips, with its haptic and sound, it just does not make anyone wait first.
+export default function DropReveal({ drop, onDone, onSuspenseStart = null, onFlip = null, skipSuspense = false }) {
   const reduceMotion = useReducedMotion();
   const rarityKey    = rarityKeyOf(drop);
   const color        = RARITY_COLORS[rarityKey] ?? RARITY_COLORS.common;
@@ -80,25 +85,36 @@ export default function DropReveal({ drop, onDone }) {
 
   // Suspense: the sealed emblem breathes until it's time to flip. Reduce Motion
   // skips the wait entirely, since the wait is the animation.
+  const flipEarly = useRef(null);
+
   useEffect(() => {
     if (reduceMotion) { setRevealed(true); return; }
 
     Haptics.selectionAsync();
+    onSuspenseStart?.(rarityKey);
     const breathing = Animated.loop(Animated.sequence([
       Animated.timing(pulse, { toValue: 1, duration: 420, useNativeDriver: true }),
       Animated.timing(pulse, { toValue: 0, duration: 420, useNativeDriver: true }),
     ]));
     breathing.start();
-    const flipTimer = setTimeout(() => { breathing.stop(); setRevealed(true); }, SUSPENSE_MS[rarityKey] ?? 500);
+    const flip = () => { breathing.stop(); setRevealed(true); };
+    const flipTimer = setTimeout(flip, skipSuspense ? 0 : (SUSPENSE_MS[rarityKey] ?? 500));
+    flipEarly.current = () => { clearTimeout(flipTimer); flip(); };
 
     return () => { clearTimeout(flipTimer); breathing.stop(); };
   }, []);
+
+  // Skip pressed while the box is still breathing: open it now.
+  useEffect(() => {
+    if (skipSuspense) flipEarly.current?.();
+  }, [skipSuspense]);
 
   // The flip: haptics, the emblem springing in, then a short settle before
   // handing control back to the reward screen.
   useEffect(() => {
     if (!revealed) return;
 
+    onFlip?.(rarityKey);
     const pulseTimers = [];
     if (celebration) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -136,8 +152,16 @@ export default function DropReveal({ drop, onDone }) {
         accessibilityLabel={`${rarityName} drop, ${drop.credits_earned} Credits`}
       >
         <View style={{ width: stageSize, height: stageSize, alignItems: "center", justifyContent: "center" }}>
+          {/* A ring around the emblem, not a filled disc behind it, so the emblem
+              itself always sits on the plain card and keeps its contrast. */}
           {revealed && celebration && (
-            <View style={[styles.glow, { width: stageSize, height: stageSize, borderRadius: stageSize / 2, backgroundColor: color + celebration.glowAlpha }]} />
+            <View style={[styles.glow, {
+              width:       stageSize,
+              height:      stageSize,
+              borderRadius: stageSize / 2,
+              borderColor: color + celebration.glowAlpha,
+              shadowColor: color,
+            }]} />
           )}
           {revealed && celebration && celebration.sparkCount > 0 && !reduceMotion && (
             <SparkBurst color={color} celebration={celebration} glyph={CREDITS_ICON} />
@@ -185,10 +209,16 @@ export default function DropReveal({ drop, onDone }) {
 const styles = StyleSheet.create({
   wrap:      { alignSelf: "stretch", alignItems: "center", gap: 8 },
   // Shared as an image on its own, outside the app, so it needs its own real
-  // background — it normally just shows the dark card behind it (RewardCard's
-  // own COLORS.surface), which a capture of this view alone would otherwise miss.
+  // background — it normally just shows the dark card behind it (the reward
+  // screen's drop stage, COLORS.surface), which a capture of this view alone would otherwise miss.
   shareable: { alignSelf: "stretch", alignItems: "center", gap: 4, backgroundColor: COLORS.surface },
-  glow:      { position: "absolute" },
+  glow: {
+    position:      "absolute",
+    borderWidth:   3,
+    shadowOffset:  { width: 0, height: 0 },
+    shadowRadius:  14,
+    shadowOpacity: 0.7,
+  },
   gift: {
     alignItems:     "center",
     justifyContent: "center",

@@ -153,7 +153,7 @@ function LaurelWreath({ color }) {
 }
 
 // A reward line fading in on its own delay, so the three rows land one after
-// another instead of all at once — the same idea as RewardCard's Extras, just
+// another instead of all at once — the same idea as the reward screen's ledger rows, just
 // per-row instead of all-at-once, since there's room here for it to breathe.
 function FadeRow({ delay, children }) {
   const reduceMotion = useReducedMotion();
@@ -165,7 +165,7 @@ function FadeRow({ delay, children }) {
   return <Animated.View style={[styles.rewardRow, { opacity }]}>{children}</Animated.View>;
 }
 
-// The credit reward counting up, the same move RewardCard's XpCount makes for a
+// The credit reward counting up, the same move RewardCeremony's XpCount makes for a
 // session's XP — Prestige's credit reward gets the same treatment, not a number
 // that just appears, landing with the same light haptic punch.
 function CreditCount({ target, color, delay }) {
