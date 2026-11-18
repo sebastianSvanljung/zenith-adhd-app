@@ -3,6 +3,7 @@ jest.mock("../analytics.js", () => ({ captureException: jest.fn() }));
 jest.mock("../lib/db.js", () => ({ query: jest.fn() }));
 
 const { verifyToken } = require("@clerk/backend");
+const pool = require("../lib/db.js");
 const { captureException } = require("../analytics.js");
 const { requireAuth } = require("../lib/auth.js");
 
@@ -17,7 +18,13 @@ function fakeRes() {
   return res;
 }
 
-beforeEach(() => { jest.clearAllMocks(); });
+// requireAuth also looks the account up to turn banned ones away (see
+// authBanCheck.test.js), so by default the fake database answers with an account in
+// good standing.
+beforeEach(() => {
+  jest.clearAllMocks();
+  pool.query.mockResolvedValue({ rows: [{ is_banned: false, ban_reason: null }] });
+});
 
 describe("requireAuth — reporting to PostHog", () => {
   it("does not report anything when the token verifies fine", async () => {

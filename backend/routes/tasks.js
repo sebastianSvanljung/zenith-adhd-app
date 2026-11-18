@@ -333,7 +333,7 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
     await taskClient.query("ROLLBACK");
     console.error("TASK_ERROR:", err.message);
     captureException(err, externalId, { context: "route_tasks_create" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   } finally {
     taskClient.release();
   }
@@ -363,7 +363,7 @@ router.get("/api/tasks", requireAuth, async (req, res) => {
     res.json(await attachEstimatedXp(pool, tasksUserRes.rows[0].id, tasksListRes.rows));
   } catch (err) {
     captureException(err, externalId, { context: "route_tasks_list" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 
@@ -420,9 +420,14 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
               EXTRACT(EPOCH FROM (tasks.deadline - NOW()))::int AS "secondsRemaining"
        FROM tasks
        JOIN users ON tasks.user_id::text = users.id::text
-       WHERE tasks.id::text = $1 AND users.external_id::text = $2`,
+       WHERE tasks.id::text = $1 AND users.external_id::text = $2
+       FOR UPDATE OF tasks`,
       [String(id), String(externalId)],
     );
+    // FOR UPDATE locks this task's row until the transaction ends. Without it, many
+    // simultaneous completions of the same task all read it as not yet completed
+    // and each one paid out. Now the second one waits here until the first has
+    // committed, then reads the new status and is turned away just below.
 
     const task = taskRes.rows[0];
     if (!task) {
@@ -904,7 +909,7 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
     await completeClient.query("ROLLBACK");
     console.error("TASK_COMPLETION_ERROR:", err.message);
     captureException(err, externalId, { route: "task_complete" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   } finally {
     completeClient.release();
   }
@@ -925,7 +930,8 @@ router.post("/api/tasks/:id/pause", requireAuth, mutationLimiter, async (req, re
               COALESCE(users.role, 'FREE')    AS role
        FROM tasks
        JOIN users ON tasks.user_id::text = users.id::text
-       WHERE tasks.id::text = $1 AND users.external_id::text = $2`,
+       WHERE tasks.id::text = $1 AND users.external_id::text = $2
+       FOR UPDATE OF tasks`,
       [String(id), String(externalId)],
     );
 
@@ -961,7 +967,7 @@ router.post("/api/tasks/:id/pause", requireAuth, mutationLimiter, async (req, re
     await client.query("ROLLBACK");
     console.error("TASK_PAUSE_ERROR:", err.message);
     captureException(err, externalId, { context: "route_tasks_pause" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   } finally {
     client.release();
   }
@@ -983,9 +989,12 @@ router.post("/api/tasks/:id/resume", requireAuth, mutationLimiter, async (req, r
               COALESCE(users.role, 'FREE')    AS role
        FROM tasks
        JOIN users ON tasks.user_id::text = users.id::text
-       WHERE tasks.id::text = $1 AND users.external_id::text = $2`,
+       WHERE tasks.id::text = $1 AND users.external_id::text = $2
+       FOR UPDATE OF tasks`,
       [String(id), String(externalId)],
     );
+    // Locked so two simultaneous resumes cannot each add the paused time to the
+    // deadline, which would extend a session by the pause twice.
 
     const task = taskRes.rows[0];
     if (!task) {
@@ -1024,7 +1033,7 @@ router.post("/api/tasks/:id/resume", requireAuth, mutationLimiter, async (req, r
     await client.query("ROLLBACK");
     console.error("TASK_RESUME_ERROR:", err.message);
     captureException(err, externalId, { context: "route_tasks_resume" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   } finally {
     client.release();
   }
@@ -1044,9 +1053,12 @@ router.post("/api/tasks/:id/fail", requireAuth, mutationLimiter, async (req, res
               COALESCE(users.role, 'FREE') AS role
        FROM tasks
        JOIN users ON tasks.user_id::text = users.id::text
-       WHERE tasks.id::text = $1 AND users.external_id::text = $2`,
+       WHERE tasks.id::text = $1 AND users.external_id::text = $2
+       FOR UPDATE OF tasks`,
       [String(id), String(externalId)],
     );
+    // Locked for the same reason as in the complete route: two simultaneous fails
+    // would otherwise both pass the status check and each add a strike.
 
     if (contractRes.rows.length === 0) {
       await client.query("ROLLBACK");

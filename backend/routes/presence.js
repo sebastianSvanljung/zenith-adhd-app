@@ -56,7 +56,7 @@ router.get("/api/presence/friends", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("PRESENCE_FRIENDS_ERROR:", err.message);
     captureException(err, externalId, { context: "route_presence_friends" });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "INTERNAL_ERROR" });
   }
 });
 

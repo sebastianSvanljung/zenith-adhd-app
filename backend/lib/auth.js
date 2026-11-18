@@ -6,6 +6,14 @@ const { captureException } = require("../analytics.js");
 // Verifies the Clerk JWT from the Authorization header and attaches the
 // authenticated user's Clerk ID to req.auth.userId.
 // Every protected route uses req.auth.userId instead of trusting the client.
+//
+// It also turns banned accounts away. The ban used to be checked only when the app
+// loaded the user, so a suspended player could keep calling every other route
+// directly with a valid token. Checking here covers every route that uses
+// requireAuth, including ones added later. A route a banned account may still use
+// (deleting their own data) opts out with allowBannedAccounts.
+const BANNED_MESSAGE = "Your account has been banned.";
+
 const requireAuth = async (req, res, next) => {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) {
@@ -17,7 +25,6 @@ const requireAuth = async (req, res, next) => {
       clockSkewInMs: 60000,
     });
     req.auth = { userId: payload.sub };
-    next();
   } catch (tokenError) {
     console.error("[AUTH] Token verification failed:", tokenError.message);
     // @clerk/backend throws this one reason specifically when CLERK_SECRET_KEY
@@ -31,6 +38,26 @@ const requireAuth = async (req, res, next) => {
     });
     return res.status(401).json({ error: "INVALID_TOKEN" });
   }
+
+  if (req.allowBanned) return next();
+
+  try {
+    const accountResult = await pool.query(
+      "SELECT is_banned, ban_reason FROM users WHERE external_id = $1",
+      [req.auth.userId],
+    );
+    // A caller with no row yet is someone creating their account: nothing to turn away.
+    const account = accountResult.rows[0];
+    if (account?.is_banned) {
+      return res.status(403).json({ error: "USER_BANNED", reason: account.ban_reason || BANNED_MESSAGE });
+    }
+  } catch (databaseError) {
+    console.error("[AUTH] Ban check failed:", databaseError.message);
+    captureException(databaseError, req.auth.userId, { context: "auth_ban_check" });
+    return res.status(500).json({ error: "DATABASE_ERROR" });
+  }
+
+  next();
 };
 
 // Checks for the X-Admin-Token header — must match ADMIN_SECRET in .env.
