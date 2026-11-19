@@ -1,8 +1,6 @@
 require("dotenv").config();
 
 // ── Startup env validation ────────────────────────────────────────────────────
-// Catch missing required variables before any request is served.
-// In production this exits the process immediately with a clear error.
 const REQUIRED_ENV = [
   "DATABASE_URL",
   "CLERK_SECRET_KEY",
@@ -35,9 +33,7 @@ const { captureException, shutdownAnalytics } = require("./analytics.js");
 
 const app = express();
 
-// Tell Express to trust the X-Forwarded-For header from the first proxy hop.
-// Without this, rate limiting keys off the proxy IP (127.0.0.1) and treats
-// the entire internet as a single client — making rate limits useless.
+
 app.set("trust proxy", 1);
 
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "")
@@ -103,13 +99,7 @@ if (require.main === module) require("./cron").registerCronJobs();
 app.use(require("./routes/contact.js"));
 app.use(require("./routes/emailSubscribe.js"));
 
-// ── Global error safety net ──────────────────────────────────────────────────
-// Every route already wraps its own logic in try/catch and sends its own
-// response, so this rarely fires from a route directly — it exists for
-// anything genuinely unanticipated: an Express-level error (e.g. malformed
-// JSON body), or a future route that forgets its own try/catch. Last
-// app.use(), after every route, so Express only reaches it when nothing else
-// already handled the request.
+
 app.use((err, req, res, next) => {
   console.error("[UNHANDLED]", err);
   captureException(err, req.auth?.userId, { context: "express_error_middleware" });
@@ -117,13 +107,6 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "INTERNAL_ERROR" });
 });
 
-// Catches anything outside the request/response cycle entirely — a promise
-// that rejects with nobody awaiting it (a cron job, a fire-and-forget call),
-// or a genuinely uncaught synchronous throw. This is the backstop for "all
-// errors possible", not just the ones a route or middleware already expects.
-// Guarded the same way cron/listen below are: only the real running process
-// registers process-wide handlers, never a test or other file requiring this
-// module, which would otherwise double-register them.
 if (require.main === module) {
   process.on("unhandledRejection", (reason) => {
     const err = reason instanceof Error ? reason : new Error(String(reason));
@@ -131,11 +114,7 @@ if (require.main === module) {
     captureException(err, undefined, { context: "unhandled_rejection" });
   });
 
-  // Node's own guidance: the process is in an undefined state after an
-  // uncaught exception, so this reports it to PostHog and then still exits —
-  // Railway restarts the process — rather than limping on unpredictably.
-  // shutdownAnalytics() flushes the batched PostHog event before exiting,
-  // since a bare process.exit() can kill the process before it actually sends.
+  
   process.on("uncaughtException", (err) => {
     console.error("[UNCAUGHT EXCEPTION]", err);
     captureException(err, undefined, { context: "uncaught_exception" });
@@ -145,5 +124,5 @@ if (require.main === module) {
 // ─────────────────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 5000;
 if (require.main === module) {
-  app.listen(PORT, () => console.log(`ZENITH ENGINE ONLINE ON PORT ${PORT}`));
+  app.listen(PORT, () => console.log(`TAMIRO ENGINE ONLINE ON PORT ${PORT}`));
 }
