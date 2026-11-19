@@ -74,6 +74,15 @@ describe("pickNextUp", () => {
     expect(pickNextUp(awards).map(award => award.key)).toEqual(["started"]);
   });
 
+  it("never offers a streak award, because the streak resets", () => {
+    const awards = [
+      award("streak", { category: "Streaks", threshold: 7, progress: 6 }),
+      award("sessions", { progress: 1 }),
+    ];
+
+    expect(pickNextUp(awards).map(award => award.key)).toEqual(["sessions"]);
+  });
+
   it("returns at most the limit", () => {
     const awards = ["a", "b", "c", "d", "e"].map((key, index) => award(key, { progress: index + 1 }));
 
@@ -101,32 +110,49 @@ describe("splitAwards", () => {
     expect(splitAwards(awards).earned.map(award => award.key)).toEqual(["new", "old"]);
   });
 
-  it("keeps what is in Next up out of the locked rest", () => {
-    const { nextUp, lockedRest } = splitAwards(awards);
+  it("features the closest award and lists the next two as also close", () => {
+    const { hero, alsoClose, lockedRest } = splitAwards(awards);
 
-    expect(nextUp.map(award => award.key)).toEqual(["next", "almost2", "halfway"]);
+    expect(hero.key).toBe("next");
+    expect(alsoClose.map(award => award.key)).toEqual(["almost2", "halfway"]);
     expect(lockedRest.map(award => award.key)).toEqual(["started", "blank"]);
   });
 
   it("puts every award in exactly one place", () => {
-    const { earned, nextUp, lockedRest } = splitAwards(awards);
+    const { earned, hero, alsoClose, lockedRest } = splitAwards(awards);
 
-    expect(earned.length + nextUp.length + lockedRest.length).toBe(awards.length);
+    expect(earned.length + 1 + alsoClose.length + lockedRest.length).toBe(awards.length);
+    expect(hero).toBeTruthy();
   });
 
-  it("copes with nothing earned and nothing in progress", () => {
-    const result = splitAwards([award("a"), award("b")]);
+  it("points a brand new player at the smallest first step", () => {
+    const result = splitAwards([
+      award("big", { threshold: 500 }),
+      award("first", { threshold: 1 }),
+      award("mid", { threshold: 50 }),
+    ]);
 
-    expect(result.earned).toEqual([]);
-    expect(result.nextUp).toEqual([]);
-    expect(result.lockedRest).toHaveLength(2);
+    expect(result.hero.key).toBe("first");
+    expect(result.alsoClose).toEqual([]);
+    expect(result.lockedRest.map(award => award.key)).toEqual(["big", "mid"]);
+  });
+
+  it("has no hero when nothing is close and something is already earned", () => {
+    const result = splitAwards([
+      award("done", { unlocked_at: "2026-09-01T00:00:00Z" }),
+      award("untouched"),
+    ]);
+
+    expect(result.hero).toBeNull();
+    expect(result.lockedRest.map(award => award.key)).toEqual(["untouched"]);
   });
 
   it("copes with everything earned", () => {
     const result = splitAwards([award("a", { unlocked_at: "2026-09-01T00:00:00Z" })]);
 
     expect(result.lockedRest).toEqual([]);
-    expect(result.nextUp).toEqual([]);
+    expect(result.hero).toBeNull();
+    expect(result.alsoClose).toEqual([]);
   });
 });
 

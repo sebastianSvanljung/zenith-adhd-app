@@ -48,6 +48,8 @@ function remainingText(award) {
 function isClosing(award) {
   const threshold = Number(award.threshold ?? 0);
   const progress  = Number(award.progress ?? 0);
+  // Streak progress is the current streak, which resets, so it is never "next".
+  if (award.category === "Streaks") return false;
   return !award.unlocked_at && threshold > 1 && progress > 0 && progress < threshold;
 }
 
@@ -60,21 +62,30 @@ function pickNextUp(awards, limit = 3) {
   return awards.filter(isClosing).sort(byClosest).slice(0, limit);
 }
 
-// earned: newest first. nextUp: the closest few. lockedRest: everything else that is
-// still locked, closest first.
-function splitAwards(awards, nextUpLimit = 3) {
+// With nothing earned yet, the hero is the smallest first step.
+function pickFirstStep(awards) {
+  if (awards.some(award => award.unlocked_at)) return null;
+  return awards
+    .filter(award => !award.unlocked_at)
+    .sort((first, second) => Number(first.threshold ?? 0) - Number(second.threshold ?? 0))[0] ?? null;
+}
+
+// earned: newest first. hero: the one to feature, the closest award. alsoClose: the next
+// closest few. lockedRest: everything else still locked, closest first.
+function splitAwards(awards, alsoCloseLimit = 2) {
   const earned = awards
     .filter(award => award.unlocked_at)
     .sort((first, second) => new Date(second.unlocked_at).getTime() - new Date(first.unlocked_at).getTime());
 
-  const nextUp     = pickNextUp(awards, nextUpLimit);
-  const nextUpKeys = new Set(nextUp.map(award => award.key));
+  const [closest, ...alsoClose] = pickNextUp(awards, alsoCloseLimit + 1);
+  const hero = closest ?? pickFirstStep(awards);
 
+  const featuredKeys = new Set([hero, ...alsoClose].filter(Boolean).map(award => award.key));
   const lockedRest = awards
-    .filter(award => !award.unlocked_at && !nextUpKeys.has(award.key))
+    .filter(award => !award.unlocked_at && !featuredKeys.has(award.key))
     .sort((first, second) => progressFraction(second) - progressFraction(first));
 
-  return { earned, nextUp, lockedRest };
+  return { earned, hero, alsoClose, lockedRest };
 }
 
 // [{ category, items }] in the order each category first appears.
