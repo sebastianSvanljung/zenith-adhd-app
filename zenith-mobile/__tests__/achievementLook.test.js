@@ -1,4 +1,5 @@
-import { ACHIEVEMENT_GLYPHS, glyphFor, decorationFor } from "../src/constants/achievementLook";
+import { ACHIEVEMENT_GLYPHS, glyphFor, decorationFor, colorFor } from "../src/constants/achievementLook";
+import { WINDOW_COLORS } from "../src/constants/colors";
 
 const { ACHIEVEMENTS } = require("../../backend/achievements.js");
 const IONICONS = require("@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/Ionicons.json");
@@ -34,6 +35,29 @@ describe("glyphs", () => {
 
   it("falls back to a ribbon when the category is unknown too", () => {
     expect(glyphFor("brand_new", "Brand new")).toBe("ribbon");
+  });
+});
+
+describe("colour", () => {
+  it("dresses Peak awards in the Peak window colour and Hyperfocus awards in theirs", () => {
+    expect(colorFor("peak_10", "#22d3ee")).toBe(WINDOW_COLORS.peak);
+    expect(colorFor("peak_50", "#22d3ee")).toBe(WINDOW_COLORS.peak);
+    expect(colorFor("hyper_10", "#22d3ee")).toBe(WINDOW_COLORS.hyperfocus);
+    expect(colorFor("hyper_50", "#22d3ee")).toBe(WINDOW_COLORS.hyperfocus);
+  });
+
+  it("leaves every other award in the theme colour", () => {
+    const rhythmKeys = new Set(["peak_10", "peak_50", "hyper_10", "hyper_50"]);
+    const others = ACHIEVEMENTS.filter(award => !rhythmKeys.has(award.key));
+
+    expect(others.length).toBeGreaterThan(0);
+    for (const award of others) expect(colorFor(award.key, "#f72585")).toBe("#f72585");
+  });
+
+  it("only colours awards the server really defines", () => {
+    const serverKeys = new Set(ACHIEVEMENTS.map(award => award.key));
+
+    for (const key of ["peak_10", "peak_50", "hyper_10", "hyper_50"]) expect(serverKeys.has(key)).toBe(true);
   });
 });
 

@@ -1,3 +1,18 @@
+import { WINDOW_COLORS } from "./colors";
+
+// Awards tied to a Neural Clock window wear that window's colour, the same one the
+// Dashboard hint line and the Settings clock rows use. Everything else wears the theme's.
+const ACHIEVEMENT_COLORS = {
+  peak_10:  WINDOW_COLORS.peak,
+  peak_50:  WINDOW_COLORS.peak,
+  hyper_10: WINDOW_COLORS.hyperfocus,
+  hyper_50: WINDOW_COLORS.hyperfocus,
+};
+
+export function colorFor(achievementKey, themeColor) {
+  return ACHIEVEMENT_COLORS[achievementKey] ?? themeColor;
+}
+
 // Ionicons names. One glyph per award so no two medallions look alike; the category
 // icon is only the fallback for an award added on the server before the app knows it.
 export const ACHIEVEMENT_GLYPHS = {

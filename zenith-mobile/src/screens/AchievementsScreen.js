@@ -8,9 +8,12 @@ import { useTheme } from "../context/ThemeContext";
 import { useUser } from "../context/UserContext";
 import ScreenHeader from "../components/ScreenHeader";
 import AchievementMedallion from "../components/AchievementMedallion";
+import FlipCard from "../components/FlipCard";
+import { useFlipHint } from "../hooks/useFlipHint";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
+import { colorFor } from "../constants/achievementLook";
 import { fetchAchievements } from "../services/api";
 import { splitAwards, remainingText, progressFraction } from "../utils/awardsView";
 
@@ -24,52 +27,97 @@ function formatShortDate(timestamp) {
   return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-function Hero({ achievement, alsoClose, accentColor }) {
+// An older server does not send howToEarn yet.
+function howToEarnOf(achievement) {
+  return achievement.howToEarn || achievement.description;
+}
+
+function FlipHint() {
+  return (
+    <View style={styles.hint}>
+      <Ionicons name="information-circle-outline" size={18} color={SOFT_WHITE} />
+      <Text style={styles.hintText} maxFontSizeMultiplier={TEXT_SCALE_CAP}>Tap any card to see how to earn it</Text>
+    </View>
+  );
+}
+
+function Hero({ achievement, alsoClose, accentColor, onFlip }) {
   const left = remainingText(achievement);
   const alsoLine = alsoClose.map(item => item.title).join(" · ");
 
   return (
-    <View style={styles.hero} accessible accessibilityLabel={`${achievement.title}, ${left}`}>
-      <AchievementMedallion
-        achievementKey={achievement.key}
-        category={achievement.category}
-        rarity={achievement.lootRarity}
-        state="progress"
-        progress={progressFraction(achievement)}
-        accentColor={accentColor}
-        size={104}
-      />
-      <View style={styles.heroText}>
-        <Text style={styles.heroTitle} maxFontSizeMultiplier={TEXT_SCALE_CAP}>{achievement.title}</Text>
-        <Text style={styles.heroLeft} maxFontSizeMultiplier={TEXT_SCALE_CAP}>{left}</Text>
-        {alsoLine !== "" && (
-          <Text style={styles.heroAlso} maxFontSizeMultiplier={TEXT_SCALE_CAP}>Also close: {alsoLine}</Text>
-        )}
-      </View>
-    </View>
+    <FlipCard
+      onFlip={onFlip}
+      faceStyle={styles.hero}
+      backFaceStyle={styles.heroBack}
+      accessibilityLabel={`${achievement.title}, ${left}. ${howToEarnOf(achievement)}`}
+      front={
+        <>
+          <AchievementMedallion
+            achievementKey={achievement.key}
+            category={achievement.category}
+            rarity={achievement.lootRarity}
+            state="progress"
+            progress={progressFraction(achievement)}
+            accentColor={colorFor(achievement.key, accentColor)}
+            size={104}
+          />
+          <View style={styles.heroText}>
+            <Text style={styles.heroTitle} maxFontSizeMultiplier={TEXT_SCALE_CAP}>{achievement.title}</Text>
+            <Text style={styles.heroLeft} maxFontSizeMultiplier={TEXT_SCALE_CAP}>{left}</Text>
+            {alsoLine !== "" && (
+              <Text style={styles.heroAlso} maxFontSizeMultiplier={TEXT_SCALE_CAP}>Also close: {alsoLine}</Text>
+            )}
+          </View>
+        </>
+      }
+      back={
+        <>
+          <Text style={styles.backLabel} maxFontSizeMultiplier={TEXT_SCALE_CAP}>How to earn</Text>
+          <Text style={styles.heroBackText} maxFontSizeMultiplier={TEXT_SCALE_CAP}>{howToEarnOf(achievement)}</Text>
+        </>
+      }
+    />
   );
 }
 
-function Tile({ medallion, title, detail, dimmed = false, accessibilityLabel }) {
+function FlipTile({ achievement, medallion, detail, backLabel, dimmed = false, accessibilityLabel, onFlip }) {
   return (
-    <View style={styles.tile} accessible accessibilityLabel={accessibilityLabel}>
-      {medallion}
-      <Text style={[styles.tileTitle, dimmed && styles.tileTitleDimmed]} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
-        {title}
-      </Text>
-      <Text style={styles.tileDetail} maxFontSizeMultiplier={TEXT_SCALE_CAP}>{detail}</Text>
-    </View>
+    <FlipCard
+      onFlip={onFlip}
+      style={styles.tileSlot}
+      faceStyle={styles.tileFace}
+      backFaceStyle={styles.tileBack}
+      accessibilityLabel={`${accessibilityLabel}. ${howToEarnOf(achievement)}`}
+      front={
+        <>
+          {medallion}
+          <Text style={[styles.tileTitle, dimmed && styles.tileTitleDimmed]} maxFontSizeMultiplier={TEXT_SCALE_CAP}>
+            {achievement.title}
+          </Text>
+          <Text style={styles.tileDetail} maxFontSizeMultiplier={TEXT_SCALE_CAP}>{detail}</Text>
+        </>
+      }
+      back={
+        <>
+          <Text style={styles.backLabel} maxFontSizeMultiplier={TEXT_SCALE_CAP}>{backLabel}</Text>
+          <Text style={styles.backText} maxFontSizeMultiplier={TEXT_SCALE_CAP}>{howToEarnOf(achievement)}</Text>
+        </>
+      }
+    />
   );
 }
 
-function EarnedTile({ achievement, accentColor }) {
+function EarnedTile({ achievement, accentColor, onFlip }) {
   const date   = formatShortDate(achievement.unlocked_at);
   const detail = [achievement.lootRarity, date].filter(Boolean).join(" · ");
 
   return (
-    <Tile
-      title={achievement.title}
+    <FlipTile
+      onFlip={onFlip}
+      achievement={achievement}
       detail={detail}
+      backLabel={date ? `Earned ${date}` : "Earned"}
       accessibilityLabel={`${achievement.title}, earned${date ? " " + date : ""}`}
       medallion={
         <AchievementMedallion
@@ -77,7 +125,7 @@ function EarnedTile({ achievement, accentColor }) {
           category={achievement.category}
           rarity={achievement.lootRarity}
           state="lit"
-          accentColor={accentColor}
+          accentColor={colorFor(achievement.key, accentColor)}
           glow
         />
       }
@@ -85,7 +133,7 @@ function EarnedTile({ achievement, accentColor }) {
   );
 }
 
-function LockedTile({ achievement, accentColor }) {
+function LockedTile({ achievement, accentColor, onFlip }) {
   const threshold   = Number(achievement.threshold ?? 0);
   const progress    = Number(achievement.progress ?? 0);
   const hasProgress = threshold > 1 && progress > 0;
@@ -94,10 +142,12 @@ function LockedTile({ achievement, accentColor }) {
     : achievement.category;
 
   return (
-    <Tile
+    <FlipTile
       dimmed
-      title={achievement.title}
+      onFlip={onFlip}
+      achievement={achievement}
       detail={detail}
+      backLabel="How to earn"
       accessibilityLabel={`${achievement.title}, locked. ${detail}`}
       medallion={
         <AchievementMedallion
@@ -106,7 +156,7 @@ function LockedTile({ achievement, accentColor }) {
           rarity={achievement.lootRarity}
           state={hasProgress ? "progress" : "locked"}
           progress={progressFraction(achievement)}
-          accentColor={accentColor}
+          accentColor={colorFor(achievement.key, accentColor)}
         />
       }
     />
@@ -115,8 +165,9 @@ function LockedTile({ achievement, accentColor }) {
 
 export default function AchievementsScreen({ navigation }) {
   const { accentColor } = useTheme() || {};
-  const { clearAchievementsUnseen, refreshToken } = useUser() || {};
+  const { clearAchievementsUnseen, refreshToken, userId } = useUser() || {};
   const activeAccentColor = accentColor || COLORS.accent;
+  const { showHint, markSeen } = useFlipHint(userId);
 
   const [achievements, setAchievements] = useState([]);
   const [loading,      setLoading]      = useState(true);
@@ -192,12 +243,14 @@ export default function AchievementsScreen({ navigation }) {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={activeAccentColor} />
         }
       >
-        {hero && <Hero achievement={hero} alsoClose={alsoClose} accentColor={activeAccentColor} />}
+        {showHint && <FlipHint />}
+
+        {hero && <Hero achievement={hero} alsoClose={alsoClose} accentColor={activeAccentColor} onFlip={markSeen} />}
 
         {earned.length > 0 && (
           <View style={styles.grid}>
             {earned.map(achievement => (
-              <EarnedTile key={achievement.key} achievement={achievement} accentColor={activeAccentColor} />
+              <EarnedTile key={achievement.key} achievement={achievement} accentColor={activeAccentColor} onFlip={markSeen} />
             ))}
           </View>
         )}
@@ -234,7 +287,7 @@ export default function AchievementsScreen({ navigation }) {
             {showLocked && (
               <View style={styles.grid}>
                 {lockedRest.map(achievement => (
-                  <LockedTile key={achievement.key} achievement={achievement} accentColor={activeAccentColor} />
+                  <LockedTile key={achievement.key} achievement={achievement} accentColor={activeAccentColor} onFlip={markSeen} />
                 ))}
               </View>
             )}
@@ -275,14 +328,31 @@ const styles = StyleSheet.create({
     borderRadius:    RADIUS.large,
     backgroundColor: SURFACE.readable,
   },
-  heroText:  { flex: 1, gap: 4 },
+  heroBack:     { flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 6 },
+  heroBackText: { color: COLORS.text, fontSize: 20, lineHeight: 25, fontFamily: FONTS.black },
+  hint: {
+    flexDirection:   "row",
+    alignItems:      "center",
+    gap:             8,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderWidth:     1,
+    borderColor:     SURFACE.cardBorder,
+    borderRadius:    RADIUS.large,
+    backgroundColor: SURFACE.readable,
+  },
+  hintText:  { flex: 1, color: SOFT_WHITE, fontSize: 13, fontFamily: FONTS.regular },
+  heroText:  { flex: 1, gap: 4, paddingRight: 14 },
   heroTitle: { color: COLORS.text, fontSize: 24, lineHeight: 28, fontFamily: FONTS.black },
   heroLeft:  { color: SOFT_WHITE, fontSize: 13, fontFamily: FONTS.monoBold },
   heroAlso:  { marginTop: 6, color: SOFT_WHITE, fontSize: 12, lineHeight: 17, fontFamily: FONTS.regular },
 
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
-  tile: {
-    width:           "48.5%",
+  tileSlot: { width: "48.5%" },
+  tileBack: { justifyContent: "center", gap: 8 },
+  backLabel: { color: SOFT_WHITE, fontSize: 11, fontFamily: FONTS.monoBold, textAlign: "center" },
+  backText:  { color: COLORS.text, fontSize: 15, lineHeight: 20, fontFamily: FONTS.bold, textAlign: "center" },
+  tileFace: {
     alignItems:      "center",
     gap:             10,
     padding:         14,
