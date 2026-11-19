@@ -56,6 +56,16 @@ describe("GET /achievements, with the leaderboard awards sealed", () => {
     expect(body.unlocked_count).toBe(1);
   });
 
+  it("sends every award's how-to-earn instruction", async () => {
+    fakeDatabase();
+
+    const { body } = await getAchievements();
+
+    expect(body.achievements.every(award => typeof award.howToEarn === "string" && award.howToEarn !== "")).toBe(true);
+    const sessionsTen = body.achievements.find(award => award.key === "sessions_10");
+    expect(sessionsTen.howToEarn).toBe("Finish 10 focus sessions.");
+  });
+
   it("keeps sending lootRarity, which installed app versions read", async () => {
     fakeDatabase();
 

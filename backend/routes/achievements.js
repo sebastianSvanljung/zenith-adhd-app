@@ -37,6 +37,7 @@ router.get("/achievements", requireAuth, async (req, res) => {
         category:    definition.category,
         title:       definition.title,
         description: definition.description,
+        howToEarn:   definition.howToEarn,
         lootRarity:  definition.lootRarity,
         threshold:   definition.threshold,
         progress:    Math.min(achievementStats[definition.metric] ?? 0, definition.threshold),
