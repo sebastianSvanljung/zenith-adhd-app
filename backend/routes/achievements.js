@@ -2,6 +2,7 @@ const express = require("express");
 const pool = require("../lib/db.js");
 const { requireAuth } = require("../lib/auth.js");
 const { ACHIEVEMENTS, buildAchievementStats } = require("../achievementService.js");
+const { isSealed } = require("../achievements.js");
 const { captureException } = require("../analytics.js");
 
 const router = express.Router();
@@ -24,10 +25,14 @@ router.get("/achievements", requireAuth, async (req, res) => {
     ]);
     const unlockedByKey = new Map(unlockedRes.rows.map(row => [row.achievement_key, row.unlocked_at]));
 
+    const visibleDefinitions = ACHIEVEMENTS.filter(
+      definition => !isSealed(definition) || unlockedByKey.has(definition.key),
+    );
+
     res.json({
       unlocked_count: unlockedByKey.size,
-      total_count:    ACHIEVEMENTS.length,
-      achievements:   ACHIEVEMENTS.map(definition => ({
+      total_count:    visibleDefinitions.length,
+      achievements:   visibleDefinitions.map(definition => ({
         key:         definition.key,
         category:    definition.category,
         title:       definition.title,

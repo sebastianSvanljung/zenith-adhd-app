@@ -1,5 +1,4 @@
-const { ACHIEVEMENTS, ACHIEVEMENTS_BY_KEY } = require("./achievements.js");
-const { CREDIT_BY_RARITY } = require("./LootData.js");
+const { ACHIEVEMENTS, ACHIEVEMENTS_BY_KEY, isSealed } = require("./achievements.js");
 
 // Neural Clock windows, kept in step with getNeuralMult() in lib/economy.js.
 const PEAK_HOURS       = [8, 9, 10];
@@ -53,13 +52,8 @@ async function buildAchievementStats(userId, client) {
 }
 
 /**
- * Unlocks any achievement whose threshold the user now meets, and pays the
- * guaranteed loot roll attached to it. Unlocks are never revoked — a streak
- * achievement stays earned after the streak breaks.
- *
- * Runs inside the caller's transaction so an unlock can't be credited without
- * the session that earned it also committing. Returns the newly unlocked
- * definitions so the caller can surface them in the response.
+ * Unlocks every achievement whose threshold the user now meets and returns the new ones.
+ * Unlocks are never revoked. Runs inside the caller's transaction.
  */
 async function evaluateAchievements(userId, client) {
   const stats = await buildAchievementStats(userId, client);
@@ -71,14 +65,14 @@ async function evaluateAchievements(userId, client) {
   const unlockedKeys = new Set(alreadyUnlocked.rows.map(row => row.achievement_key));
 
   const newlyUnlocked = ACHIEVEMENTS.filter(
-    definition => !unlockedKeys.has(definition.key) && stats[definition.metric] >= definition.threshold,
+    definition => !isSealed(definition)
+      && !unlockedKeys.has(definition.key)
+      && stats[definition.metric] >= definition.threshold,
   );
-  if (newlyUnlocked.length === 0) return [];
 
-  let creditsAwarded = 0;
+  // Two session completions can race; only the insert that landed reports the unlock.
+  const insertedDefinitions = [];
   for (const definition of newlyUnlocked) {
-    // ON CONFLICT guards against two concurrent session completions racing to
-    // unlock the same achievement and paying its reward twice.
     const insertResult = await client.query(
       `INSERT INTO user_achievements (user_id, achievement_key)
        VALUES ($1, $2)
@@ -86,24 +80,15 @@ async function evaluateAchievements(userId, client) {
        RETURNING achievement_key`,
       [userId, definition.key],
     );
-    if (insertResult.rowCount === 0) continue;
-    if (definition.lootRarity) creditsAwarded += CREDIT_BY_RARITY[definition.lootRarity] ?? 0;
+    if (insertResult.rowCount > 0) insertedDefinitions.push(definition);
   }
 
-  if (creditsAwarded > 0) {
-    await client.query(
-      "UPDATE users SET system_credits = COALESCE(system_credits, 0) + $1 WHERE id = $2",
-      [creditsAwarded, userId],
-    );
-  }
-
-  return newlyUnlocked.map(definition => ({
+  return insertedDefinitions.map(definition => ({
     key:         definition.key,
     title:       definition.title,
     description: definition.description,
     category:    definition.category,
     lootRarity:  definition.lootRarity,
-    credits:     definition.lootRarity ? (CREDIT_BY_RARITY[definition.lootRarity] ?? 0) : 0,
   }));
 }
 

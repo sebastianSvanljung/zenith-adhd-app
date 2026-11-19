@@ -833,13 +833,7 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
       unlockedAchievements = [];
     }
 
-    // evaluateAchievements pays its loot inside the same transaction, which makes
-    // the user row read earlier in this handler stale the moment anything unlocked.
-    let finalUserRow = updatedUser.rows[0];
-    if (unlockedAchievements.length > 0) {
-      const refreshedUser = await completeClient.query("SELECT * FROM users WHERE id = $1", [task.userId]);
-      if (refreshedUser.rows[0]) finalUserRow = refreshedUser.rows[0];
-    }
+    const finalUserRow = updatedUser.rows[0];
 
     await completeClient.query("COMMIT");
 

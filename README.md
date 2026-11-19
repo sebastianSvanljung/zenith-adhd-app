@@ -104,7 +104,7 @@ After a real positive moment — a lifetime focus-time milestone, reaching level
 
 ### Achievements
 
-30 achievements across sessions, focus time, streaks, skills, time-of-day rhythm, collection and the weekly leaderboard, evaluated server-side against lifetime stats when a session completes. Definitions live in code and are served by the API rather than stored in a table — adding one is a backend deploy, not an App Store release, and it avoids the schema-drift problem a definitions table creates.
+26 earnable achievements across sessions, focus time, streaks, skills, time-of-day rhythm and collection (the 4 weekly-leaderboard ones are sealed while the leaderboard is off), evaluated server-side against lifetime stats when a session completes. Definitions live in code and are served by the API rather than stored in a table — adding one is a backend deploy, not an App Store release, and it avoids the schema-drift problem a definitions table creates.
 
 Wording is deliberately retroactive — "Completed 50 sessions", never "Complete 50 sessions to unlock". The same data framed as a target turns the screen into a chore list, which is the most common reason this audience abandons an app.
 
@@ -181,7 +181,7 @@ The Streak Shield works the same way: every tier earns one identically, at a 30-
 
 Focus Together — live presence, skill and duration visibility, and scheduling — is free on every tier. It is a network feature: gating any of it would punish the paying user whenever their friend cannot join.
 
-Achievements are open to every tier. All 30 are evaluated server-side against lifetime stats, unlock on the same thresholds regardless of plan, pay the same loot rarity, and are fully attainable on a free account — including "Second Ascent," which requires prestiging a skill.
+Achievements are open to every tier. They are evaluated server-side against lifetime stats, unlock on the same thresholds regardless of plan, pay no credits (recognition only), and are fully attainable on a free account — including "Second Ascent," which requires prestiging a skill.
 
 ---
 

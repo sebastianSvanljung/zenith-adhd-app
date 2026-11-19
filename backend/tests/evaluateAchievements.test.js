@@ -1,5 +1,4 @@
 const { evaluateAchievements } = require("../achievementService.js");
-const { CREDIT_BY_RARITY } = require("../LootData.js");
 
 // evaluateAchievements takes the pg client as an argument, so it can be tested
 // against a fake one — no database, no network, same as the other suites here.
@@ -8,7 +7,7 @@ const { CREDIT_BY_RARITY } = require("../LootData.js");
 //   1. the stats SELECT            → one row of snake_case totals
 //   2. SELECT achievement_key ...  → keys the user already has
 //   3. INSERT ... RETURNING        → rowCount 1 on success, 0 if it already existed
-//   4. UPDATE users SET system_credits ... → only when something paid out
+//   4. UPDATE users SET system_credits ... → must never happen; recorded so tests can prove it
 function createMockClient({ stats = {}, alreadyUnlocked = [], insertsThatConflict = [] } = {}) {
   const statsRow = {
     sessions_completed:  stats.sessionsCompleted  ?? 0,
@@ -97,47 +96,43 @@ describe("evaluateAchievements", () => {
     expect(client.issued.inserted).toEqual([]);
   });
 
-  it("pays the loot value of each newly unlocked achievement, once", async () => {
-    // 10 sessions crosses sessions_1 (no reward) and sessions_10 (Uncommon).
+  it("pays no credits, whatever the rarity", async () => {
     const client = createMockClient({
       stats: { sessionsCompleted: 10 },
       alreadyUnlocked: ["sessions_1"],
     });
-    await evaluateAchievements(1, client);
+    const unlocked = await evaluateAchievements(1, client);
 
-    expect(client.issued.creditUpdates).toEqual([CREDIT_BY_RARITY.Uncommon]);
+    expect(unlocked.map(entry => entry.key)).toEqual(["sessions_10"]);
+    expect(client.issued.creditUpdates).toEqual([]);
   });
 
-  it("awards no credits for recognition-only achievements", async () => {
-    // sessions_1 and minutes_60 both have lootRarity null.
+  it("unlocks achievements that have no rarity", async () => {
     const client = createMockClient({ stats: { sessionsCompleted: 1, focusMinutes: 60 } });
     const unlocked = await evaluateAchievements(1, client);
 
     expect(unlocked.map(entry => entry.key).sort()).toEqual(["minutes_60", "sessions_1"]);
-    expect(client.issued.creditUpdates).toEqual([]);
   });
 
-  it("does not pay twice when the insert hits an existing row", async () => {
-    // Simulates two session completions racing: the row is already there, so
-    // ON CONFLICT DO NOTHING returns rowCount 0 and the reward must be skipped.
+  it("does not report an unlock whose insert hit an existing row", async () => {
     const client = createMockClient({
       stats: { sessionsCompleted: 10 },
       insertsThatConflict: ["sessions_10"],
     });
-    await evaluateAchievements(1, client);
+    const unlocked = await evaluateAchievements(1, client);
 
     expect(client.issued.inserted).not.toContain("sessions_10");
-    expect(client.issued.creditUpdates).toEqual([]);
+    expect(unlocked.map(entry => entry.key)).not.toContain("sessions_10");
   });
 
-  it("sums the payout when several achievements unlock at once", async () => {
-    // A 30-day streak crosses streak_7 (Uncommon), streak_14 (Rare) and streak_30 (Epic).
+  it("reports every achievement that unlocks at once", async () => {
     const client = createMockClient({ stats: { bestStreak: 30 } });
-    await evaluateAchievements(1, client);
+    const unlocked = await evaluateAchievements(1, client);
 
-    const expectedTotal =
-      CREDIT_BY_RARITY.Uncommon + CREDIT_BY_RARITY.Rare + CREDIT_BY_RARITY.Epic;
-    expect(client.issued.creditUpdates).toEqual([expectedTotal]);
+    expect(unlocked.map(entry => entry.key)).toEqual(
+      expect.arrayContaining(["streak_7", "streak_14", "streak_30"]),
+    );
+    expect(client.issued.creditUpdates).toEqual([]);
   });
 
   it("keeps streak achievements earned after the streak resets", async () => {
@@ -153,49 +148,26 @@ describe("evaluateAchievements", () => {
     expect(client.issued.creditUpdates).toEqual([]);
   });
 
-  it("unlocks the first leaderboard win achievement, but not the 10-win tier", async () => {
-    const client = createMockClient({ stats: { leaderboardWins: 1 } });
-    const unlocked = await evaluateAchievements(1, client);
-
-    expect(unlocked.map(entry => entry.key)).toContain("leaderboard_win_1");
-    expect(unlocked.map(entry => entry.key)).not.toContain("leaderboard_win_10");
-  });
-
-  it("unlocks the 10-win leaderboard tier exactly on the threshold", async () => {
+  it("never unlocks a sealed leaderboard award, however good the stats", async () => {
     const client = createMockClient({
-      stats: { leaderboardWins: 10 },
-      alreadyUnlocked: ["leaderboard_win_1"],
+      stats: { leaderboardWins: 10, leaderboardWinStreak: 3, leaderboardPerfectWeeks: 1 },
     });
     const unlocked = await evaluateAchievements(1, client);
 
-    expect(unlocked.map(entry => entry.key)).toContain("leaderboard_win_10");
+    expect(unlocked).toEqual([]);
+    expect(client.issued.inserted).toEqual([]);
   });
 
-  it("unlocks Back-to-Back only once 3 consecutive weeks are won", async () => {
-    const short = createMockClient({ stats: { leaderboardWinStreak: 2 } });
-    expect((await evaluateAchievements(1, short)).map(achievement => achievement.key)).not.toContain("leaderboard_streak_3");
-
-    const long = createMockClient({ stats: { leaderboardWinStreak: 3 } });
-    expect((await evaluateAchievements(1, long)).map(achievement => achievement.key)).toContain("leaderboard_streak_3");
-  });
-
-  it("unlocks Flawless Week after a 7/7 active-day win", async () => {
-    const client = createMockClient({ stats: { leaderboardPerfectWeeks: 1 } });
-    const unlocked = await evaluateAchievements(1, client);
-
-    expect(unlocked.map(entry => entry.key)).toContain("leaderboard_perfect");
-  });
-
-  it("returns the detail the app needs to show a toast", async () => {
+  it("returns the detail the app needs to show an unlock", async () => {
     const client = createMockClient({ stats: { sessionsCompleted: 10 }, alreadyUnlocked: ["sessions_1"] });
     const [unlockedEntry] = await evaluateAchievements(1, client);
 
-    expect(unlockedEntry).toMatchObject({
-      key:        "sessions_10",
-      title:      expect.any(String),
-      category:   "Sessions",
-      lootRarity: "Uncommon",
-      credits:    CREDIT_BY_RARITY.Uncommon,
+    expect(unlockedEntry).toEqual({
+      key:         "sessions_10",
+      title:       expect.any(String),
+      description: expect.any(String),
+      category:    "Sessions",
+      lootRarity:  "Uncommon",
     });
   });
 });
