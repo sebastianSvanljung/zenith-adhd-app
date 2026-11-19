@@ -64,7 +64,7 @@ function TemplateChip({ template, onUse, onDelete }) {
   );
 }
 
-export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
+export default function MissionForm({ onStart, accentColor = "#22d3ee", onScrubbingChange }) {
   const { user, refreshToken } = useUser();
   const { startLock } = useScheduledSessions();
   const accountTier = user?.account_tier ?? 0;
@@ -234,6 +234,7 @@ export default function MissionForm({ onStart, accentColor = "#22d3ee" }) {
         value={duration}
         onChange={setDuration}
         color={buttonColor}
+        onDragStateChange={onScrubbingChange}
       />
 
       {/* Save as template (Free gets 1, PRO/ELITE get more — see TIER_MAX_TEMPLATES) */}

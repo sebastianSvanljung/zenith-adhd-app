@@ -227,6 +227,9 @@ export default function DashboardScreen() {
   const { user, fetchUser, refreshToken, markAchievementsUnseen } = useUser();
   const { accentColor } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
+  // True while a finger is dragging the duration ruler: the page must not scroll
+  // with it, even when the swipe drifts a little up or down.
+  const [scrubbingRuler, setScrubbingRuler] = useState(false);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -361,6 +364,7 @@ export default function DashboardScreen() {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
+        scrollEnabled={!scrubbingRuler}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={accentColor} />}
       >
         <View ref={onboardingRefs.statHud} onLayout={event => { onboardingRefs.sectionYs.current.statHud = event.nativeEvent.layout.y; }}>
@@ -421,6 +425,7 @@ export default function DashboardScreen() {
             <MissionForm
               onStart={handleCreateTask}
               accentColor={accentColor}
+              onScrubbingChange={setScrubbingRuler}
             />
           </View>
         )}

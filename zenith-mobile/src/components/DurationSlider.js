@@ -32,7 +32,14 @@ const INDICATOR_HEIGHT = 32;
 // The PanResponder handlers are created once (useRef, no deps) and reused for
 // the component's whole lifetime, so they never read render-scoped variables
 // directly — everything they need comes from refs reassigned on every render.
-export default function DurationSlider({ stops, value, onChange, color }) {
+//
+// onDragStateChange(true) fires when a finger lands on the ruler and
+// onDragStateChange(false) when it lifts or the system takes the touch away. The
+// screen uses it to lock its own scrolling for the length of the drag: refusing to
+// give up the touch only works on the JavaScript side, while a scroll view
+// underneath also scrolls natively and starts as soon as a finger drifts up or down,
+// which a fast left-right swipe always does a little.
+export default function DurationSlider({ stops, value, onChange, color, onDragStateChange }) {
   const reduceMotion = useReducedMotion();
 
   const [trackWidth, setTrackWidth] = useState(0);
@@ -46,11 +53,21 @@ export default function DurationSlider({ stops, value, onChange, color }) {
   const reduceMotionRef = useRef(reduceMotion);
   const draggingRef     = useRef(false);
   const previewIndexRef = useRef(previewIndex);
+  const onDragStateChangeRef = useRef(onDragStateChange);
 
   trackWidthRef.current   = trackWidth;
   stopsRef.current        = stops;
   onChangeRef.current     = onChange;
   reduceMotionRef.current = reduceMotion;
+  onDragStateChangeRef.current = onDragStateChange;
+
+  const reportDragState = (isDragging) => onDragStateChangeRef.current?.(isDragging);
+
+  // If the ruler disappears mid-drag (a session starting replaces the form), the
+  // screen must not be left locked.
+  useEffect(() => () => {
+    if (draggingRef.current) reportDragState(false);
+  }, []);
 
   const indicatorX  = useRef(new Animated.Value(0)).current;
   const fillWidth   = useRef(new Animated.Value(0)).current;
@@ -112,6 +129,7 @@ export default function DurationSlider({ stops, value, onChange, color }) {
 
   const finishDrag = () => {
     draggingRef.current = false;
+    reportDragState(false);
     commitIndex(previewIndexRef.current);
   };
 
@@ -122,6 +140,7 @@ export default function DurationSlider({ stops, value, onChange, color }) {
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (evt) => {
         draggingRef.current = true;
+        reportDragState(true);
         previewAtX(evt.nativeEvent.locationX);
       },
       onPanResponderMove: (evt) => {
