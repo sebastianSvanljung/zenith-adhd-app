@@ -12,6 +12,7 @@ import { CREDITS_ICON } from "../constants/currency";
 import { shareViewAsImage } from "../utils/shareCard";
 import { getRankName } from "../utils/ranks";
 import SkillIcon from "./SkillIcon";
+import RankUpModal from "./RankUpModal";
 
 const SCENARIO = {
   skill99: {
@@ -45,7 +46,8 @@ const SCENARIO = {
   },
 };
 
-export default function LevelUpModal({ data, onDismiss }) {
+// The streak milestone and level 99 screens, until they move to the new card.
+function LegacyCelebrationModal({ data, onDismiss }) {
   const { accentColor } = useTheme() || {};
   const themeAccent = accentColor || COLORS.accent;
   const reduceMotion = useReducedMotion();
@@ -68,6 +70,12 @@ export default function LevelUpModal({ data, onDismiss }) {
 
   useEffect(() => {
     if (!data) return;
+
+    // The modal stays mounted between celebrations, so the values still hold the
+    // last one's final state; without this reset a second celebration would
+    // appear at once with no entrance.
+    scale.setValue(0.7);
+    opacity.setValue(0);
 
     if (data.type === "skill99") {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -284,3 +292,9 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
 });
+
+// Shows whichever celebration `data` describes; nothing when it is null.
+export default function LevelUpModal({ data, onDismiss }) {
+  if (data?.type === "totalLevelUp") return <RankUpModal data={data} onDismiss={onDismiss} />;
+  return <LegacyCelebrationModal data={data} onDismiss={onDismiss} />;
+}

@@ -12,7 +12,7 @@ import { View, Text, StyleSheet, Animated } from "react-native";
 // level-up/achievement "big moment", where a coin shape wouldn't mean anything),
 // or a specific character to fly instead (DropReveal passes the credits glyph,
 // since that celebration is specifically about the credits just earned).
-export default function SparkBurst({ color, celebration, glyph }) {
+export default function SparkBurst({ color, celebration, glyph = null }) {
   const anim = useRef(new Animated.Value(0)).current;
   const angles = useRef(
     Array.from({ length: celebration.sparkCount }, (_, i) => (i / celebration.sparkCount) * Math.PI * 2)

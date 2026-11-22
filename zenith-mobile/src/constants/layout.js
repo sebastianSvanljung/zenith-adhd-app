@@ -11,6 +11,9 @@ export const SURFACE = {
   // the Logic Flow skill bar measured 2.97:1 against its 3:1 minimum on the
   // brightest sky; at 72% every element on the ledger clears its bar.
   ceremony:    "rgba(0,0,0,0.72)",
+  // The dimmed layer behind a celebration card. The deeper one is for Prestige.
+  overlay:     "rgba(9,12,19,0.78)",
+  overlayDeep: "rgba(9,12,19,0.88)",
   cardBorder:  "rgba(255,255,255,0.06)",
   divider:     "rgba(255,255,255,0.06)",
   header:      "rgba(0,0,0,0.32)",

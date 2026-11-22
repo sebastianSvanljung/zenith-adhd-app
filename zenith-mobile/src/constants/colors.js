@@ -12,6 +12,11 @@ export const COLORS = {
   dangerText: "#fca5a5",
   green:      "#22c55e",
   onAccent:   "#030712",
+  white:      "#ffffff",
+  // The streak flame and the Streak Shield, used by the Dashboard, the stat bar and
+  // the streak celebrations.
+  streak:     "#fb923c",
+  shield:     "#3b82f6",
 };
 
 // The three Neural Clock windows. One place, so the Dashboard hint line and the

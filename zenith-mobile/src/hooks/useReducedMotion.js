@@ -37,3 +37,29 @@ export function useReducedMotion() {
 
   return reduceMotionEnabled;
 }
+
+/**
+ * The same setting, but null until the first read finishes. Use it where acting on
+ * the wrong guess would be visible, such as starting an animation or announcing
+ * something for someone who has asked for neither.
+ */
+export function useReducedMotionResolved() {
+  const [resolved, setResolved] = useState(null);
+
+  useEffect(() => {
+    let subscribed = true;
+
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then(enabled => { if (subscribed) setResolved(Boolean(enabled)); })
+      .catch(() => { if (subscribed) setResolved(false); });
+
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", enabled => setResolved(Boolean(enabled)));
+
+    return () => {
+      subscribed = false;
+      subscription?.remove();
+    };
+  }, []);
+
+  return resolved;
+}

@@ -5,6 +5,7 @@ import { beginSessionActivity, endSessionActivity } from "../services/liveActivi
 import { scheduleSessionCompleteNotification, cancelSessionCompleteNotification } from "../services/notifications";
 import { recordSessionCompleted, maybeRequestReview } from "../utils/reviewPrompt";
 import { planSessionCelebrations } from "../utils/sessionCelebrationPlan";
+import { useCelebrationQueue } from "../hooks/useCelebrationQueue";
 
 // Rarities worth asking for a review over — matches the escalating-celebration
 // tiers DropReveal already treats as a real moment (see its CELEBRATION_BY_RARITY).
@@ -20,11 +21,8 @@ const FINISH_FALLBACK_MS = 60000;
 // iOS can silently refuse.
 const MODAL_SETTLE_MS = 500;
 
-// How long any toast held back by a level-up/skill99 modal waits before it's
-// safe to show — the slowest auto-dismiss (skill99) is 5000ms, plus a 1s buffer.
-// Anything that would otherwise fire in the same tick as setLevelUpData() uses
-// this, so a toast never visibly stacks on top of that full-screen modal.
-const LEVEL_CELEBRATION_CLEAR_MS = 6000;
+// How long after the last celebration closes before the review prompt may appear.
+const REVIEW_PROMPT_DELAY_MS = 800;
 
 // One quiet second try for saving how a session went, after a short pause.
 const REFLECTION_RETRY_MS = 3000;
@@ -39,9 +37,11 @@ export function TaskProvider({ children }) {
   const { user, fetchUser, refreshToken, userId, markAchievementsUnseen } = useUser();
   const [contracts,     setContracts]     = useState([]);
   const [notifications, setNotifications] = useState([]);
-  const [levelUpData,   setLevelUpData]   = useState(null);
   const [prestigeData,  setPrestigeData]  = useState(null);
-  const pendingMilestone = React.useRef(null);
+  const {
+    current: levelUpData, show: showCelebrations,
+    dismiss: dismissLevelUp, afterCelebrations,
+  } = useCelebrationQueue();
   // Celebrations held back until the player leaves the reward screen, by task id.
   const celebrationsRef = React.useRef({});
 
@@ -128,6 +128,7 @@ export function TaskProvider({ children }) {
     try {
       await refreshToken();
       const oldStreak = user?.streak ?? 0;
+      const oldLevel  = user?.level ?? null;
       const res = await completeTask(String(taskId));
       cancelSessionCompleteNotification(taskId);
 
@@ -135,6 +136,9 @@ export function TaskProvider({ children }) {
         reward, leveledUp, newLevel, skillHit99,
         milestone, overlap_minutes, drop, focus_milestones,
       } = res.data;
+      // Where this session started, so a jump over a rank boundary (4 to 6) still
+      // shows the new rank. Falls back to one level back when the old level is unknown.
+      const levelBefore = Math.min(oldLevel ?? newLevel - 1, newLevel - 1);
       const newStreak = res.data.user?.streak ?? 0;
 
       // Counts every real completion, independent of the celebration machinery
@@ -167,47 +171,19 @@ export function TaskProvider({ children }) {
           hasOverlap:      overlap_minutes > 0,
         });
 
-        if (plan.levelModal === "skill99") {
-          setLevelUpData({
-            type:      "skill99",
-            skillName: res.data.skill_name || null,
-            level:     99,
-            xpGain:    reward,
-            tier:      user?.account_tier ?? 0,
-          });
-        } else if (plan.levelModal === "totalLevelUp") {
-          setLevelUpData({
-            type:      "totalLevelUp",
-            level:     newLevel,
-            xpGain:    reward,
-            tier:      user?.account_tier ?? 0,
-          });
-        }
+        const levelModal = plan.levelModal === "skill99"
+          ? { type: "skill99", skillName: res.data.skill_name || null, level: 99, xpGain: reward, tier: user?.account_tier ?? 0 }
+          : plan.levelModal === "totalLevelUp"
+            ? { type: "totalLevelUp", level: newLevel, previousLevel: levelBefore, xpGain: reward, tier: user?.account_tier ?? 0 }
+            : null;
 
-        if (plan.milestone) {
-          if (plan.milestone.queued) {
-            // Queue the milestone to fire after the level-up modal auto-dismisses.
-            pendingMilestone.current = milestonePayload;
-            setTimeout(() => {
-              if (pendingMilestone.current) {
-                setLevelUpData(pendingMilestone.current);
-                pendingMilestone.current = null;
-              }
-            }, LEVEL_CELEBRATION_CLEAR_MS);
-          } else {
-            setLevelUpData(milestonePayload);
-          }
-        }
+        // The level modal first, then the milestone, so the bigger news comes last.
+        showCelebrations([levelModal, plan.milestone ? milestonePayload : null]);
 
         if (plan.streakToast) {
           // The +50 credits for the first session of the day now prints in the reward
           // screen's ledger, so the toast only names the streak.
-          const streakMessage = `${newStreak}-day streak`;
-          if (plan.streakToast.deferred) {
-            setTimeout(() => addNotification({ type: "success", message: streakMessage }), LEVEL_CELEBRATION_CLEAR_MS);
-          } else {
-            addNotification({ type: "success", message: streakMessage });
-          }
+          afterCelebrations(() => addNotification({ type: "success", message: `${newStreak}-day streak` }));
         }
 
         // Ask for a review after a real "wow" moment — hitting level 99 on a
@@ -221,19 +197,14 @@ export function TaskProvider({ children }) {
           || (focus_milestones ?? []).length > 0
           || REVIEW_WORTHY_RARITIES.has(drop?.rarity?.toLowerCase());
         if (earnedReviewWorthyMoment) {
-          setTimeout(maybeRequestReview, (plan.levelModal !== null || milestonePayload) ? 7000 : 800);
+          afterCelebrations(() => setTimeout(maybeRequestReview, REVIEW_PROMPT_DELAY_MS));
         }
 
         // Reward was reduced or zeroed because this task's window overlapped
         // another completed one — surfaced so a genuine overlap doesn't look
         // like a shortfall with no explanation.
         if (plan.overlapToast) {
-          const overlapNotify = () => addNotification({ type: "info", message: "Partial credit — overlapped another session" });
-          if (plan.overlapToast.deferred) {
-            setTimeout(overlapNotify, LEVEL_CELEBRATION_CLEAR_MS);
-          } else {
-            overlapNotify();
-          }
+          afterCelebrations(() => addNotification({ type: "info", message: "Partial credit — overlapped another session" }));
         }
       };
       celebrationsRef.current[taskId] = celebrate;
@@ -256,7 +227,7 @@ export function TaskProvider({ children }) {
       // server never actually marked complete.
       throw err;
     }
-  }, [refreshToken, finishCompletion, addNotification, markAchievementsUnseen, user?.streak, user?.account_tier]);
+  }, [refreshToken, finishCompletion, addNotification, showCelebrations, afterCelebrations, markAchievementsUnseen, user?.streak, user?.level, user?.account_tier]);
 
   const handleAbort = useCallback(async (taskId) => {
     try {
@@ -356,18 +327,11 @@ export function TaskProvider({ children }) {
     }
   }, [refreshToken]);
 
-  const dismissLevelUp = useCallback(() => {
-    // If the user manually taps to dismiss before the auto-dismiss fires, cancel
-    // any pending milestone so it doesn't appear several seconds later unexpectedly.
-    pendingMilestone.current = null;
-    setLevelUpData(null);
-  }, []);
-
   return (
     <TaskContext.Provider value={{
       contracts, loadContracts, removeContract, finishCompletion,
       notifications, addNotification,
-      levelUpData, setLevelUpData, dismissLevelUp,
+      levelUpData, dismissLevelUp,
       prestigeData, setPrestigeData,
       handleCreateTask, handleComplete, handleAbort, handlePause, handleResume,
       handleSaveReflection,
