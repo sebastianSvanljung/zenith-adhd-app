@@ -25,7 +25,11 @@ const LOOT_SOUND_SOURCE = {
 // How long the sealed emblem builds tension before it flips, and how big the
 // emblem is once it has. Both escalate with rarity: a Junk drop resolves
 // almost instantly, a Mythic makes you wait for it.
-const SUSPENSE_MS = { junk: 200, uncommon: 250, rare: 450, epic: 650, legendary: 850, mythic: 1000 };
+// Mythic waits 1090 ms because its sound starts with the sealed box and is loudest
+// 1.09 s in, so the loudest moment lands exactly on the flip.
+const SUSPENSE_MS = { junk: 200, uncommon: 250, rare: 450, epic: 650, legendary: 850, mythic: 1090 };
+// Two quiet taps while the sealed Mythic box builds, in ms from the start of the wait.
+const MYTHIC_BUILD_TAPS_MS = [350, 750];
 const EMBLEM_SIZE = { junk: 64,  uncommon: 72,  rare: 84,  epic: 96,  legendary: 104,  mythic: 112 };
 const STAGE_PADDING = 32;       // room around the gift for the glow and sparks
 const QUIET_STAGE_PADDING = 8;  // a drop with no glow or sparks needs almost none, which keeps the card short
@@ -35,14 +39,15 @@ const SETTLE_MS = 250;    // pause after the flip before the reward screen moves
 // Epic/Legendary/Mythic each get a bigger celebration than the last, not the
 // identical treatment — Mythic is supposed to be the single best outcome the
 // loot system can produce, so it needs to read as more than "Epic in a
-// different color". hapticPulses is how many extra Heavy impacts follow the
-// initial Success notification. Rare gets a glow only (sparkCount 0), and
+// different color". hapticPulsesAtMs are the extra Heavy impacts that follow the
+// initial Success notification, in ms after the flip, placed on the loudest
+// moments of that rarity's sound. Rare gets a glow only (sparkCount 0), and
 // Junk/Uncommon none — a genuine step up at each tier without blurring them.
 const CELEBRATION_BY_RARITY = {
-  rare:      { sparkCount: 0,  sparkDistance: 0,   glowAlpha: "22", burstDuration: 0,   hapticPulses: 0 },
-  epic:      { sparkCount: 6,  sparkDistance: 70,  glowAlpha: "30", burstDuration: 650, hapticPulses: 0 },
-  legendary: { sparkCount: 10, sparkDistance: 90,  glowAlpha: "3c", burstDuration: 750, hapticPulses: 1 },
-  mythic:    { sparkCount: 14, sparkDistance: 110, glowAlpha: "48", burstDuration: 900, hapticPulses: 2 },
+  rare:      { sparkCount: 0,  sparkDistance: 0,   glowAlpha: "22", burstDuration: 0,   hapticPulsesAtMs: [] },
+  epic:      { sparkCount: 6,  sparkDistance: 70,  glowAlpha: "30", burstDuration: 650, hapticPulsesAtMs: [] },
+  legendary: { sparkCount: 10, sparkDistance: 90,  glowAlpha: "3c", burstDuration: 750, hapticPulsesAtMs: [450] },
+  mythic:    { sparkCount: 14, sparkDistance: 110, glowAlpha: "48", burstDuration: 900, hapticPulsesAtMs: [340, 680] },
 };
 
 // Its own component because useAudioPlayer is a hook and each drop only ever
@@ -79,6 +84,8 @@ export default function DropReveal({ drop, onDone, onSuspenseStart = null, onFli
   const rarityName   = rarityKey.toUpperCase();
 
   const [revealed, setRevealed] = useState(false);
+  // Mythic's sound is loudest 1.09 s in, so it starts with the wait and peaks at the flip.
+  const soundStartsWithSuspense = rarityKey === "mythic" && !skipSuspense && !reduceMotion;
   const pulse   = useRef(new Animated.Value(0)).current;
   const pop     = useRef(new Animated.Value(reduceMotion ? 1 : 0.5)).current;
   const shareRef = useRef(null);
@@ -92,6 +99,9 @@ export default function DropReveal({ drop, onDone, onSuspenseStart = null, onFli
 
     Haptics.selectionAsync();
     onSuspenseStart?.(rarityKey);
+    const buildTapTimers = rarityKey === "mythic" && !skipSuspense
+      ? MYTHIC_BUILD_TAPS_MS.map(tapAt => setTimeout(() => Haptics.selectionAsync(), tapAt))
+      : [];
     const breathing = Animated.loop(Animated.sequence([
       Animated.timing(pulse, { toValue: 1, duration: 420, useNativeDriver: true }),
       Animated.timing(pulse, { toValue: 0, duration: 420, useNativeDriver: true }),
@@ -101,7 +111,7 @@ export default function DropReveal({ drop, onDone, onSuspenseStart = null, onFli
     const flipTimer = setTimeout(flip, skipSuspense ? 0 : (SUSPENSE_MS[rarityKey] ?? 500));
     flipEarly.current = () => { clearTimeout(flipTimer); flip(); };
 
-    return () => { clearTimeout(flipTimer); breathing.stop(); };
+    return () => { clearTimeout(flipTimer); buildTapTimers.forEach(clearTimeout); breathing.stop(); };
   }, []);
 
   // Skip pressed while the box is still breathing: open it now.
@@ -118,8 +128,8 @@ export default function DropReveal({ drop, onDone, onSuspenseStart = null, onFli
     const pulseTimers = [];
     if (celebration) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      for (let index = 0; index < celebration.hapticPulses; index++) {
-        pulseTimers.push(setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy), 300 + index * 250));
+      for (const pulseAt of celebration.hapticPulsesAtMs) {
+        pulseTimers.push(setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy), pulseAt));
       }
     } else {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -141,7 +151,7 @@ export default function DropReveal({ drop, onDone, onSuspenseStart = null, onFli
 
   return (
     <View style={styles.wrap}>
-      <DropSound rarityKey={rarityKey} play={revealed} />
+      <DropSound rarityKey={rarityKey} play={revealed || soundStartsWithSuspense} />
 
       {/* Everything captured when sharing — the Share button lives outside this. */}
       <View

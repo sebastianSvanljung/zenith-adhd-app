@@ -24,7 +24,12 @@ const CHARGE_MS   = 1300; // longer than Mythic's 1000ms suspense — this is th
 const STAGE_SIZE   = 176; // the ring/spark/numeral stage, same pattern as DropReveal's stage
 const RING_SIZE     = 96;
 const BURST = { sparkCount: 22, sparkDistance: 140, burstDuration: 1050 };
-const HAPTIC_PULSE_DELAYS_MS = [300, 550, 800]; // three Heavy impacts, one more than Mythic's two
+// Three Heavy impacts, one more than Mythic's two, in ms after the reveal. They sit on
+// the beats of the sound, whose loudest moment is the reveal itself.
+const HAPTIC_PULSE_DELAYS_MS = [340, 680, 1000];
+// The sound is loudest 1.09 s in, so it starts this long after the card opens and
+// peaks at the reveal (CHARGE_MS later than the open).
+const SOUND_STARTS_AFTER_MS = 210;
 const ROW_STAGGER_MS = 140;
 const ROW_FADE_MS    = 260;
 const CREDIT_COUNT_MS = 650;
@@ -43,10 +48,9 @@ const WREATH_END_DEG   = 112; // short of top-center — open at the top, like a
 const WREATH_R_OUTER    = WREATH_SIZE * 0.46;
 const WREATH_R_INNER    = WREATH_SIZE * 0.40;
 
-// Shared with the loot system's Mythic sound for now — same placeholder-until-
-// real-audio situation DropReveal already documents. Swap this one line when a
-// real "prestige" sound is sourced.
-const PRESTIGE_SOUND = require("../../assets/loot-sounds/mythic.wav");
+// Prestige's own sound: the Mythic loot sound followed by a longer, softer ring.
+// Its first 1.1 s are the Mythic sound, so the loudest moment is the same.
+const PRESTIGE_SOUND = require("../../assets/prestige-sound.wav");
 
 function toRoman(number) {
   const romanValues  = [1000,900,500,400,100,90,50,40,10,9,5,4,1];
@@ -59,16 +63,18 @@ function toRoman(number) {
   return result;
 }
 
-// Plays once when the reveal happens. Mounted from the start (not conditionally),
-// same reasoning as DropReveal's DropSound: the file is loaded and ready well
-// before `play` flips true, so there's no gap between the visual and the sound.
-function PrestigeSound({ play }) {
+// Plays once, `delayMs` after the card opens. Mounted from the start (not
+// conditionally), same reasoning as DropReveal's DropSound: the file is loaded and
+// ready before it plays, so there's no gap between the visual and the sound.
+function PrestigeSound({ delayMs }) {
   const player = useAudioPlayer(PRESTIGE_SOUND);
   useEffect(() => {
-    if (!play) return;
-    player.seekTo(0).catch(() => {});
-    player.play();
-  }, [play]);
+    const timer = setTimeout(() => {
+      player.seekTo(0).catch(() => {});
+      player.play();
+    }, delayMs);
+    return () => clearTimeout(timer);
+  }, []);
   return null;
 }
 
@@ -295,7 +301,7 @@ function PrestigeCard({ skillName, prestigeLevel, creditReward, redzoneImmunity,
           touch loot and level-ups don't have at all. */}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity: flash }]} />
 
-      <PrestigeSound play={revealed} />
+      <PrestigeSound delayMs={reduceMotion ? 0 : SOUND_STARTS_AFTER_MS} />
 
       <Animated.View style={[styles.card, { borderColor: color + "cc", opacity: cardOpacity, transform: [{ scale: cardScale }] }]}>
         <View style={[styles.glow, { backgroundColor: color + "14" }]} />
