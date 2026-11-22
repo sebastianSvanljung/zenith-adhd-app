@@ -40,6 +40,8 @@ The economy is deliberately server-authoritative. XP, credits, loot rolls and st
 
 The TypeScript compiler also checks the app's JavaScript (`checkJs`), and CI fails on any type error. The mobile app has its own Jest suite (`jest-expo` and React Native Testing Library, in `zenith-mobile/__tests__`) for components and gestures. Pure helper functions are written as plain CommonJS so the backend's Jest can test them too, and CI runs both suites.
 
+Development builds have a Debug screen (More, then Developer) that opens every celebration, popup and hidden screen on demand with sample data: the level-up card for every rank, loot drops by rarity, the reward screen in seven situations, Prestige, onboarding and the loading states. Nothing it shows is sent to the server, and release builds never include it.
+
 ---
 
 ## Security design
@@ -92,7 +94,17 @@ Credits are spent in the shop on sky themes that change the entire visual backdr
 
 Tapping a theme you don't own previews it live for ten seconds, and buying is a separate button in that preview, so credits are never spent by a stray tap, even on a theme you can already afford.
 
-Loot is revealed on the same session-complete screen as the XP count-up and the skill bar filling: a gift box opens in the rarity's own color, and the rarer the drop, the longer the suspense and the bigger the celebration (sparks, haptic pulses).
+Loot is revealed on the same session-complete screen as the XP count-up and the skill bar filling: a gift box opens in the rarity's own color, and the rarer the drop, the longer the suspense and the bigger the celebration (sparks, haptic pulses, a louder and longer sound). The haptic pulses are placed on the loudest moments of each rarity's sound, so what you feel lands with what you hear; a Mythic starts its sound with the wait, so its loudest moment lands exactly on the flip.
+
+### Level-ups and celebrations
+
+The overall level has 12 ranks, from Drifter (level 1) to Tamiro (level 100). Every level-up plays one sequence: a ring fills round the disc while the level closes, then the disc snaps with a pop, a ring flying outward, sparks, a glow and the number rolling from the old level to the new, with haptics on those beats. A level inside a rank is a lively but contained step; reaching a new rank is clearly bigger (more rings, sparks and haptic taps, the rank name rising letter by letter, and a pip lighting on a row of 12). Each rank has its own look, defined in one table (`constants/rankLook.js`) with one new piece of art per rank, and gold appears only from Ascendant (level 90). A session that jumps several levels shows one card, from the level it started at, and counts as a new rank if it crossed a boundary.
+
+Level-ups and streak milestones go through one queue (`useCelebrationQueue`), so closing one can never cancel the next. Prestige has its own sound and is the only celebration with a full-screen flash. Every animation has a Reduce Motion version that fades instead, and the haptics and sound still run.
+
+### Sound
+
+The app has one signature, a four-note tune (D, A, F#, D) in a round mallet voice. Notifications play it, loot drops play it with more notes and a longer ring at each rarity, and Prestige plays the top of that ladder with a longer tail. Every push notification uses the app's own sound instead of the system default, set in a single place on the server (`lib/push.js`), and the wording of every push lives in one file (`lib/notificationCopy.js`) so it can be tested.
 
 ### Session reflection
 
@@ -106,7 +118,7 @@ After a real positive moment — a lifetime focus-time milestone, reaching level
 
 26 earnable achievements across sessions, focus time, streaks, skills, time-of-day rhythm and collection (the 4 weekly-leaderboard ones are sealed while the leaderboard is off), evaluated server-side against lifetime stats when a session completes. Definitions live in code and are served by the API rather than stored in a table — adding one is a backend deploy, not an App Store release, and it avoids the schema-drift problem a definitions table creates.
 
-Wording is deliberately retroactive — "Completed 50 sessions", never "Complete 50 sessions to unlock". The same data framed as a target turns the screen into a chore list, which is the most common reason this audience abandons an app.
+The Awards screen shows what you have done, not a to-do list. Earned awards are lit medallions with the wording kept retroactive ("Completed 50 sessions"), and only the closest goals are suggested, so the screen never turns into a chore list, the most common reason this audience abandons an app. Every card also turns over to say how to earn that award, in plain imperative wording ("Complete 50 sessions"), which the server sends with each definition. Each award has its own glyph, and the medallion gets richer with rarity (inner ring, ticks, halo). The Peak and Hyperfocus awards wear their Neural Clock window's colour.
 
 Evaluation runs inside the session-completion transaction but behind a `SAVEPOINT`, so a failure in a bonus system can never roll back the XP, credits and loot the session actually earned.
 
