@@ -47,8 +47,8 @@ export async function scheduleSessionCompleteNotification(taskId, deadline) {
   try {
     const identifier = await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'Session completed!',
-        body: 'Come collect your reward before it disappears.',
+        title: 'Session complete',
+        body: 'Your reward is waiting. Collect it within 30 minutes.',
         sound: SOUND,
       },
       trigger: {
@@ -79,8 +79,8 @@ export async function scheduleNotifications() {
   // 9 AM — daily challenge prompt
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'Tamiro',
-      body: 'Daily challenge is live! 🎯 Complete it before midnight for bonus credits.',
+      title: "Today's challenge",
+      body: 'A new challenge is up. Finish it before midnight for bonus credits.',
       sound: SOUND,
     },
     trigger: {

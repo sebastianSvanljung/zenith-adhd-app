@@ -1,6 +1,8 @@
 const pool = require("./db.js");
 const { webpush } = require("./clients.js");
 
+const NOTIFICATION_SOUND = "notification-sound.wav";
+
 async function sendPushToUser(userId, payload) {
   const subs = await pool.query(
     "SELECT subscription FROM push_subscriptions WHERE user_id = $1",
@@ -33,7 +35,7 @@ async function sendExpoPushToUser(userId, payload) {
     to:    row.token,
     title: payload.title,
     body:  payload.body,
-    sound: "default",
+    sound: NOTIFICATION_SOUND,
     data:  payload.data ?? {},
   }));
 

@@ -34,7 +34,7 @@ describe("re-engagement push cron", () => {
     isEligibleForReengagementPush.mockReturnValue(true);
     const calls = await runCronAgainst([{ id: 1, days_since_last_session: 10 }]);
 
-    expect(sendExpoPushToUser).toHaveBeenCalledWith(1, expect.objectContaining({ title: "Tamiro" }));
+    expect(sendExpoPushToUser).toHaveBeenCalledWith(1, expect.objectContaining({ title: "Pick up where you left off" }));
 
     const flagUpdate = calls.find(call => call.sql.includes("reengagement_push_sent = true"));
     expect(flagUpdate.params[0]).toEqual([1]);

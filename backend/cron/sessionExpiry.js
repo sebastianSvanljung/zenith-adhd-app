@@ -2,6 +2,7 @@ const cron = require("node-cron");
 const pool = require("../lib/db.js");
 const { pushUserPatch } = require("../lib/realtime.js");
 const { sendExpoPushToUser } = require("../lib/push.js");
+const { sessionExpiringCopy, halfwayCopy, rewardExpiredCopy } = require("../lib/notificationCopy.js");
 const { captureException } = require("../analytics.js");
 
 function registerSessionExpiry() {
@@ -17,10 +18,7 @@ cron.schedule("*/5 * * * *", async () => {
          AND tasks.deadline > NOW() - INTERVAL '27 minutes'`,
     );
     for (const task of warned.rows) {
-      await sendExpoPushToUser(task.db_user_id, {
-        title: "Session expiring...⚠️",
-        body:  `"${task.title}" — 5 minutes to collect your reward before it's gone.`,
-      });
+      await sendExpoPushToUser(task.db_user_id, sessionExpiringCopy(task.title));
     }
 
     // ── Halfway ping: soft check-in at the midpoint of sessions 15+ minutes long.
@@ -62,10 +60,7 @@ cron.schedule("*/5 * * * *", async () => {
         if (pingsToday >= HALFWAY_PING_DAILY_CAP) continue;
         priorPingCounts.set(task.db_user_id, pingsToday + 1);
 
-        await sendExpoPushToUser(task.db_user_id, {
-          title: "Halfway there ⚡",
-          body:  `You're half done with "${task.title}" — keep going.`,
-        });
+        await sendExpoPushToUser(task.db_user_id, halfwayCopy(task.title));
       } catch (perTaskErr) {
         console.error(`Session expiry: halfway ping failed for task ${task.id}:`, perTaskErr.message);
         captureException(perTaskErr, undefined, { context: "cron_session_expiry_halfway_ping" });
@@ -86,10 +81,7 @@ cron.schedule("*/5 * * * *", async () => {
       try {
         await pool.query("UPDATE users SET strikes = COALESCE(strikes, 0) + 1 WHERE id = $1", [task.db_user_id]);
         pushUserPatch(task.external_id).catch(() => {});
-        await sendExpoPushToUser(task.db_user_id, {
-          title: "Reward missed 😩",
-          body:  `"${task.title}" timed out before you collected it — grab the next one.`,
-        });
+        await sendExpoPushToUser(task.db_user_id, rewardExpiredCopy(task.title));
       } catch (perTaskErr) {
         console.error(`Session expiry: strike/notify failed for task ${task.id}:`, perTaskErr.message);
         captureException(perTaskErr, task.external_id, { context: "cron_session_expiry_abandoned" });

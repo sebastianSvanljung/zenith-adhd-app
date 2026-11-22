@@ -75,8 +75,19 @@ describe("sendExpoPushToUser", () => {
     const [, requestOptions] = global.fetch.mock.calls[0];
     const sentMessages = JSON.parse(requestOptions.body);
     expect(sentMessages).toEqual([
-      { to: "ExponentPushToken[aaa]", title: "Streak reset", body: "Come back tomorrow", sound: "default", data: {} },
+      { to: "ExponentPushToken[aaa]", title: "Streak reset", body: "Come back tomorrow", sound: "notification-sound.wav", data: {} },
     ]);
+  });
+
+  it("rings the app's own notification sound, not the plain iOS tone", async () => {
+    pool.query.mockResolvedValueOnce({ rows: [{ token: "ExponentPushToken[aaa]" }, { token: "ExponentPushToken[bbb]" }] });
+    global.fetch.mockResolvedValueOnce({ json: async () => ({ data: [{ status: "ok" }, { status: "ok" }] }) });
+
+    await sendExpoPushToUser(1, { title: "Hi" });
+
+    const [, requestOptions] = global.fetch.mock.calls[0];
+    const sounds = JSON.parse(requestOptions.body).map(message => message.sound);
+    expect(sounds).toEqual(["notification-sound.wav", "notification-sound.wav"]);
   });
 
   it("deletes the token Expo reports as no longer registered, keeps the others", async () => {

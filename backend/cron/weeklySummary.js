@@ -1,6 +1,7 @@
 const cron = require("node-cron");
 const pool = require("../lib/db.js");
 const { sendExpoPushToUser } = require("../lib/push.js");
+const { weeklySummaryCopy } = require("../lib/notificationCopy.js");
 const { captureException } = require("../analytics.js");
 
 function registerWeeklySummary() {
@@ -36,11 +37,11 @@ cron.schedule("0 * * * *", async () => {
     if (!results.rows.length) return;
 
     for (const row of results.rows) {
-      const skillLine = row.top_skill ? ` Top skill: ${row.top_skill}.` : "";
-      await sendExpoPushToUser(row.id, {
-        title: "Tamiro — Weekly Summary",
-        body:  `${row.session_count} sessions · ${row.total_minutes} min focused.${skillLine}`,
-      });
+      await sendExpoPushToUser(row.id, weeklySummaryCopy({
+        sessionCount: row.session_count,
+        totalMinutes: row.total_minutes,
+        topSkill:     row.top_skill,
+      }));
     }
 
     console.log(`Weekly summary sent to ${results.rows.length} user(s)`);

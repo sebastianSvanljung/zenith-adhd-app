@@ -2,6 +2,7 @@ const cron = require("node-cron");
 const pool = require("../lib/db.js");
 const { sendExpoPushToUser } = require("../lib/push.js");
 const { isEligibleForReengagementPush } = require("../lib/economy.js");
+const { reengagementCopy } = require("../lib/notificationCopy.js");
 const { captureException } = require("../analytics.js");
 
 // Users with no streak left get nothing from the streak-reaper or streak-at-risk
@@ -24,10 +25,7 @@ cron.schedule("0 * * * *", async () => {
     if (!lapsedUsers.length) return;
 
     for (const user of lapsedUsers) {
-      await sendExpoPushToUser(user.id, {
-        title: "Tamiro",
-        body:  "Your skills have been sitting exactly where you left them. One session gets you back in it.",
-      });
+      await sendExpoPushToUser(user.id, reengagementCopy());
     }
 
     await pool.query(
