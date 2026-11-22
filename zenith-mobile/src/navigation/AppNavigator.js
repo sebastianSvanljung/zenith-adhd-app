@@ -27,6 +27,7 @@ import ReleaseNotesScreen   from "../screens/ReleaseNotesScreen";
 import PrivacyScreen        from "../screens/PrivacyScreen";
 import TermsScreen          from "../screens/TermsScreen";
 import RefundScreen         from "../screens/RefundScreen";
+import DebugScreen          from "../screens/DebugScreen";
 import PaymentSuccessScreen from "../screens/PaymentSuccessScreen";
 import PaymentCancelScreen  from "../screens/PaymentCancelScreen";
 import SolarBackdrop        from "../components/SolarBackdrop";
@@ -132,6 +133,7 @@ function MoreStack() {
       <Stack.Screen name="Privacy"      component={PrivacyScreen} />
       <Stack.Screen name="Terms"        component={TermsScreen} />
       <Stack.Screen name="Refund"       component={RefundScreen} />
+      {__DEV__ && <Stack.Screen name="Debug" component={DebugScreen} />}
     </Stack.Navigator>
   );
 }

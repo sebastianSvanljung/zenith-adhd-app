@@ -1,0 +1,146 @@
+import React, { useEffect, useState } from "react";
+import { Modal, View, Text, TouchableOpacity, StyleSheet, SafeAreaView } from "react-native";
+import SolarBackdrop from "./SolarBackdrop";
+import LevelUpModal from "./LevelUpModal";
+import PrestigeCinematic from "./PrestigeCinematic";
+import LeaderboardWinCinematic from "./LeaderboardWinCinematic";
+import DropReveal from "./DropReveal";
+import RewardCeremony from "./RewardCeremony";
+import OnboardingModal from "./OnboardingModal";
+import WhatsNewModal from "./WhatsNewModal";
+import SkillPickerModal from "./SkillPickerModal";
+import LoadingScreen from "./LoadingScreen";
+import NotificationToast from "./NotificationToast";
+import { WHATS_NEW_RELEASES } from "../constants/whatsNew";
+import { DEBUG_CONTRACT, PRESTIGE_PREVIEW, LEADERBOARD_WIN_PREVIEW, TOAST_SAMPLES } from "../constants/debugPreviewData";
+import { COLORS } from "../constants/colors";
+import { FONTS } from "../constants/fonts";
+import { SURFACE } from "../constants/layout";
+
+const TOAST_VISIBLE_MS = 6000;
+const COLLECT_DELAY_MS = 700;
+
+// A full-screen stage on the live sky, for the previews that are not modals of
+// their own. The Close pill is always reachable, so a preview can never trap you.
+function Stage({ onClose, children }) {
+  return (
+    <Modal animationType="none" visible onRequestClose={onClose}>
+      <SolarBackdrop>
+        <SafeAreaView style={styles.stage}>
+          <TouchableOpacity
+            style={styles.closePill}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close preview"
+          >
+            <Text style={styles.closeText}>Close</Text>
+          </TouchableOpacity>
+          {children}
+        </SafeAreaView>
+      </SolarBackdrop>
+    </Modal>
+  );
+}
+
+// Pretends to be the server: waits a moment, then answers the way a real
+// collect would, or fails the way a real one would.
+function collectFromSample(sample) {
+  return () => new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (sample.failure) reject(Object.assign(new Error(sample.failure.message), { response: sample.failure.response }));
+      else resolve(sample.result);
+    }, COLLECT_DELAY_MS);
+  });
+}
+
+function ToastPreview({ onClose }) {
+  useEffect(() => {
+    const timer = setTimeout(onClose, TOAST_VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, [onClose]);
+  return <NotificationToast notifications={TOAST_SAMPLES} />;
+}
+
+function SkillPickerPreview({ onClose }) {
+  const [selected, setSelected] = useState("Vitality");
+  return <SkillPickerModal visible selected={selected} onSelect={setSelected} onClose={onClose} />;
+}
+
+// What is on screen for the preview chosen on the Debug screen. `preview` is
+// { kind, ...} and null means nothing is open.
+export default function DebugPreviewLayer({ preview, onClose }) {
+  if (!preview) return null;
+
+  switch (preview.kind) {
+    case "levelUp":
+      return <LevelUpModal data={preview.data} onDismiss={onClose} />;
+
+    case "prestige":
+      return <PrestigeCinematic {...PRESTIGE_PREVIEW} onDismiss={onClose} />;
+
+    case "leaderboardWin":
+      return <LeaderboardWinCinematic {...LEADERBOARD_WIN_PREVIEW} onDismiss={onClose} />;
+
+    case "drop":
+      return (
+        <Stage onClose={onClose}>
+          <View style={styles.center}>
+            <DropReveal drop={preview.drop} onDone={() => {}} />
+          </View>
+        </Stage>
+      );
+
+    case "rewardScreen":
+      return (
+        <Stage onClose={onClose}>
+          <RewardCeremony
+            contract={DEBUG_CONTRACT}
+            skillColor="#22d3ee"
+            onComplete={collectFromSample(preview.sample)}
+            onFinished={onClose}
+          />
+        </Stage>
+      );
+
+    case "loading":
+      return (
+        <Stage onClose={onClose}>
+          <LoadingScreen error={preview.error} onRetry={onClose} onSignOut={onClose} />
+        </Stage>
+      );
+
+    case "onboarding":
+      return <OnboardingModal visible userId="debug" navigation={null} onClose={onClose} />;
+
+    case "whatsNew":
+      return <WhatsNewModal visible releases={WHATS_NEW_RELEASES.slice(-3)} onClose={onClose} />;
+
+    case "skillPicker":
+      return <SkillPickerPreview onClose={onClose} />;
+
+    case "toasts":
+      return <ToastPreview onClose={onClose} />;
+
+    default:
+      return null;
+  }
+}
+
+const styles = StyleSheet.create({
+  stage:  { flex: 1 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+
+  closePill: {
+    alignSelf:         "flex-end",
+    marginRight:       16,
+    marginTop:         8,
+    paddingVertical:   8,
+    paddingHorizontal: 16,
+    borderRadius:      999,
+    borderWidth:       1,
+    borderColor:       SURFACE.cardBorder,
+    backgroundColor:   SURFACE.readable,
+    zIndex:            10,
+  },
+  closeText: { color: COLORS.text, fontSize: 13, fontFamily: FONTS.semiBold },
+});

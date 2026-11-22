@@ -1,0 +1,159 @@
+import { getRankTitle } from "../utils/ranks";
+
+// Sample data for the Debug screen, so every celebration and overlay can be
+// opened on demand without earning it. Nothing here is sent to the server.
+
+export const SCREEN_LINKS = [
+  { label: "Leaderboard",           detail: "Hidden for now",                      route: "Leaderboard" },
+  { label: "Friends",               detail: "Hidden for now",                      route: "Friends" },
+  { label: "Focus Together",        detail: "Hidden for now",                      route: "FocusTogether" },
+  { label: "Schedule a session",    detail: "Focus Together, step two",            route: "ScheduleFocusSession" },
+  { label: "Weekly recap",          detail: "Hidden until a later version",        route: "WeeklyRecap" },
+  { label: "Payment success",       detail: "Shown after buying credits",          route: "PaymentSuccess" },
+  { label: "Payment cancelled",     detail: "Shown when checkout is abandoned",    route: "PaymentCancel" },
+  { label: "Refund policy",         detail: "Opened from Settings",                route: "Refund" },
+  { label: "Privacy policy",        detail: "Opened from Settings",                route: "Privacy" },
+  { label: "Terms of service",      detail: "Opened from Settings",                route: "Terms" },
+];
+
+export const LEVEL_UP_PREVIEWS = [
+  {
+    label:  "Rank level up",
+    detail: "An ordinary step, level 3",
+    data:   { type: "totalLevelUp", level: 3, previousLevel: 2, xpGain: 703 },
+  },
+  {
+    label:  "Rank level up, jump over a rank",
+    detail: "Level 4 to 6, becomes a Starter once",
+    data:   { type: "totalLevelUp", level: 6, previousLevel: 4, xpGain: 703 },
+  },
+  {
+    label:  "Rank level up, past the top",
+    detail: "Level 101, an ordinary step",
+    data:   { type: "totalLevelUp", level: 101, previousLevel: 100, xpGain: 703 },
+  },
+  {
+    label:  "Streak milestone, day 7",
+    detail: "Credits only, no drop at day 7",
+    data:   { type: "milestone", days: 7, credits_earned: 150, loot: null, shield_unlocked: false },
+  },
+  {
+    label:  "Streak milestone, day 30",
+    detail: "Adds the Streak Shield unlock",
+    data:   { type: "milestone", days: 30, credits_earned: 500, loot: { rarity: "Epic", credits_earned: 700 }, shield_unlocked: true },
+  },
+  {
+    label:  "Skill at level 99",
+    detail: "Prestige ready",
+    data:   { type: "skill99", level: 99, skillName: "Vitality" },
+  },
+];
+
+const rankUp = (level, previousLevel) => ({ type: "totalLevelUp", level, previousLevel, xpGain: 703 });
+
+// One preview for reaching each rank, and a few ordinary steps inside ranks.
+export const NEW_RANK_PREVIEWS = [5, 10, 15, 20, 30, 40, 50, 60, 75, 90, 100].map(level => ({
+  label: `New rank, level ${level}, ${getRankTitle(level)}`,
+  data:  rankUp(level, level - 1),
+}));
+
+export const RANK_STEP_PREVIEWS = [3, 7, 12, 25, 45, 80, 99].map(level => ({
+  label: `Step, level ${level}, ${getRankTitle(level)}`,
+  data:  rankUp(level, level - 1),
+}));
+
+export const PRESTIGE_PREVIEW = {
+  skillName:       "Vitality",
+  prestigeLevel:   1,
+  creditReward:    1000,
+  redzoneImmunity: true,
+};
+
+export const LEADERBOARD_WIN_PREVIEW = { credits: 500, activeDays: 5 };
+
+export const DROP_PREVIEWS = ["Junk", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"].map(rarity => ({
+  label: `${rarity} drop`,
+  drop:  { rarity, credits_earned: 120 },
+}));
+
+// The session the reward screen is collecting. The id is not a real task, which
+// is why the result below comes from a local function and not the server.
+export const DEBUG_CONTRACT = {
+  id:               "debug-session",
+  title:            "Write the weekly report",
+  skill_name:       "Vitality",
+  duration_minutes: 30,
+  neural_mult:      1,
+  stake_amount:     0,
+};
+
+const PLAIN_SKILL_PROGRESS = { level_before: 4, level_after: 4, fraction_before: 0.2, fraction_after: 0.55 };
+
+export const REWARD_SCREEN_PREVIEWS = [
+  {
+    label:  "Plain session",
+    detail: "XP and a skill bar, nothing else",
+    result: { reward: 150, credited_minutes: 30, neural_mult: 1, skill_name: "Vitality", skill_progress: PLAIN_SKILL_PROGRESS, credits_earned: 0 },
+  },
+  {
+    label:  "First session ever",
+    detail: "The warm first-time line",
+    result: { reward: 90, credited_minutes: 15, neural_mult: 1, first_session: true, skill_name: "Vitality", skill_progress: PLAIN_SKILL_PROGRESS, credits_earned: 0 },
+  },
+  {
+    label:  "Level up and an achievement",
+    detail: "Skill level 5 to 6, streak bonus, Epic drop",
+    result: {
+      reward: 703, credited_minutes: 30, neural_mult: 1.25, skill_name: "Vitality",
+      skill_progress: { level_before: 5, level_after: 6, fraction_before: 0.8, fraction_after: 0.25 },
+      credits_earned: 40, streak_bonus: 25, user: { streak: 7 },
+      achievements_unlocked: [{ key: "ignition", title: "Ignition", credits: 0 }],
+      drop: { rarity: "Epic", credits_earned: 120 },
+    },
+  },
+  {
+    label:  "Biggest haul",
+    detail: "Three achievements, a milestone, a Mythic drop",
+    result: {
+      reward: 1240, credited_minutes: 60, neural_mult: 1.5, skill_name: "Vitality",
+      skill_progress: { level_before: 98, level_after: 99, fraction_before: 0.9, fraction_after: 0.1 },
+      credits_earned: 300, streak_bonus: 50, comeback_bonus: 100, skill_milestone_credits: 200, user: { streak: 30 },
+      focus_milestones: [{ minutes: 6000, credits_earned: 500, loot: { rarity: "Rare", credits_earned: 350 } }],
+      achievements_unlocked: [
+        { key: "ignition",  title: "Ignition",  credits: 0 },
+        { key: "locked_in", title: "Locked In", credits: 0 },
+        { key: "inferno",   title: "Inferno",   credits: 0 },
+      ],
+      drop: { rarity: "Mythic", credits_earned: 900 },
+    },
+  },
+  {
+    label:  "Red Zone session",
+    detail: "Half rewards, shown in red",
+    result: { reward: 75, credited_minutes: 30, neural_mult: 0.5, skill_name: "Vitality", skill_progress: PLAIN_SKILL_PROGRESS, credits_earned: 0 },
+  },
+  {
+    label:  "Collect fails, offline",
+    detail: "The retry state",
+    failure: { message: "Network Error" },
+  },
+  {
+    label:  "Collect fails, already collected",
+    detail: "The already-collected state",
+    failure: { message: "Conflict", response: { data: { error: "TASK_ALREADY_COMPLETED" } } },
+  },
+];
+
+export const LOADING_PREVIEWS = [
+  { label: "Loading",                 detail: "The launch screen",               error: null },
+  { label: "Cannot reach the server", detail: "Offline, with a retry button",    error: { kind: "failed" } },
+  { label: "Account suspended",       detail: "Banned, sign out only",           error: { kind: "banned" } },
+];
+
+export const TOAST_SAMPLES = [
+  { id: "toast-success", type: "success",     message: "Task saved" },
+  { id: "toast-loot",    type: "loot",        message: "You found something", rarity: "Epic" },
+  { id: "toast-level",   type: "level_up",    message: "Vitality reached level 6" },
+  { id: "toast-streak",  type: "streak_lost", message: "Your 12-day streak ended" },
+  { id: "toast-error",   type: "error",       message: "Could not reach the server" },
+];
