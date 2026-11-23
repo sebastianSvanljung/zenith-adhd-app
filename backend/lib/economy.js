@@ -109,7 +109,6 @@ const COSMETICS_PRICES = {
   cobalt: 4500, amber: 4500, crimson: 6000, violet: 7500, jade: 9000,
   neon: 6000, arctic: 6000, solar: 7500,
   nebula: 9000, obsidian: 9000, ember: 10500,
-  rain: 600, library: 600, lofi: 900, cyberpunk: 1200,
 };
 
 

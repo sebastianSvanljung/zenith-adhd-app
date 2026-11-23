@@ -49,7 +49,7 @@ const ACHIEVEMENTS = [
   // ── Collection ──────────────────────────────────────────────────────────────
   { key: "themes_1",      category: "Collection", title: "Fresh Paint",    description: "Unlocked your first theme.",           metric: "themesOwned", threshold: 1,  lootRarity: null, howToEarn: "Unlock your first theme in the Shop." },
   { key: "themes_5",      category: "Collection", title: "Trendsetter",    description: "Unlocked 5 themes.",                   metric: "themesOwned", threshold: 5,  lootRarity: "Rare", howToEarn: "Unlock 5 themes in the Shop." },
-  { key: "themes_all",    category: "Collection", title: "Full Spectrum",  description: "Unlocked every theme.",                metric: "themesOwned", threshold: 12, lootRarity: "Legendary", howToEarn: "Unlock every theme in the Shop." },
+  { key: "themes_all",    category: "Collection", title: "Full Spectrum",  description: "Unlocked every theme.",                metric: "themesOwned", threshold: 11, lootRarity: "Legendary", howToEarn: "Unlock every theme in the Shop." },
 
   // ── Leaderboard ─────────────────────────────────────────────────────────────
   // Unlike every other category, these depend on having an active friend circle,
