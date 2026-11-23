@@ -92,7 +92,7 @@ export default function DebugScreen({ navigation }) {
               <SkillCard key={item.label} skill={item.skill} onPrestige={() => open({ kind: "prestigeSheet", skill: item.skill, hasEverPrestiged: false })()} />
             ))}
           </View>
-          <Text style={styles.cardsNote}>Skill cards: ready to prestige, just prestiged with the boost running, and prestiged three times.</Text>
+          <Text style={styles.cardsNote}>Skill cards: ready, prestiged once, three times and twelve times, ready again, and never trained.</Text>
         </Section>
 
         <Section title="Celebrations">

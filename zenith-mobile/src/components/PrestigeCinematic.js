@@ -279,11 +279,8 @@ function PrestigeCard({ skillName, prestigeLevel, creditReward, redzoneImmunity,
   const rows = [
     // Immunity belongs to the skill that was prestiged, not to the account, so the row says which.
     redzoneImmunity && { key: "perk", label: "Red Zone immunity", value: `For ${skillName}` },
-    // The one reward that's actually urgent — it's gone in 24h, unlike the other
-    // two rows below, which are permanent from here on. Said once, here, instead
-    // of lingering as a small badge on the Dashboard for the rest of the day.
-    { key: "boost", label: "Double XP", value: "Next 24 hours" },
-    { key: "xp", label: "XP Bonus", value: "+10% stacking" },
+// From the second prestige the row names the real total, not just the step.
+    { key: "xp", label: "XP Bonus", value: prestigeLevel > 1 ? `+${prestigeLevel * 10}% in all` : "+10% stacking" },
   ].filter(Boolean);
   const creditsDelay = rows.length * ROW_STAGGER_MS;
 

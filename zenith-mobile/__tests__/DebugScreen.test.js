@@ -323,12 +323,14 @@ describe("DebugScreen prestige previews", () => {
     expect(screen.queryByText("Red Zone immunity")).toBeNull();
   });
 
-  it("draws the three skill card states", async () => {
+  it("draws the skill card states", async () => {
     await render(<DebugScreen navigation={navigation} />);
 
     expect(screen.getByLabelText("Prestige Vitality")).toBeTruthy();
-    expect(screen.getByText(/^2x XP until/)).toBeTruthy();
-    expect(screen.getByLabelText("Prestige 3")).toBeTruthy();
+    expect(screen.getByLabelText(/prestige 3,/)).toBeTruthy();
+    expect(screen.getByText("XII")).toBeTruthy();
+    expect(screen.getByLabelText("Prestige Discipline")).toBeTruthy();
+    expect(screen.queryByText(/2x/)).toBeNull();
   });
 
   it("opens the sheet from the ready card's button", async () => {

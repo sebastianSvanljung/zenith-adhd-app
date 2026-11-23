@@ -6,17 +6,12 @@
 // is an ES module this file can't load under Jest.
 //
 // A skill, as the server sends it: { skill_name, current_level, current_xp,
-// prestige_level, prestige_boost_until }. Every skill exists from day one at level 1 with 0 XP, so "never
+// prestige_level }. Every skill exists from day one at level 1 with 0 XP, so "never
 // trained" can only be read from what it has earned.
 
-const NEUTRAL_BORDER     = "rgba(255,255,255,0.07)";
-const NEUTRAL_BACKGROUND = "rgba(0,0,0,0.22)";
+const NEUTRAL_BORDER = "rgba(255,255,255,0.07)";
 
-// From this level the card gets a faint wash of its own skill color.
-const TINT_FROM_LEVEL = 50;
-const TINT_ALPHA      = "14";
-
-// How visible the icon tile is on a skill that has never been trained.
+// How visible the glyph is on a skill that has never been trained.
 const DIMMED_ICON_OPACITY = 0.4;
 
 // At this level a skill can be prestiged, and its card says so loudly: a solid icon
@@ -24,35 +19,6 @@ const DIMMED_ICON_OPACITY = 0.4;
 const READY_LEVEL         = 99;
 const READY_BORDER_WIDTH  = 1.5;
 const NEUTRAL_BORDER_WIDTH = 1;
-// While a prestige's Double XP is running, the border carries the skill color at about 66 percent.
-const BOOSTED_BORDER_ALPHA = "a8";
-
-// When a prestige's Double XP ends, as a time in ms, or null if it has ended or never began.
-function boostEndsAt(boostUntil, nowMs) {
-  if (!boostUntil) return null;
-  const endsAt = Date.parse(boostUntil);
-  return Number.isFinite(endsAt) && endsAt > nowMs ? endsAt : null;
-}
-
-function twoDigits(value) {
-  return String(value).padStart(2, "0");
-}
-
-/**
- * The words for when the boost ends, in the phone's own time: "until 14:20" the same day,
- * "until tomorrow 09:10" after midnight. Worked out when the card is drawn, so it is
- * never a ticking clock.
- *
- * @param {number} endsAtMs
- * @param {number} nowMs
- */
-function boostEndLabel(endsAtMs, nowMs) {
-  const ends  = new Date(endsAtMs);
-  const today = new Date(nowMs);
-  const time  = `${twoDigits(ends.getHours())}:${twoDigits(ends.getMinutes())}`;
-  const sameDay = ends.getFullYear() === today.getFullYear() && ends.getMonth() === today.getMonth() && ends.getDate() === today.getDate();
-  return sameDay ? `until ${time}` : `until tomorrow ${time}`;
-}
 
 // Level 1, no XP, and never prestiged. A prestiged skill is back at level 1 with 0 XP
 // too, but it earned its badge, so it is not "untrained".
@@ -63,13 +29,12 @@ function isUntrained(skill) {
 }
 
 /**
- * @param {{ skill: { current_level?: number, current_xp?: number, prestige_level?: number, prestige_boost_until?: string | null },
- *           skillColor?: string, fallbackColor: string, previewXP?: number, nowMs?: number }} input
+ * @param {{ skill: { current_level?: number, current_xp?: number, prestige_level?: number },
+ *           skillColor?: string, fallbackColor: string, previewXP?: number }} input
  *   skillColor is undefined when the skill has no entry in SKILL_COLORS; the theme's
  *   fallbackColor is used instead. previewXP is what a running session is adding right now.
- *   nowMs is the current time, which only decides whether a prestige's boost is still running.
  */
-function skillCardLook({ skill, skillColor, fallbackColor, previewXP = 0, nowMs = Date.now() }) {
+function skillCardLook({ skill, skillColor, fallbackColor, previewXP = 0 }) {
   const color = skillColor ?? fallbackColor;
 
   // A first session on an untrained skill is already adding XP, so the card being
@@ -78,25 +43,16 @@ function skillCardLook({ skill, skillColor, fallbackColor, previewXP = 0, nowMs 
   const isReady     = (skill.current_level ?? 1) >= READY_LEVEL;
   const prestige    = skill.prestige_level ?? 0;
   const isPrestiged = prestige > 0;
-  const endsAt      = boostEndsAt(skill.prestige_boost_until, nowMs);
-  // A prestiged skill keeps its wash even back at level 1: it earned it.
-  const hasTint     = (skill.current_level ?? 1) >= TINT_FROM_LEVEL || isPrestiged;
-
-  let borderColor = NEUTRAL_BORDER;
-  if (isReady)        borderColor = color;
-  else if (endsAt)    borderColor = color + BOOSTED_BORDER_ALPHA;
 
   return {
     color,
     isDimmed,
     isReady,
     isPrestiged,
-    prestigeLevel:   prestige,
-    boostEndsAt:     endsAt,
-    borderColor,
-    borderWidth:     isReady ? READY_BORDER_WIDTH : NEUTRAL_BORDER_WIDTH,
-    backgroundColor: hasTint ? color + TINT_ALPHA : NEUTRAL_BACKGROUND,
-    iconOpacity:     isDimmed ? DIMMED_ICON_OPACITY : 1,
+    prestigeLevel: prestige,
+    borderColor:   isReady ? color : NEUTRAL_BORDER,
+    borderWidth:   isReady ? READY_BORDER_WIDTH : NEUTRAL_BORDER_WIDTH,
+    iconOpacity:   isDimmed ? DIMMED_ICON_OPACITY : 1,
   };
 }
 
@@ -147,4 +103,4 @@ function prestigeButtonColor(color, fallbackColor) {
   return collides ? fallbackColor : color;
 }
 
-module.exports = { skillCardLook, isUntrained, TINT_FROM_LEVEL, READY_LEVEL, prestigeButtonColor, boostEndLabel };
+module.exports = { skillCardLook, isUntrained, READY_LEVEL, prestigeButtonColor };

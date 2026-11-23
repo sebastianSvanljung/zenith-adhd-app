@@ -31,7 +31,7 @@ async function attachEstimatedXp(db, userId, tasks) {
   try {
     const skillIds = [...new Set(tasks.map(task => task.skill_id).filter(skillId => skillId != null))];
     const skillRows = skillIds.length === 0 ? [] : (await db.query(
-      `SELECT skill_id, level, prestige_level, prestige_boost_until
+      `SELECT skill_id, level, prestige_level
        FROM user_skills
        WHERE user_id = $1 AND skill_id = ANY($2::int[])`,
       [userId, skillIds],
@@ -46,12 +46,9 @@ async function attachEstimatedXp(db, userId, tasks) {
         durationMinutes,
         creditableMinutes: durationMinutes,
         lockedNeuralMult:  task.neural_mult,
-        // A boost that ends before the session does stops counting at the deadline.
-        completesAt:       new Date(task.deadline),
         skill: skillRow ? {
           level:         parseInt(skillRow.level),
           prestigeLevel: parseInt(skillRow.prestige_level || 0),
-          boostUntil:    skillRow.prestige_boost_until,
         } : null,
       });
       // The total is what the running-session screens show; the skill's own part is what
@@ -516,8 +513,8 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
     let skillProgress              = null; // before/after of the skill bar, null when no skill XP was awarded
     if (task.skillId) {
       const skillRow = await completeClient.query(
-        `SELECT user_skills.id, user_skills.xp, user_skills.level, user_skills.next_level_xp, user_skills.prestige_level,
-                user_skills.prestige_boost_until, skills.name AS skill_name
+        `SELECT user_skills.id, user_skills.xp, user_skills.level, user_skills.next_level_xp,
+                user_skills.prestige_level, skills.name AS skill_name
          FROM user_skills
          JOIN skills ON user_skills.skill_id = skills.id
          WHERE user_skills.user_id = $1 AND user_skills.skill_id = $2`,
@@ -532,7 +529,6 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
           skill: {
             level:         skillLevel,
             prestigeLevel: parseInt(skillData.prestige_level || 0),
-            boostUntil:    skillData.prestige_boost_until,
           },
         });
         appliedNeuralMult = reward.appliedNeuralMult;

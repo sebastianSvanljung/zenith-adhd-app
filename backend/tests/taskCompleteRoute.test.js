@@ -44,7 +44,7 @@ afterEach(() => { jest.restoreAllMocks(); });
 // out by that long and leaves created_at alone, exactly as the resume route does.
 function fakeDatabase({
   pausedMinutes = 0, tier = 0, role = "FREE", skillLevel = 4,
-  prestigeLevel = 0, boostUntil = null, neuralMult = 1,
+  prestigeLevel = 0, neuralMult = 1,
 } = {}) {
   const deadline = new Date(START.getTime() + (5 + pausedMinutes) * 60000);
 
@@ -59,9 +59,9 @@ function fakeDatabase({
       streak: 1, first_task_completed: true, timezone: "UTC", total_focus_minutes: 0,
     }],
     'AS "start"': [],
-    "user_skills.prestige_boost_until": [{
+    "user_skills.prestige_level, skills.name AS skill_name": [{
       id: 11, xp: 0, level: skillLevel, next_level_xp: 100, prestige_level: prestigeLevel,
-      prestige_boost_until: boostUntil, skill_name: "Recovery",
+      skill_name: "Recovery",
     }],
     // The running-session list and the skill state its estimate is worked out from.
     "SELECT id FROM users WHERE external_id": [{ id: USER_ID }],
@@ -70,7 +70,7 @@ function fakeDatabase({
       neural_mult: neuralMult, deadline, status: "ACTIVE",
     }],
     "skill_id = ANY": [{
-      skill_id: 3, level: skillLevel, prestige_level: prestigeLevel, prestige_boost_until: boostUntil,
+      skill_id: 3, level: skillLevel, prestige_level: prestigeLevel,
     }],
     "SET xp = $1": [{ streak: 2, level: 5, account_tier: tier }],
   };
@@ -141,14 +141,9 @@ describe("POST /api/tasks/:id/complete — what a session pays", () => {
 // every plan and every way XP can be modified. Both come from computeSessionReward;
 // this is what keeps the two endpoints feeding it the same facts.
 describe("the estimate shown while a session runs matches what completion pays", () => {
-  const FAR_FUTURE = "2100-01-01T00:00:00Z";
-  const LONG_AGO   = "2000-01-01T00:00:00Z";
-
   it.each([
     ["FREE, plain",                       { tier: 0, role: "FREE" }],
     ["PRO, level 20, prestiged twice",    { tier: 1, role: "PRO", skillLevel: 20, prestigeLevel: 2 }],
-    ["ELITE, post-prestige boost active", { tier: 2, role: "ELITE", prestigeLevel: 1, boostUntil: FAR_FUTURE }],
-    ["ELITE, boost already over",         { tier: 2, role: "ELITE", prestigeLevel: 1, boostUntil: LONG_AGO }],
     ["PRO, started in the Peak window",   { tier: 1, role: "PRO", neuralMult: 1.25 }],
     ["FREE, started in REDZONE",          { tier: 0, role: "FREE", neuralMult: 0.5 }],
     ["ELITE, REDZONE but prestiged",      { tier: 2, role: "ELITE", neuralMult: 0.5, prestigeLevel: 1 }],

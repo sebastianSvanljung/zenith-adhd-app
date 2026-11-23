@@ -6,7 +6,6 @@ import { PRESTIGE_CREDIT_REWARD } from "./prestigeReward";
 //
 // What the server really does (routes/subscription.js and lib/economy.js):
 //   - the skill goes back to level 1 and 0 XP; nothing else resets
-//   - Double XP for that skill for 24 hours after every prestige
 //   - a stacking +10 percent XP bonus for that skill, per prestige
 //   - Red Zone immunity for that skill, given on its first prestige only
 //   - 3,500 credits every time
@@ -36,14 +35,13 @@ export function prestigePerks({ skillName, prestigeLevelBefore, hasEverPrestiged
   const bonusAfter      = bonusBefore + XP_BONUS_PER_PRESTIGE;
 
   const rows = [
-    { key: "double", icon: "flash", line: `Double ${skill} XP`, detail: "for 24 hours" },
     isFirstForSkill
       ? { key: "bonus", icon: "trending-up", line: `+${XP_BONUS_PER_PRESTIGE}% ${skill} XP`, detail: "for good. It stacks with each prestige" }
       : { key: "bonus", icon: "trending-up", line: `Your ${skill} bonus rises`, detail: `from +${bonusBefore}% to +${bonusAfter}%` },
   ];
 
   if (isFirstForSkill) {
-    rows.push({ key: "immunity", icon: "moon", line: "Red Zone immunity", detail: `${skill} only. The 12 AM to 5 AM penalty never halves its XP` });
+    rows.push({ key: "immunity", icon: "moon", line: "Red Zone immunity", detail: `${skill} only, 12 AM to 5 AM` });
   }
 
   rows.push({ key: "credits", icon: null, line: `${formatCredits(creditReward)} credits`, detail: "paid with every prestige" });

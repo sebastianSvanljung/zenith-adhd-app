@@ -58,11 +58,10 @@ function fakeDatabase({ role = "FREE", milestoneAlreadyClaimedBefore = false } =
       streak: 29, first_task_completed: true, timezone: "UTC", total_focus_minutes: 0,
     }],
     'AS "start"': [],
-    "user_skills.prestige_boost_until": [{
-      id: 11, xp: 0, level: 4, next_level_xp: 100, prestige_level: 0,
-      prestige_boost_until: null, skill_name: "Recovery",
+    "user_skills.prestige_level, skills.name AS skill_name": [{
+      id: 11, xp: 0, level: 4, next_level_xp: 100, prestige_level: 0, skill_name: "Recovery",
     }],
-    "skill_id = ANY": [{ skill_id: 3, level: 4, prestige_level: 0, prestige_boost_until: null }],
+    "skill_id = ANY": [{ skill_id: 3, level: 4, prestige_level: 0 }],
     // New streak: 30 — the exact milestone day.
     "SET xp = $1": [{ streak: 30, level: 5, account_tier: role === "FREE" ? 0 : role === "PRO" ? 1 : 2 }],
   };

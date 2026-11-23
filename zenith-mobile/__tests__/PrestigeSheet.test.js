@@ -16,6 +16,12 @@ jest.mock("@expo/vector-icons", () => {
 });
 jest.mock("../src/components/SkillIcon", () => ({ __esModule: true, default: () => null }));
 
+let mockReduceMotion = false;
+jest.mock("../src/hooks/useReducedMotion", () => ({
+  useReducedMotion: () => mockReduceMotion,
+  useReducedMotionResolved: () => mockReduceMotion,
+}));
+
 const VITALITY = { skill_name: "Vitality", prestige_level: 0 };
 
 async function open(props = {}) {
@@ -35,6 +41,7 @@ async function pass(milliseconds) {
 }
 
 beforeEach(() => {
+  mockReduceMotion = false;
   jest.useFakeTimers();
   jest.clearAllMocks();
 });
@@ -48,8 +55,17 @@ describe("PrestigeSheet, what it says", () => {
     await open();
 
     expect(screen.getByText("Prestige Vitality?")).toBeTruthy();
-    expect(screen.getByText("Vitality goes back to level 1.")).toBeTruthy();
-    expect(screen.getByText(/Everything else stays/)).toBeTruthy();
+    expect(screen.getByText(/^Vitality goes back to level 1\. Everything else stays/)).toBeTruthy();
+  });
+
+  it("is lean: no subtitle, no captions under the discs, no separate what-resets heading", async () => {
+    await open();
+
+    expect(screen.queryByText("Level 99. Ready")).toBeNull();
+    expect(screen.queryByText("Level 99 now")).toBeNull();
+    expect(screen.queryByText("Level 1 after")).toBeNull();
+    expect(screen.queryByText("What resets")).toBeNull();
+    expect(screen.getByText("What you get")).toBeTruthy();
   });
 
   it("shows the change from level 99 to level 1 and the numeral that will be earned", async () => {
@@ -63,10 +79,9 @@ describe("PrestigeSheet, what it says", () => {
   it("lists every perk of a first prestige, with the immunity naming the skill", async () => {
     await open();
 
-    expect(screen.getByText("Double Vitality XP")).toBeTruthy();
     expect(screen.getByText("+10% Vitality XP")).toBeTruthy();
     expect(screen.getByText("Red Zone immunity")).toBeTruthy();
-    expect(screen.getByText(/^Vitality only/)).toBeTruthy();
+    expect(screen.getByText("Vitality only, 12 AM to 5 AM")).toBeTruthy();
     expect(screen.getByText("3,500 credits")).toBeTruthy();
     expect(screen.getByText("Second Ascent")).toBeTruthy();
   });
@@ -79,20 +94,42 @@ describe("PrestigeSheet, what it says", () => {
     expect(screen.getByText("from +10% to +20%")).toBeTruthy();
     expect(screen.queryByText("Red Zone immunity")).toBeNull();
   });
+
+  it("promises no Double XP", async () => {
+    await open();
+
+    expect(screen.queryByText(/Double/)).toBeNull();
+  });
+
+  it("reads each perk as one line for a screen reader", async () => {
+    await open();
+
+    expect(screen.getByLabelText("3,500 credits. paid with every prestige")).toBeTruthy();
+  });
+
+  it("tells a screen reader the change in digits", async () => {
+    await open();
+
+    expect(screen.getByLabelText("Level 99 now. Level 1 after. This will be prestige 1.")).toBeTruthy();
+  });
 });
 
 describe("PrestigeSheet, holding to confirm", () => {
-  it("does nothing on a quick tap, and says to hold a little longer", async () => {
+  it("does nothing on a quick tap, and the button says to hold a little longer, then goes back", async () => {
     const { onConfirm } = await open();
     const button = screen.getByTestId("prestige-hold-button");
 
     await fireEvent(button, "pressIn");
     await pass(200);
     await fireEvent(button, "pressOut");
-    await pass(HOLD_MS);
 
     expect(onConfirm).not.toHaveBeenCalled();
-    expect(screen.getByText("Hold a little longer", { includeHiddenElements: true }).props.style).toEqual(expect.arrayContaining([expect.objectContaining({ opacity: 1 })]));
+    expect(screen.getByText("Hold a little longer")).toBeTruthy();
+
+    await pass(1600);
+
+    expect(screen.getByText("Hold to prestige")).toBeTruthy();
+    expect(screen.getByTestId("prestige-hold-button").props.accessibilityLabel).toBe("Prestige Vitality");
   });
 
   it("confirms once the button has been held for the full time", async () => {
@@ -183,6 +220,17 @@ describe("PrestigeSheet, after confirming", () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/did not go through/)).toBeNull();
+  });
+});
+
+describe("PrestigeSheet, Reduce Motion", () => {
+  it("is on screen at once and closes without a fade", async () => {
+    mockReduceMotion = true;
+    const { onClose } = await open();
+
+    await fireEvent.press(screen.getByLabelText("Not yet"));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -13,6 +13,7 @@ export const COLORS = {
   green:      "#22c55e",
   onAccent:   "#030712",
   white:      "#ffffff",
+  textSoft:   "rgba(255,255,255,0.8)",
   // The streak flame and the Streak Shield, used by the Dashboard, the stat bar and
   // the streak celebrations.
   streak:     "#fb923c",

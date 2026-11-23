@@ -82,13 +82,15 @@ export const RANK_STEP_PREVIEWS = [3, 7, 12, 25, 45, 80, 99].map(level => ({
   data:  rankUp(level, level - 1),
 }));
 
-// Skills in the three states of the new skill card, for the Debug screen to draw.
-const IN_THREE_HOURS = () => new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
-
+// Skill cards for the Debug screen: ready, prestiged at several counts (twelve on the
+// longest skill name), ready again, and a skill that was never trained.
 export const SKILL_CARD_PREVIEWS = [
   { label: "Ready to prestige", skill: { skill_name: "Vitality", current_level: 99, current_xp: 0, next_level_xp: 100, prestige_level: 0 } },
-  { label: "Just prestiged, boost running", skill: { skill_name: "Learning", current_level: 1, current_xp: 0, next_level_xp: 100, prestige_level: 1, prestige_boost_until: IN_THREE_HOURS() } },
+  { label: "Prestiged once, back at level 1", skill: { skill_name: "Learning", current_level: 1, current_xp: 0, next_level_xp: 100, prestige_level: 1 } },
   { label: "Prestiged three times", skill: { skill_name: "Momentum", current_level: 42, current_xp: 40, next_level_xp: 100, prestige_level: 3 } },
+  { label: "Prestiged twelve times, longest name", skill: { skill_name: "Environment", current_level: 12, current_xp: 38, next_level_xp: 100, prestige_level: 12 } },
+  { label: "Ready again, prestiged twice", skill: { skill_name: "Discipline", current_level: 99, current_xp: 0, next_level_xp: 100, prestige_level: 2 } },
+  { label: "Never trained", skill: { skill_name: "Creativity", current_level: 1, current_xp: 0, next_level_xp: 100, prestige_level: 0 } },
 ];
 
 export const PRESTIGE_SHEET_PREVIEWS = [

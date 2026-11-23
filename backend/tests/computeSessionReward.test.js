@@ -8,7 +8,7 @@ const session = {
   creditableMinutes: 5,
   lockedNeuralMult:  1,
 };
-const level4 = { level: 4, prestigeLevel: 0, boostUntil: null };
+const level4 = { level: 4, prestigeLevel: 0 };
 
 describe("computeSessionReward", () => {
   it("adds the stake XP and the skill XP", () => {
@@ -63,26 +63,5 @@ describe("computeSessionReward", () => {
     // 300 x 1.1 prestige, neural floored to 1
     expect(prestiged.appliedNeuralMult).toBe(1);
     expect(prestiged.skillXp).toBe(330);
-  });
-
-  describe("the 24 hour post-prestige boost", () => {
-    const completesAt = new Date("2026-09-26T12:00:00Z");
-
-    it("doubles skill XP while it is still running when the session is paid", () => {
-      const boosted = computeSessionReward({
-        ...session, completesAt, skill: { ...level4, boostUntil: "2026-09-26T12:30:00Z" },
-      });
-
-      expect(boosted.skillXp).toBe(600);
-      expect(boosted.stakeXp).toBe(375);
-    });
-
-    it("does not apply once it has ended by the time the session is paid", () => {
-      const expired = computeSessionReward({
-        ...session, completesAt, skill: { ...level4, boostUntil: "2026-09-26T11:59:00Z" },
-      });
-
-      expect(expired.skillXp).toBe(300);
-    });
   });
 });

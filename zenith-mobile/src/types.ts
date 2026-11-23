@@ -21,7 +21,6 @@ export type UserSkill = {
   current_level: number;
   next_level_xp: number;
   prestige_level: number;
-  prestige_boost_until: string | null;
 };
 
 // ── User (full object returned by the API and SSE patch) ─────────────────────

@@ -117,8 +117,7 @@ router.post("/skills/prestige", requireAuth, mutationLimiter, async (req, res) =
       `UPDATE user_skills
        SET level = 1, xp = 0,
            prestige_level      = COALESCE(user_skills.prestige_level, 0) + 1,
-           next_level_xp       = $3::integer,
-           prestige_boost_until = NOW() + INTERVAL '24 hours'
+           next_level_xp       = $3::integer
        FROM skills
        WHERE user_skills.skill_id = skills.id
          AND user_skills.user_id = $1

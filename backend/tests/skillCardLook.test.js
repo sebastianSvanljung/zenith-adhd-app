@@ -1,4 +1,4 @@
-const { skillCardLook, isUntrained, TINT_FROM_LEVEL, prestigeButtonColor } = require("../../zenith-mobile/src/utils/skillCardLook.js");
+const { skillCardLook, isUntrained, prestigeButtonColor } = require("../../zenith-mobile/src/utils/skillCardLook.js");
 
 const FALLBACK = "#22d3ee";
 const RESOLVE  = "#f87171";
@@ -48,12 +48,8 @@ describe("skillCardLook", () => {
     expect(look({ current_level: 1, current_xp: 0, prestige_level: 0 }, { previewXP: 12 }).isDimmed).toBe(false);
   });
 
-  it("tints at the tint level but not one below it", () => {
-    const below = look({ current_level: TINT_FROM_LEVEL - 1, current_xp: 10 });
-    const at    = look({ current_level: TINT_FROM_LEVEL,     current_xp: 10 });
-
-    expect(below.backgroundColor).toBe("rgba(0,0,0,0.22)");
-    expect(at.backgroundColor).toBe(RESOLVE + "14");
+  it("has no wash of its own color at any level, so every card sits on the same surface", () => {
+    expect(look({ current_level: 60, current_xp: 10, prestige_level: 2 })).not.toHaveProperty("backgroundColor");
   });
 
   it("uses the same neutral border for every level", () => {
@@ -71,16 +67,6 @@ describe("skillCardLook", () => {
     });
 
     expect(result.color).toBe(FALLBACK);
-  });
-
-  it("tints with the fallback color for an unknown skill at a high level", () => {
-    const result = skillCardLook({
-      skill: { current_level: 60, current_xp: 10 },
-      skillColor: undefined,
-      fallbackColor: FALLBACK,
-    });
-
-    expect(result.backgroundColor).toBe(FALLBACK + "14");
   });
 });
 

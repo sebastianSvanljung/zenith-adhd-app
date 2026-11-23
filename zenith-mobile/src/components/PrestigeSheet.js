@@ -11,6 +11,7 @@ import { RADIUS, SURFACE } from "../constants/layout";
 import { CREDITS_ICON } from "../constants/currency";
 import { prestigePerks } from "../utils/prestigePerks";
 import { tintOnto } from "../utils/tintOnto";
+import { useReducedMotionResolved } from "../hooks/useReducedMotion";
 import SkillIcon from "./SkillIcon";
 import LitDisc from "./LitDisc";
 
@@ -42,6 +43,7 @@ const FILL_DARKEN        = 0.35;
  */
 export default function PrestigeSheet({ skill, color, buttonColor, hasEverPrestiged, onConfirm, onClose }) {
   const { height: windowHeight } = useWindowDimensions();
+  const reduceMotion = useReducedMotionResolved();
   const prestigeLevelBefore = skill.prestige_level ?? 0;
   const perks = useMemo(
     () => prestigePerks({ skillName: skill.skill_name, prestigeLevelBefore, hasEverPrestiged }),
@@ -64,22 +66,37 @@ export default function PrestigeSheet({ skill, color, buttonColor, hasEverPresti
 
   useEffect(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const entrance = Animated.parallel([
-      Animated.timing(overlay, { toValue: 1, duration: FADE_MS, useNativeDriver: true }),
-      Animated.timing(sheet,   { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-    ]);
-    entrance.start();
     return () => {
-      entrance.stop();
       clearTimeout(holdTimer.current);
       clearTimeout(tickTimer.current);
       clearTimeout(hintTimer.current);
     };
   }, []);
 
+  // With Reduce Motion on, the sheet is simply there: no rise and no fade. The hold fill
+  // stays, because it is progress and not decoration.
+  useEffect(() => {
+    if (reduceMotion === null) return undefined;
+    if (reduceMotion) {
+      overlay.setValue(1);
+      sheet.setValue(1);
+      return undefined;
+    }
+    const entrance = Animated.parallel([
+      Animated.timing(overlay, { toValue: 1, duration: FADE_MS, useNativeDriver: true }),
+      Animated.timing(sheet,   { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+    ]);
+    entrance.start();
+    return () => entrance.stop();
+  }, [reduceMotion]);
+
   function fadeOutThenClose() {
     if (closing.current) return;
     closing.current = true;
+    if (reduceMotion) {
+      onClose();
+      return;
+    }
     Animated.parallel([
       Animated.timing(overlay, { toValue: 0, duration: FADE_MS, useNativeDriver: true }),
       Animated.timing(sheet,   { toValue: 0, duration: FADE_MS, useNativeDriver: true }),
@@ -136,7 +153,9 @@ export default function PrestigeSheet({ skill, color, buttonColor, hasEverPresti
 
   const sheetColor = tintOnto(COLORS.surface, color, SHEET_TINT);
   const fillColor  = tintOnto(buttonColor, COLORS.bg, FILL_DARKEN);
-  const label = phase === "holding" ? "Keep holding" : "Hold to prestige";
+  let label = "Hold to prestige";
+  if (phase === "holding") label = "Keep holding";
+  else if (showHint)       label = "Hold a little longer";
 
   return (
     <Modal transparent animationType="none" visible onRequestClose={requestClose}>
@@ -160,40 +179,35 @@ export default function PrestigeSheet({ skill, color, buttonColor, hasEverPresti
             <View style={[styles.tile, { backgroundColor: color }]}>
               <SkillIcon skill={skill.skill_name} size={24} color={COLORS.onAccent} />
             </View>
-            <View style={styles.headerText}>
-              <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.2}>Prestige {perks.skill}?</Text>
-              <Text style={styles.subtitle} maxFontSizeMultiplier={1.2}>Level 99. Ready</Text>
-            </View>
+            <Text style={styles.title} accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={1.2}>Prestige {perks.skill}?</Text>
           </View>
 
           <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-            <View style={styles.change} accessible accessibilityLabel={`Level 99 now. Level 1 after. Prestige ${perks.numeral}.`}>
+            <View style={styles.change} accessible accessibilityLabel={`Level 99 now. Level 1 after. This will be prestige ${prestigeLevelBefore + 1}.`}>
               <View style={styles.changeColumn}>
                 <LitDisc size={DISC_FOOTPRINT} color={color}>
                   <Text style={styles.discNumeral}>99</Text>
                 </LitDisc>
-                <Text style={styles.caption}>Level 99 now</Text>
               </View>
               <View style={styles.changeMiddle}>
-                <Ionicons name="arrow-forward" size={20} color="rgba(255,255,255,0.8)" />
+                <Ionicons name="arrow-forward" size={20} color={COLORS.textSoft} />
                 <Text style={styles.earned}>Prestige {perks.numeral}</Text>
               </View>
               <View style={styles.changeColumn}>
                 <LitDisc size={DISC_FOOTPRINT} color={color}>
                   <Text style={styles.discNumeral}>1</Text>
                 </LitDisc>
-                <Text style={styles.caption}>Level 1 after</Text>
               </View>
             </View>
 
-            <Text style={styles.heading}>What resets</Text>
-            <Text style={styles.body}>{perks.skill} goes back to level 1.</Text>
-            <Text style={styles.small}>Everything else stays: your rank, credits, streak, other skills and every achievement.</Text>
+            <Text style={styles.body} maxFontSizeMultiplier={1.2}>
+              {perks.skill} goes back to level 1. Everything else stays: your rank, credits, streak, other skills and every achievement.
+            </Text>
 
             <Text style={[styles.heading, styles.headingSpaced]}>What you get</Text>
             {perks.rows.map(row => (
-              <View key={row.key} style={styles.perkRow}>
-                <View style={styles.perkIcon}>
+              <View key={row.key} style={styles.perkRow} accessible accessibilityLabel={`${row.line}. ${row.detail}`}>
+                <View style={styles.perkIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                   {row.icon
                     ? <Ionicons name={/** @type {import("../types").IoniconName} */ (row.icon)} size={20} color={COLORS.white} />
                     : <Text style={styles.creditsGlyph}>{CREDITS_ICON}</Text>}
@@ -235,10 +249,6 @@ export default function PrestigeSheet({ skill, color, buttonColor, hasEverPresti
               )}
             </Pressable>
 
-            <Text style={[styles.holdHint, { opacity: showHint ? 1 : 0 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              Hold a little longer
-            </Text>
-
             <Pressable style={styles.ghost} onPress={requestClose} accessibilityRole="button" accessibilityLabel="Not yet">
               <Text style={styles.ghostLabel}>Not yet</Text>
             </Pressable>
@@ -270,31 +280,27 @@ const styles = StyleSheet.create({
   },
   header:     { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 14 },
   tile:       { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  headerText: { flex: 1, gap: 2 },
-  title:      { color: COLORS.white, fontSize: 22, fontFamily: FONTS.black },
-  subtitle:   { color: "rgba(255,255,255,0.8)", fontSize: 13, fontFamily: FONTS.mono },
+  title:      { flex: 1, color: COLORS.white, fontSize: 22, fontFamily: FONTS.black },
 
   scroll:        { flexShrink: 1 },
   scrollContent: { paddingBottom: 8 },
 
   change:       { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14, marginBottom: 20 },
-  changeColumn: { alignItems: "center", gap: 4 },
+  changeColumn: { alignItems: "center" },
   changeMiddle: { alignItems: "center", gap: 4 },
   discNumeral:  { color: COLORS.onAccent, fontSize: DISC_NUMERAL, fontFamily: FONTS.monoBold },
-  caption:      { color: "rgba(255,255,255,0.8)", fontSize: 11, fontFamily: FONTS.mono },
   earned:       { color: COLORS.gold, fontSize: 12, fontFamily: FONTS.monoBold },
 
   heading:       { color: COLORS.white, fontSize: 15, fontFamily: FONTS.semiBold, marginBottom: 6 },
-  headingSpaced: { marginTop: 18 },
-  body:          { color: "rgba(255,255,255,0.8)", fontSize: 14, fontFamily: FONTS.regular, marginBottom: 4 },
-  small:         { color: "rgba(255,255,255,0.8)", fontSize: 13, fontFamily: FONTS.regular },
+  headingSpaced: { marginTop: 24 },
+  body:          { color: COLORS.textSoft, fontSize: 14, lineHeight: 20, fontFamily: FONTS.regular },
 
   perkRow:      { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12 },
   perkIcon:     { width: 24, alignItems: "center" },
   creditsGlyph: { color: COLORS.gold, fontSize: 18, fontFamily: FONTS.monoBold },
   perkText:     { flex: 1, gap: 1 },
   perkLine:     { color: COLORS.white, fontSize: 14, fontFamily: FONTS.semiBold },
-  perkDetail:   { color: "rgba(255,255,255,0.8)", fontSize: 12, fontFamily: FONTS.mono },
+  perkDetail:   { color: COLORS.textSoft, fontSize: 12, fontFamily: FONTS.mono },
 
   buttons: { gap: 6, paddingTop: 10 },
   error:   { color: COLORS.dangerText, fontSize: 13, fontFamily: FONTS.semiBold, textAlign: "center" },
@@ -315,7 +321,6 @@ const styles = StyleSheet.create({
   },
   primaryLabel: { color: COLORS.onAccent, fontSize: 15, fontFamily: FONTS.black },
   working:      { flexDirection: "row", alignItems: "center", gap: 10 },
-  holdHint:     { color: "rgba(255,255,255,0.8)", fontSize: 11, fontFamily: FONTS.mono, textAlign: "center", height: 14 },
   ghost: {
     height:         44,
     borderRadius:   RADIUS.medium,

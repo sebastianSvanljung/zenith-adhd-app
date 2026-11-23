@@ -50,8 +50,7 @@ async function pushUserPatch(externalId) {
 
     const masteryResult = await pool.query(
       `SELECT user_skills.id, user_skills.skill_id, skills.name AS skill_name, user_skills.xp AS current_xp,
-              user_skills.level AS current_level, user_skills.next_level_xp, user_skills.prestige_level,
-              user_skills.prestige_boost_until
+              user_skills.level AS current_level, user_skills.next_level_xp, user_skills.prestige_level
        FROM user_skills
        JOIN skills ON user_skills.skill_id = skills.id
        WHERE user_skills.user_id = $1

@@ -36,7 +36,24 @@ describe("PrestigeCinematic, Red Zone immunity", () => {
     await open({ prestigeLevel: 2, redzoneImmunity: false });
 
     expect(screen.queryByText("Red Zone immunity")).toBeNull();
-    expect(screen.getByText("Double XP")).toBeTruthy();
+  });
+
+  it("promises no Double XP", async () => {
+    await open({});
+
+    expect(screen.queryByText("Double XP")).toBeNull();
+  });
+
+  it("says the stacking step on a first prestige", async () => {
+    await open({ prestigeLevel: 1 });
+
+    expect(screen.getByText("+10% stacking")).toBeTruthy();
+  });
+
+  it("names the real total from the second prestige", async () => {
+    await open({ prestigeLevel: 3, redzoneImmunity: false });
+
+    expect(screen.getByText("+30% in all")).toBeTruthy();
   });
 
   it("keeps the app's name off the screen until a picture is taken", async () => {
