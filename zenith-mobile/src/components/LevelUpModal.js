@@ -9,10 +9,11 @@ import { useReducedMotion } from "../hooks/useReducedMotion";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
-import { shareViewAsImage } from "../utils/shareCard";
+import { useShareWordmark } from "../hooks/useShareWordmark";
 import { getRankName } from "../utils/ranks";
 import SkillIcon from "./SkillIcon";
 import RankUpModal from "./RankUpModal";
+import MilestoneModal from "./MilestoneModal";
 
 const SCENARIO = {
   skill99: {
@@ -55,6 +56,7 @@ function LegacyCelebrationModal({ data, onDismiss }) {
   const scale   = useRef(new Animated.Value(0.7)).current;
   const opacity = useRef(new Animated.Value(0)).current;
   const shareRef = useRef(null);
+  const { wordmarkVisible, shareWithWordmark } = useShareWordmark();
 
   const scenario = SCENARIO[data?.type] || SCENARIO.totalLevelUp;
   const accentOverride = scenario.color || themeAccent;
@@ -66,7 +68,7 @@ function LegacyCelebrationModal({ data, onDismiss }) {
   // meaningless if included.
   const isShareable = data && (data.type === "skill99" || data.type === "milestone");
 
-  const handleShare = () => shareViewAsImage(shareRef, "Share your achievement");
+  const handleShare = () => shareWithWordmark(shareRef, "Share your achievement");
 
   useEffect(() => {
     if (!data) return;
@@ -179,7 +181,7 @@ function LegacyCelebrationModal({ data, onDismiss }) {
               </View>
             )}
 
-            {isShareable && <Text style={styles.wordmark}>TAMIRO</Text>}
+            {isShareable && <Text style={[styles.wordmark, { opacity: wordmarkVisible ? 1 : 0 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">TAMIRO</Text>}
           </View>
 
           {isShareable && (
@@ -296,5 +298,6 @@ const styles = StyleSheet.create({
 // Shows whichever celebration `data` describes; nothing when it is null.
 export default function LevelUpModal({ data, onDismiss }) {
   if (data?.type === "totalLevelUp") return <RankUpModal data={data} onDismiss={onDismiss} />;
+  if (data?.type === "milestone") return <MilestoneModal data={data} onDismiss={onDismiss} />;
   return <LegacyCelebrationModal data={data} onDismiss={onDismiss} />;
 }

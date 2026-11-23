@@ -15,14 +15,16 @@ const UNLIT_COLOR   = "rgba(255,255,255,0.5)";
  * leave it out and the row is simply still. It is decoration, so a screen reader
  * skips it and the card's text says "New rank, 2 of 12" instead.
  *
- * @param {{ ordinal: number, color: string, goldRing?: boolean, pop?: Animated.Value | null }} props
+ * `total` is how many dots there are: 12 for the ranks, 5 for the streak milestones.
+ *
+ * @param {{ ordinal: number, color: string, total?: number, goldRing?: boolean, pop?: Animated.Value | null }} props
  */
-export default function RankPips({ ordinal, color, goldRing = false, pop = null }) {
+export default function RankPips({ ordinal, color, total = RANK_COUNT, goldRing = false, pop = null }) {
   const litColor = tintOnto(color, COLORS.white, 0.25);
 
   return (
     <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {Array.from({ length: RANK_COUNT }).map((_, index) => {
+      {Array.from({ length: total }).map((_, index) => {
         const isCurrent = index === ordinal - 1;
         const isLit     = index < ordinal;
 
