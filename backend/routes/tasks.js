@@ -682,20 +682,11 @@ router.post("/api/tasks/:id/complete", requireAuth, mutationLimiter, async (req,
               [milestoneConfig.credits, String(task.userId)],
             );
 
-            let milestoneLoot = null;
-            if (milestoneConfig.lootRarity) {
-              const milestoneLootCredits = CREDIT_BY_RARITY[milestoneConfig.lootRarity] ?? 50;
-              await completeClient.query(
-                `UPDATE users SET system_credits = system_credits + $1 WHERE id::text = $2`,
-                [milestoneLootCredits, String(task.userId)],
-              );
-              milestoneLoot = { rarity: milestoneConfig.lootRarity, credits_earned: milestoneLootCredits };
-            }
-
             milestoneClaimed = {
               days:            newStreakCount,
               credits_earned:  milestoneConfig.credits,
-              loot:            milestoneLoot,
+              // Always null now. Kept in the answer because installed app versions read it.
+              loot:            null,
               shield_unlocked: milestoneConfig.shieldUnlock,
             };
           }

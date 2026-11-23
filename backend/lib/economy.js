@@ -119,14 +119,16 @@ const CONSUMABLE_PRICES = {
 };
 
 // Milestone rewards at specific streak counts.
-// credits: flat CR award. lootRarity: null means no guaranteed loot.
+// credits: flat CR award, and the whole payout. A milestone used to add a guaranteed
+// loot drop on top, but a drop here was only more credits under another name, so it
+// was removed and the credits above are all there is.
 // shieldUnlock: whether this milestone grants a streak shield.
 const STREAK_MILESTONES = {
-  7:   { credits: 150,  lootRarity: null,        shieldUnlock: false },
-  14:  { credits: 300,  lootRarity: "Rare",       shieldUnlock: false },
-  30:  { credits: 500,  lootRarity: "Epic",       shieldUnlock: true  },
-  60:  { credits: 1000, lootRarity: "Legendary",  shieldUnlock: false },
-  100: { credits: 2500, lootRarity: "Mythic",     shieldUnlock: false },
+  7:   { credits: 150,  shieldUnlock: false },
+  14:  { credits: 300,  shieldUnlock: false },
+  30:  { credits: 500,  shieldUnlock: true  },
+  60:  { credits: 1000, shieldUnlock: false },
+  100: { credits: 2500, shieldUnlock: false },
 };
 
 // How much XP one level costs to climb, for a skill and for Rank alike. The one
