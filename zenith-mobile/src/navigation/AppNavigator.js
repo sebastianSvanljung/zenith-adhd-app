@@ -55,6 +55,7 @@ const navigationRef = createNavigationContainerRef();
 // matched to each theme's night sky top color at ~72% opacity
 // Per-theme dark base that tints the navbar glass
 const TAB_BAR_BG = {
+  default:  "rgba(19,10,48,0.72)",
   neon:     "rgba(5,1,8,0.72)",
   arctic:   "rgba(6,14,30,0.72)",
   solar:    "rgba(26,9,0,0.72)",

@@ -4,7 +4,7 @@ export const COLORS = {
   border:     "rgba(255,255,255,0.07)",
   text:       "#e8eaf0",
   textMuted:  "rgba(255,255,255,0.7)",
-  accent:     "#22d3ee",
+  accent:     "#7fd2cf",
   gold:       "#fbbf24",
   red:        "#ef4444",
   // Error text and error borders on the dark auth panel. COLORS.red measured only

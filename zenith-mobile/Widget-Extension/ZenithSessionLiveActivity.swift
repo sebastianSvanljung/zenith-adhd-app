@@ -4,7 +4,7 @@ import SwiftUI
 // MARK: - Zenith Brand Colors
 private extension Color {
     static let zenithBackground = Color(red: 0.035, green: 0.047, blue: 0.074) // #090c13
-    static let zenithAccent = Color(red: 0.133, green: 0.831, blue: 0.933)     // #22d3ee
+    static let zenithAccent = Color(red: 0.498, green: 0.824, blue: 0.812)     // #7fd2cf
     // Matches COLORS.green in the app's own colors.js — same "done" color everywhere.
     static let zenithComplete = Color(red: 0.204, green: 0.784, blue: 0.510)   // #34d399
 }

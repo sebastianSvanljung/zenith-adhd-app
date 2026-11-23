@@ -86,7 +86,7 @@ export default function LoadingScreen({ error = null, onRetry, onSignOut }) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#03060b",
+    backgroundColor: "#130a30",
     alignItems: "center",
     justifyContent: "center",
     gap: 16,

@@ -64,7 +64,7 @@ function TemplateChip({ template, onUse, onDelete }) {
   );
 }
 
-export default function MissionForm({ onStart, accentColor = "#22d3ee", onScrubbingChange }) {
+export default function MissionForm({ onStart, accentColor = COLORS.accent, onScrubbingChange }) {
   const { user, refreshToken } = useUser();
   const { startLock } = useScheduledSessions();
   const accountTier = user?.account_tier ?? 0;

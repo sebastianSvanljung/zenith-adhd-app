@@ -53,7 +53,7 @@ export default class ErrorBoundary extends React.Component {
 const styles = StyleSheet.create({
   root: {
     flex:            1,
-    backgroundColor: "#03060b",
+    backgroundColor: "#130a30",
     alignItems:      "center",
     justifyContent:  "center",
     gap:             16,

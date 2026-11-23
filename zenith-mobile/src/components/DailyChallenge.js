@@ -165,7 +165,6 @@ const styles = StyleSheet.create({
   },
   barFill: {
     height:          "100%",
-    backgroundColor: "#22d3ee",
     borderRadius:    2,
   },
 
@@ -176,7 +175,6 @@ const styles = StyleSheet.create({
   },
   progressTxt: { flexDirection: "row" },
   progressVal: {
-    color:      "#22d3ee",
     fontSize:   14,
     fontFamily: FONTS.bold,
   },
@@ -187,7 +185,6 @@ const styles = StyleSheet.create({
   },
 
   claimBtn: {
-    backgroundColor:   "#22d3ee",
     borderRadius:      6,
     paddingHorizontal: 12,
     paddingVertical:   6,

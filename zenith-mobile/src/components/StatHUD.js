@@ -3,13 +3,14 @@ import { View, Text, StyleSheet, Animated, Easing } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { FONTS } from "../constants/fonts";
+import { COLORS } from "../constants/colors";
 import { getRankName } from "../utils/ranks";
 import { CREDITS_ICON } from "../constants/currency";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 
 const FILL_MS = 550;
 
-export default function StatHUD({ user, accentColor = "#22d3ee" }) {
+export default function StatHUD({ user, accentColor = COLORS.accent }) {
   const reduceMotion = useReducedMotion();
   // Starts at 0 so the very first mount (app launch, tab switch) still has a
   // real value to animate from once `user` arrives — see the shown-value guard below.
@@ -75,7 +76,7 @@ export default function StatHUD({ user, accentColor = "#22d3ee" }) {
             <View style={[
               styles.tierBadge,
               tierNum === 1
-                ? { backgroundColor: "rgba(34,211,238,0.08)", borderColor: "rgba(34,211,238,0.28)" }
+                ? { backgroundColor: accentColor + "14", borderColor: accentColor + "47" }
                 : { backgroundColor: "rgba(251,191,36,0.10)", borderColor: "rgba(251,191,36,0.35)" },
             ]}>
               <Text style={[styles.tierBadgeText, { color: tierColor }]}>{role}</Text>

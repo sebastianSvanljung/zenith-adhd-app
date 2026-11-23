@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "@clerk/clerk-expo";
 
 export const THEME_DATA = {
-  default:  { accent: "#22d3ee", skyCore: "#03060b" },  // electric cyan
+  default:  { accent: "#7fd2cf", skyCore: "#130a30" },  // Aurora: the icon's teal glow on the icon's sky
   cobalt:   { accent: "#3b82f6", skyCore: "#030712" },  // royal blue
   amber:    { accent: "#f59e0b", skyCore: "#0d0800" },  // golden amber
   crimson:  { accent: "#ef4444", skyCore: "#0a0305" },  // vivid red

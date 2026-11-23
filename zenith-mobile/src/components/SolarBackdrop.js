@@ -3,6 +3,7 @@ import { View, StyleSheet, Animated, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../context/ThemeContext";
 import { useReducedMotion } from "../hooks/useReducedMotion";
+import AuroraBands from "./AuroraBands";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function getMinuteOfDay() {
@@ -129,19 +130,17 @@ function getInterpolatedSunCfg() {
   };
 }
 
-// ── Default sky palette ───────────────────────────────────────────────────────
-// Morning/evening/sunset/night shifted from amber/coral toward the violet-
-// magenta "belt of Venus" twilight glow — a real atmospheric phenomenon, not
-// an invented palette — so the free sky echoes the app icon's aurora tones at
-// the hours it's actually believable for a sky to look like that. Day and
-// noon were already cool-toned blue and are untouched.
+// ── Default sky palette (Aurora) ──────────────────────────────────────────────
+// Dawn, dusk and night are the app icon's own sky: night is the icon's indigo, top
+// and bottom, and twilight walks through its periwinkle and purple. Day and noon stay
+// the electric blue they have always been.
 const SKY_DEFAULT = {
-  morning: ["#241a3d", "#e091c9"],
+  morning: ["#1a1340", "#8084c8"],
   day:     ["#003264", "#0072ff"],
   noon:    ["#001f3f", "#0074d9"],
-  evening: ["#1f0f35", "#b454c4"],
-  sunset:  ["#0d0620", "#c73fa0"],
-  night:   ["#03060b", "#19112e"],
+  evening: ["#1c1048", "#6c56b6"],
+  sunset:  ["#130a32", "#4d2c88"],
+  night:   ["#130a30", "#35176c"],
 };
 
 // ── Theme sky overrides ───────────────────────────────────────────────────────
@@ -412,6 +411,7 @@ export default function SolarBackdrop({ children }) {
   const sunOpacity  = getSunOpacity();
   const moonOpacity = getMoonOpacity();
 
+  const isAurora = !activeTheme || activeTheme === "default";
   const palette  = (activeTheme && THEMED_SKIES.has(activeTheme))
     ? THEME_SKY_OVERRIDES[activeTheme]
     : SKY_DEFAULT;
@@ -494,6 +494,9 @@ export default function SolarBackdrop({ children }) {
       {/* Stars */}
       {starElements}
 
+      {/* The default theme's aurora, up whenever the moon is */}
+      {isAurora && moonOpacity > 0 && <AuroraBands visibility={moonOpacity} />}
+
       <View
         style={{
           position: "absolute", top: 0, left: 0, width: windowWidth, height: windowHeight,
@@ -515,6 +518,6 @@ export default function SolarBackdrop({ children }) {
 }
 
 const styles = StyleSheet.create({
-  root:    { flex: 1, backgroundColor: "#03060b" },
+  root:    { flex: 1, backgroundColor: "#130a30" },
   content: { flex: 1 },
 });

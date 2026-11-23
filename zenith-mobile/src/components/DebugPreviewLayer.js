@@ -96,7 +96,7 @@ export default function DebugPreviewLayer({ preview, onClose }) {
         <Stage onClose={onClose}>
           <RewardCeremony
             contract={DEBUG_CONTRACT}
-            skillColor="#22d3ee"
+            skillColor={COLORS.accent}
             onComplete={collectFromSample(preview.sample)}
             onFinished={onClose}
           />

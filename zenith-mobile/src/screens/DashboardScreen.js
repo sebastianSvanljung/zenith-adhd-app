@@ -43,7 +43,7 @@ function getContextHint(user) {
 
   // Re-entry greeting takes priority — a gap of 3+ days means showing anything
   // else first (Red Zone, streak count) would feel tone-deaf.
-  if (daysSinceLast >= 3) return { icon: "hand-right-outline", text: "Welcome back! Start small, it all counts.", color: "#22d3ee", severity: "neutral" };
+  if (daysSinceLast >= 3) return { icon: "hand-right-outline", text: "Welcome back! Start small, it all counts.", color: COLORS.accent, severity: "neutral" };
 
   // Grace state — streak is frozen, one session saves it.
   if (inGrace && streak > 0) return { icon: "hourglass-outline", text: `Your ${streak}-day streak is on hold — one session saves it.`, color: "#fb923c", severity: "neutral" };

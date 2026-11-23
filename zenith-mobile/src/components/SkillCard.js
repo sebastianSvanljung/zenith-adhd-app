@@ -12,7 +12,7 @@ import { toRoman } from "../utils/toRoman";
 // utils/skillCardLook.js; this only paints it. The skill's own color goes on the glyph
 // and the bar so twelve cards can be told apart at a glance. Every card sits on the same
 // dark surface because that is what keeps white text readable on every sky.
-export default function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = "#22d3ee" }) {
+export default function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = COLORS.accent }) {
   const currentLevel     = skill.current_level ?? 0;
   const currentXP        = skill.current_xp ?? 0;
   const nextLevelXP      = Math.max(skill.next_level_xp ?? 100, 1);

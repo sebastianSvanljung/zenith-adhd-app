@@ -36,7 +36,7 @@ const CONSUMABLES = [
 
 // color is derived from THEME_DATA at render time so it never drifts out of sync
 const THEMES = [
-  { id: "default",  label: "Classic",  type: "free"                  },
+  { id: "default",  label: "Aurora",   type: "free"                  },
   { id: "cobalt",   label: "Cobalt",   type: "credits", price:  4500 },
   { id: "amber",    label: "Amber",    type: "credits", price:  4500 },
   { id: "crimson",  label: "Crimson",  type: "credits", price:  6000 },
