@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
-  View, Text, ScrollView, TouchableOpacity,
-  StyleSheet, SafeAreaView, Alert, RefreshControl, Animated, Easing,
+  View, Text, ScrollView,
+  StyleSheet, SafeAreaView, RefreshControl, Animated, Easing,
 } from "react-native";
-import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import IconLabel from "../components/IconLabel";
 import SocialEntryCard from "../components/SocialEntryCard";
@@ -19,14 +18,18 @@ import ScheduledSessionCard from "../components/ScheduledSessionCard";
 import StreakStrip      from "../components/StreakStrip";
 import onboardingRefs   from "../utils/onboardingRefs";
 import { COLORS, WINDOW_COLORS, SKILL_COLORS } from "../constants/colors";
-import { skillCardLook, prestigeButtonColor } from "../utils/skillCardLook";
 import { todayFor } from "../utils/localDay";
 import { estimatedSkillXp } from "../utils/estimatedXp";
-import SkillIcon from "../components/SkillIcon";
+import SkillCard from "../components/SkillCard";
+import PrestigeSheet from "../components/PrestigeSheet";
+import { prestigeButtonColor } from "../utils/skillCardLook";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { FONTS } from "../constants/fonts";
-import { RADIUS } from "../constants/layout";
 import { CREDITS_ICON } from "../constants/currency";
+
+// How long after the confirmation sheet starts to fade out the celebration opens: the
+// sheet's own fade plus a short settle.
+const CELEBRATION_AFTER_SHEET_MS = 700;
 
 // severity drives how loud the badge reads: "alert" for a real active penalty
 // (the only one that pulses — it's reporting a live state, not decorating),
@@ -54,173 +57,6 @@ function getContextHint(user) {
   if (streak >= 3)              return { icon: "flame-outline", text: `${streak}-day streak — keep it going.`,    color: "#fb923c", severity: "neutral" };
   return null;
 }
-
-// ── Skill card ───────────────────────────────────────────────────────────────
-// What the card looks like (border, tint, dimmed or not, the skill's color) is decided
-// in utils/skillCardLook.js; this only paints it. The skill's own color goes on the
-// icon and the bar so twelve cards can be told apart at a glance. The theme accent stays
-// on the level chip, so a bought theme still shows on Home.
-function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = "#22d3ee" }) {
-  const currentLevel     = skill.current_level ?? 0;
-  const currentXP        = skill.current_xp ?? 0;
-  const nextLevelXP      = Math.max(skill.next_level_xp ?? 100, 1);
-  const prestigeLevel    = skill.prestige_level ?? 0;
-  const displayName      = (skill.skill_name || "").toUpperCase();
-  const canPrestige      = currentLevel >= 99;
-
-  const look = skillCardLook({
-    skill,
-    skillColor:    SKILL_COLORS[displayName],
-    fallbackColor: accentColor,
-    previewXP,
-  });
-  // A couple of skills' own colors read as this app's error-red or ELITE-gold
-  // (Resolve, Recovery) — the Prestige button falls back to the theme accent
-  // for just those, so it never looks broken or paywalled. Everything else on
-  // the card (icon, progress bar) keeps using look.color directly.
-  const prestigeColor = prestigeButtonColor(look.color, accentColor);
-
-  const progressPercent  = Math.min((currentXP / nextLevelXP) * 100, 100);
-  // The projected bar is a live, ticking in-session estimate (updates every 10s
-  // while a session runs) — it stays a plain static width, never animated, since
-  // a fire-once fill animation would just replay on every tick instead of reading
-  // as a real progress event. Only the real, completed fill below animates.
-  const projectedPercent = previewXP > 0
-    ? Math.min(((currentXP + previewXP) / nextLevelXP) * 100, 100)
-    : 0;
-
-  const reduceMotion  = useReducedMotion();
-  const fillAnimation = useRef(new Animated.Value(progressPercent)).current;
-  const mounted       = useRef(false);
-
-  // Mirrors StatHUD's XP bar: skip the first run so the card opens already in
-  // place, then fill toward the new value only when this skill's XP actually
-  // changes (a session completing), not on every Dashboard poll/refetch.
-  useEffect(() => {
-    if (!mounted.current) { mounted.current = true; return; }
-    if (reduceMotion) { fillAnimation.setValue(progressPercent); return; }
-    Animated.timing(fillAnimation, {
-      toValue:         progressPercent,
-      duration:        550,
-      easing:          Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [progressPercent]);
-
-  const fillWidth = fillAnimation.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] });
-
-  return (
-    <View style={[
-      skillCardStyles.card,
-      { borderColor: look.borderColor, backgroundColor: look.backgroundColor },
-    ]}>
-
-      <View style={skillCardStyles.headerRow}>
-        {/* Only the tile is dimmed on an untrained skill, never the name, so the text
-            keeps its contrast. */}
-        <View style={[skillCardStyles.iconTile, { backgroundColor: look.color + "26", opacity: look.iconOpacity }]}>
-          <SkillIcon skill={skill.skill_name} size={18} color={look.color} />
-        </View>
-        <Text style={skillCardStyles.skillName} numberOfLines={1}>{displayName}</Text>
-      </View>
-
-      <View style={skillCardStyles.levelRow}>
-        <View style={skillCardStyles.levelBadge}>
-          <Text style={[skillCardStyles.levelText, { color: accentColor }]}>LVL {currentLevel}</Text>
-        </View>
-        {prestigeLevel > 0 && (
-          <View
-            style={skillCardStyles.prestigeBadge}
-            accessible
-            accessibilityLabel={`Prestige ${prestigeLevel}`}
-          >
-            <Text style={skillCardStyles.prestigeBadgeText} numberOfLines={1}>
-              ✦ {prestigeLevel}
-            </Text>
-          </View>
-        )}
-      </View>
-
-      {canPrestige ? (
-        <TouchableOpacity
-          style={[
-            skillCardStyles.prestigeButton,
-            { backgroundColor: prestigeColor + "26", shadowColor: prestigeColor },
-          ]}
-          onPress={() => onPrestige(skill.skill_name)}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel={`Prestige ${skill.skill_name}`}
-          accessibilityHint="Resets this skill to level 1, permanently unlocking Red Zone immunity and a stacking ten percent XP bonus for this skill."
-        >
-          <Text style={[skillCardStyles.prestigeButtonLabel, { color: prestigeColor }]}>Prestige ✦</Text>
-        </TouchableOpacity>
-      ) : (
-        <View style={skillCardStyles.progressTrack}>
-          {projectedPercent > progressPercent && (
-            <View style={[skillCardStyles.progressProjected, { width: `${projectedPercent}%` }]} />
-          )}
-          <Animated.View style={[
-            skillCardStyles.progressFill,
-            { width: fillWidth, backgroundColor: look.color },
-          ]} />
-        </View>
-      )}
-
-    </View>
-  );
-}
-
-const skillCardStyles = StyleSheet.create({
-  card: {
-    width:             "48.5%",
-    borderWidth:       1,
-    borderRadius:      RADIUS.medium,
-    paddingVertical:   10,
-    paddingHorizontal: 10,
-    minHeight:         84,
-  },
-  headerRow: { flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 6 },
-  iconTile:  { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-
-  levelRow:      { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 6, overflow: "hidden" },
-  levelBadge:    { backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 5, paddingHorizontal: 6, paddingVertical: 2, flexShrink: 0 },
-  levelText:     { fontFamily: FONTS.bold, fontSize: 10, fontWeight: "700", letterSpacing: 0.5 },
-  // Persists next to the level badge at every prestige count, uncapped — the
-  // level number resets on Prestige, this doesn't, so the achievement never
-  // reads as erased.
-  prestigeBadge:     { backgroundColor: "rgba(251,191,36,0.12)", borderRadius: 5, paddingHorizontal: 6, paddingVertical: 2, flexShrink: 1 },
-  prestigeBadgeText: { color: "#fbbf24", fontSize: 9, fontFamily: FONTS.bold, fontWeight: "800", letterSpacing: 0.3 },
-
-  skillName:  { flex: 1, fontFamily: FONTS.bold, fontSize: 12, fontWeight: "700", color: "rgba(255,255,255,0.92)", letterSpacing: -0.1 },
-
-  progressTrack:     { height: 4, backgroundColor: "rgba(255,255,255,0.07)", borderRadius: 20, overflow: "hidden", marginTop: 2 },
-  progressFill:      { height: "100%", borderRadius: 20 },
-  progressProjected: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)" },
-
-  // Background/shadow color is set per-skill at the call site (look.color,
-  // the same color already painting this card's icon tile and progress bar)
-  // instead of a fixed hue here — gold specifically was already spoken for as
-  // the ELITE-tier marker elsewhere in the app, and Prestige is deliberately
-  // free on every tier, so a gold CTA risked reading as a paid upsell. Tinted
-  // fill + colored text instead of a solid fill, matching this card's other
-  // prestige surface (prestigeBadge below) rather than inventing a new look.
-  prestigeButton: {
-    marginTop:         10,
-    borderRadius:      RADIUS.medium,
-    paddingVertical:   14,
-    paddingHorizontal: 10,
-    alignItems:        "center",
-    // Static glow, not animated — this button can sit on the Dashboard for
-    // days before someone acts on it, so it needs to stand out every time
-    // without looping motion on a screen people open dozens of times a day.
-    shadowOffset:  { width: 0, height: 0 },
-    shadowRadius:  10,
-    shadowOpacity: 0.6,
-    elevation:     6,
-  },
-  prestigeButtonLabel: { fontFamily: FONTS.black, fontSize: 13, fontWeight: "800", letterSpacing: -0.1 },
-});
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 export default function DashboardScreen() {
@@ -295,41 +131,49 @@ export default function DashboardScreen() {
     }
   };
 
+  // Prestige is a hold-to-confirm sheet, not an alert. The sheet asks; this runs the real
+  // prestige when the hold completes, then hands over to the celebration.
+  const [prestigeTarget, setPrestigeTarget] = useState(null);
+
   const handlePrestige = (skillName) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    Alert.alert(
-      "Prestige Skill?",
-      `Are you sure you want to reset ${skillName} to Level 1?\n\nYou'll unlock permanent Red Zone immunity for this skill, a stacking +10% XP bonus, and a Credits reward.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Prestige",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await refreshToken();
-              const res = await prestigeSkill(skillName);
-              if (res.data?.success) {
-                fetchUser();
-                if ((res.data.achievements_unlocked ?? []).length > 0) markAchievementsUnseen();
-                if (setPrestigeData) {
-                  setPrestigeData({
-                    skillName,
-                    prestigeLevel:   res.data.skill?.prestige_level ?? 1,
-                    creditReward:    res.data.drop?.credits_earned ?? 0,
-                    redzoneImmunity: Boolean(res.data.redzoneImmunity),
-                  });
-                }
-              }
-            } catch {
-              addNotification({ type: "error", message: "Prestige failed." });
-            }
-          },
-        },
-      ]
-    );
+    setPrestigeTarget(skills.find(skill => skill.skill_name === skillName) ?? null);
   };
 
+  const confirmPrestige = async () => {
+    const skillName = prestigeTarget.skill_name;
+    try {
+      await refreshToken();
+      const res = await prestigeSkill(skillName);
+      if (!res.data?.success) return { ok: false };
+
+      fetchUser();
+      const achievements = res.data.achievements_unlocked ?? [];
+      if (achievements.length > 0) markAchievementsUnseen();
+
+      const prestigeLevel = res.data.skill?.prestige_level ?? 1;
+      // The sheet fades out first, then the celebration opens, so iOS is never asked to
+      // open one modal while the other is still sliding away.
+      setTimeout(() => setPrestigeData?.({
+        skillName,
+        prestigeLevel,
+        previousPrestigeLevel: prestigeLevel - 1,
+        creditReward:          res.data.drop?.credits_earned ?? 0,
+        redzoneImmunity:       Boolean(res.data.redzoneImmunity),
+        achievements,
+      }), CELEBRATION_AFTER_SHEET_MS);
+      return { ok: true };
+    } catch (error) {
+      if (error.response?.data?.error === "REQUIREMENTS_NOT_MET") {
+        fetchUser();
+        addNotification({ type: "info", message: `${skillName} is already prestiged` });
+        return { ok: false, close: true };
+      }
+      addNotification({ type: "error", message: "Prestige failed." });
+      return { ok: false, message: "That did not go through. Try again" };
+    }
+  };
+
+  const targetColor = prestigeTarget ? (SKILL_COLORS[prestigeTarget.skill_name.toUpperCase()] ?? accentColor) : accentColor;
   const activeCount = contracts.length;
 
   // Track how far through the active session we are (updates every 10s)
@@ -475,6 +319,16 @@ export default function DashboardScreen() {
           </View>
         )}
       </ScrollView>
+      {prestigeTarget && (
+        <PrestigeSheet
+          skill={prestigeTarget}
+          color={targetColor}
+          buttonColor={prestigeButtonColor(targetColor, accentColor)}
+          hasEverPrestiged={skills.some(skill => (skill.prestige_level ?? 0) > 0)}
+          onConfirm={confirmPrestige}
+          onClose={() => setPrestigeTarget(null)}
+        />
+      )}
     </SafeAreaView>
   );
 }

@@ -9,7 +9,8 @@ import SkillIcon from "./SkillIcon";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
-import { shareViewAsImage } from "../utils/shareCard";
+import { useShareWordmark } from "../hooks/useShareWordmark";
+import { toRoman } from "../utils/toRoman";
 import SparkBurst from "./SparkBurst";
 
 // Prestige (a skill hitting level 99) is the single rarest thing the app can show
@@ -51,17 +52,6 @@ const WREATH_R_INNER    = WREATH_SIZE * 0.40;
 // Prestige's own sound: the Mythic loot sound followed by a longer, softer ring.
 // Its first 1.1 s are the Mythic sound, so the loudest moment is the same.
 const PRESTIGE_SOUND = require("../../assets/prestige-sound.wav");
-
-function toRoman(number) {
-  const romanValues  = [1000,900,500,400,100,90,50,40,10,9,5,4,1];
-  const romanSymbols = ["M","CM","D","CD","C","XC","L","XL","X","IX","V","IV","I"];
-  let result = "";
-  let remaining = number;
-  romanValues.forEach((value, index) => {
-    while (remaining >= value) { result += romanSymbols[index]; remaining -= value; }
-  });
-  return result;
-}
 
 // Plays once, `delayMs` after the card opens. Mounted from the start (not
 // conditionally), same reasoning as DropReveal's DropSound: the file is loaded and
@@ -219,6 +209,7 @@ function PrestigeCard({ skillName, prestigeLevel, creditReward, redzoneImmunity,
   const { accentColor } = useTheme() || {};
   const color    = SKILL_COLORS[skillName?.toUpperCase()] || accentColor || COLORS.accent;
   const shareRef = useRef(null);
+  const { wordmarkVisible, shareWithWordmark } = useShareWordmark();
 
   const cardOpacity = useRef(new Animated.Value(0)).current;
   const cardScale   = useRef(new Animated.Value(0.8)).current;
@@ -227,7 +218,7 @@ function PrestigeCard({ skillName, prestigeLevel, creditReward, redzoneImmunity,
   const numeralPop    = useRef(new Animated.Value(reduceMotion ? 1 : 0.6)).current;
   const [revealed, setRevealed] = useState(reduceMotion);
 
-  const handleShare = () => shareViewAsImage(shareRef, "Share your Prestige");
+  const handleShare = () => shareWithWordmark(shareRef, "Share your Prestige");
 
   // The card arriving, and the charge building — the numeral itself breathes
   // (dim, pulsing) for CHARGE_MS before the reveal fires. Reduce Motion skips
@@ -286,7 +277,8 @@ function PrestigeCard({ skillName, prestigeLevel, creditReward, redzoneImmunity,
   const numeralOpacity = numeralPulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0.85] });
 
   const rows = [
-    redzoneImmunity && { key: "perk", label: "New Perk", value: "Red Zone Immunity" },
+    // Immunity belongs to the skill that was prestiged, not to the account, so the row says which.
+    redzoneImmunity && { key: "perk", label: "Red Zone immunity", value: `For ${skillName}` },
     // The one reward that's actually urgent — it's gone in 24h, unlike the other
     // two rows below, which are permanent from here on. Said once, here, instead
     // of lingering as a small badge on the Dashboard for the rest of the day.
@@ -307,7 +299,6 @@ function PrestigeCard({ skillName, prestigeLevel, creditReward, redzoneImmunity,
         <View style={[styles.glow, { backgroundColor: color + "14" }]} />
 
         <View ref={shareRef} collapsable={false} style={styles.shareableContent}>
-          <Text style={styles.eyebrow}>PRESTIGE EVENT</Text>
 
           <View style={styles.stage}>
             <LaurelWreath color={color} />
@@ -360,7 +351,7 @@ function PrestigeCard({ skillName, prestigeLevel, creditReward, redzoneImmunity,
             </FadeRow>
           )}
 
-          <Text style={[styles.wordmark, { opacity: revealed ? 1 : 0 }]}>TAMIRO</Text>
+          <Text style={[styles.wordmark, { opacity: wordmarkVisible ? 1 : 0 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">TAMIRO</Text>
         </View>
 
         <View style={[styles.actionRow, { opacity: revealed ? 1 : 0 }]}>

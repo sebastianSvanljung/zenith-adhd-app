@@ -38,9 +38,29 @@ export const LEVEL_UP_PREVIEWS = [
     data:   { type: "milestone", days: 7, credits_earned: 150, loot: null, shield_unlocked: false },
   },
   {
+    label:  "Streak milestone, day 14",
+    detail: "Credits only",
+    data:   { type: "milestone", days: 14, credits_earned: 300, loot: null, shield_unlocked: false },
+  },
+  {
     label:  "Streak milestone, day 30",
-    detail: "Adds the Streak Shield unlock",
-    data:   { type: "milestone", days: 30, credits_earned: 500, loot: { rarity: "Epic", credits_earned: 700 }, shield_unlocked: true },
+    detail: "Credits and the Streak Shield",
+    data:   { type: "milestone", days: 30, credits_earned: 500, loot: null, shield_unlocked: true },
+  },
+  {
+    label:  "Streak milestone, shield is back",
+    detail: "Day 30 again after a break, only the shield",
+    data:   { type: "milestone", days: 30, credits_earned: 0, loot: null, shield_unlocked: true },
+  },
+  {
+    label:  "Streak milestone, day 60",
+    detail: "Credits only",
+    data:   { type: "milestone", days: 60, credits_earned: 1000, loot: null, shield_unlocked: false },
+  },
+  {
+    label:  "Streak milestone, day 100",
+    detail: "Credits only, with gold trim",
+    data:   { type: "milestone", days: 100, credits_earned: 2500, loot: null, shield_unlocked: false },
   },
   {
     label:  "Skill at level 99",
@@ -61,6 +81,20 @@ export const RANK_STEP_PREVIEWS = [3, 7, 12, 25, 45, 80, 99].map(level => ({
   label: `Step, level ${level}, ${getRankTitle(level)}`,
   data:  rankUp(level, level - 1),
 }));
+
+// Skills in the three states of the new skill card, for the Debug screen to draw.
+const IN_THREE_HOURS = () => new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
+
+export const SKILL_CARD_PREVIEWS = [
+  { label: "Ready to prestige", skill: { skill_name: "Vitality", current_level: 99, current_xp: 0, next_level_xp: 100, prestige_level: 0 } },
+  { label: "Just prestiged, boost running", skill: { skill_name: "Learning", current_level: 1, current_xp: 0, next_level_xp: 100, prestige_level: 1, prestige_boost_until: IN_THREE_HOURS() } },
+  { label: "Prestiged three times", skill: { skill_name: "Momentum", current_level: 42, current_xp: 40, next_level_xp: 100, prestige_level: 3 } },
+];
+
+export const PRESTIGE_SHEET_PREVIEWS = [
+  { label: "Prestige sheet, first prestige", skill: { skill_name: "Vitality", prestige_level: 0 }, hasEverPrestiged: false },
+  { label: "Prestige sheet, later prestige", skill: { skill_name: "Learning", prestige_level: 1 }, hasEverPrestiged: true },
+];
 
 export const PRESTIGE_PREVIEW = {
   skillName:       "Vitality",

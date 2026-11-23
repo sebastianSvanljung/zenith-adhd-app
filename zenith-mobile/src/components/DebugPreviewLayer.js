@@ -10,10 +10,11 @@ import OnboardingModal from "./OnboardingModal";
 import WhatsNewModal from "./WhatsNewModal";
 import SkillPickerModal from "./SkillPickerModal";
 import LoadingScreen from "./LoadingScreen";
+import PrestigeSheet from "./PrestigeSheet";
 import NotificationToast from "./NotificationToast";
 import { WHATS_NEW_RELEASES } from "../constants/whatsNew";
 import { DEBUG_CONTRACT, PRESTIGE_PREVIEW, LEADERBOARD_WIN_PREVIEW, TOAST_SAMPLES } from "../constants/debugPreviewData";
-import { COLORS } from "../constants/colors";
+import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { SURFACE } from "../constants/layout";
 
@@ -108,6 +109,17 @@ export default function DebugPreviewLayer({ preview, onClose }) {
           <LoadingScreen error={preview.error} onRetry={onClose} onSignOut={onClose} />
         </Stage>
       );
+
+    case "prestigeSheet": {
+      const skillColor = SKILL_COLORS[preview.skill.skill_name.toUpperCase()] ?? COLORS.accent;
+      return (
+        <PrestigeSheet
+          skill={preview.skill} color={skillColor} buttonColor={skillColor} hasEverPrestiged={preview.hasEverPrestiged}
+          onConfirm={() => new Promise(resolve => setTimeout(() => resolve({ ok: true }), COLLECT_DELAY_MS))}
+          onClose={onClose}
+        />
+      );
+    }
 
     case "onboarding":
       return <OnboardingModal visible userId="debug" navigation={null} onClose={onClose} />;

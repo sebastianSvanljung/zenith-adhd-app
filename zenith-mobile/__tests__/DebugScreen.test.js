@@ -137,8 +137,19 @@ describe("DebugScreen level-up previews", () => {
   it("opens the streak milestone modal", async () => {
     await openPreview("Streak milestone, day 7");
 
-    expect(screen.getByText("STREAK MILESTONE")).toBeTruthy();
-    expect(screen.getByText("7")).toBeTruthy();
+    expect(screen.getByLabelText("One week")).toBeTruthy();
+    expect(screen.getByText("Milestone 1 of 5")).toBeTruthy();
+  });
+
+  it("has a preview for every milestone, and for the shield coming back", async () => {
+    await render(<DebugScreen navigation={navigation} />);
+
+    for (const label of [
+      "Streak milestone, day 7", "Streak milestone, day 14", "Streak milestone, day 30",
+      "Streak milestone, shield is back", "Streak milestone, day 60", "Streak milestone, day 100",
+    ]) {
+      expect(screen.getByLabelText(`Preview ${label}`)).toBeTruthy();
+    }
   });
 
   it("opens the level 99 modal", async () => {
@@ -157,12 +168,14 @@ describe("DebugScreen level-up previews", () => {
     expect(screen.getByText("Drifter")).toBeTruthy();
   });
 
-  it("closes a streak milestone by itself after its usual time", async () => {
+  it("closes a streak milestone when it is tapped, and not by itself", async () => {
     await openPreview("Streak milestone, day 7");
 
-    await act(async () => { jest.advanceTimersByTime(5100); });
+    await act(async () => { jest.advanceTimersByTime(60000); });
+    expect(screen.getByLabelText("One week")).toBeTruthy();
 
-    expect(screen.queryByText("STREAK MILESTONE")).toBeNull();
+    await fireEvent.press(screen.getByTestId("milestone-scrim"));
+    expect(screen.queryByLabelText("One week")).toBeNull();
   });
 });
 
@@ -285,5 +298,44 @@ describe("DebugScreen reward screen previews", () => {
     await fireEvent.press(screen.getByLabelText("finish"));
 
     expect(screen.queryByText("reward-screen:Vitality")).toBeNull();
+  });
+});
+
+describe("DebugScreen prestige previews", () => {
+  it("has a preview for the confirmation sheet, first and later", async () => {
+    await render(<DebugScreen navigation={navigation} />);
+
+    expect(screen.getByLabelText("Preview Prestige sheet, first prestige")).toBeTruthy();
+    expect(screen.getByLabelText("Preview Prestige sheet, later prestige")).toBeTruthy();
+  });
+
+  it("opens the first-prestige sheet with the immunity row", async () => {
+    await openPreview("Prestige sheet, first prestige");
+
+    expect(screen.getByText("Prestige Vitality?")).toBeTruthy();
+    expect(screen.getByText("Red Zone immunity")).toBeTruthy();
+  });
+
+  it("opens the later-prestige sheet without it", async () => {
+    await openPreview("Prestige sheet, later prestige");
+
+    expect(screen.getByText("Prestige Learning?")).toBeTruthy();
+    expect(screen.queryByText("Red Zone immunity")).toBeNull();
+  });
+
+  it("draws the three skill card states", async () => {
+    await render(<DebugScreen navigation={navigation} />);
+
+    expect(screen.getByLabelText("Prestige Vitality")).toBeTruthy();
+    expect(screen.getByText(/^2x XP until/)).toBeTruthy();
+    expect(screen.getByLabelText("Prestige 3")).toBeTruthy();
+  });
+
+  it("opens the sheet from the ready card's button", async () => {
+    await render(<DebugScreen navigation={navigation} />);
+
+    await fireEvent.press(screen.getByLabelText("Prestige Vitality"));
+
+    expect(screen.getByText("Prestige Vitality?")).toBeTruthy();
   });
 });
