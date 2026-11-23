@@ -7,7 +7,7 @@ import { useReducedMotion } from "../hooks/useReducedMotion";
 import { COLORS, WINDOW_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
-import { shareViewAsImage } from "../utils/shareCard";
+import { useShareWordmark } from "../hooks/useShareWordmark";
 
 // Same two moves PrestigeCinematic.js already uses for its reward rows and
 // credit number — reused here rather than invented fresh, so every "you earned
@@ -71,9 +71,10 @@ export default function LeaderboardWinCinematic({ credits, activeDays, onDismiss
   const opacity  = useRef(new Animated.Value(0)).current;
   const scale    = useRef(new Animated.Value(0.8)).current;
   const shareRef = useRef(null);
+  const { wordmarkVisible, shareWithWordmark } = useShareWordmark();
   const color    = accentColor || COLORS.accent;
 
-  const handleShare = () => shareViewAsImage(shareRef, "Share your win");
+  const handleShare = () => shareWithWordmark(shareRef, "Share your win");
 
   useEffect(() => {
     if (credits == null) return;
@@ -127,7 +128,7 @@ export default function LeaderboardWinCinematic({ credits, activeDays, onDismiss
               <CreditCount target={credits} color={color} delay={700} />
             </FadeRow>
 
-            <Text style={styles.wordmark}>TAMIRO</Text>
+            <Text style={[styles.wordmark, { opacity: wordmarkVisible ? 1 : 0 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">TAMIRO</Text>
           </View>
 
           <View style={styles.actionRow}>

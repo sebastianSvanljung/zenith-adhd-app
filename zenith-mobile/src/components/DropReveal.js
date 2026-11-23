@@ -8,7 +8,7 @@ import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
 import { RARITY_COLORS, RARITY_EMBLEMS, rarityKeyOf } from "../constants/loot";
-import { shareViewAsImage } from "../utils/shareCard";
+import { useShareWordmark } from "../hooks/useShareWordmark";
 import SparkBurst from "./SparkBurst";
 
 // Real, distinct sounds per rarity (confirmed non-placeholder — each file has
@@ -89,6 +89,7 @@ export default function DropReveal({ drop, onDone, onSuspenseStart = null, onFli
   const pulse   = useRef(new Animated.Value(0)).current;
   const pop     = useRef(new Animated.Value(reduceMotion ? 1 : 0.5)).current;
   const shareRef = useRef(null);
+  const { wordmarkVisible, shareWithWordmark } = useShareWordmark();
 
   // Suspense: the sealed emblem breathes until it's time to flip. Reduce Motion
   // skips the wait entirely, since the wait is the animation.
@@ -198,13 +199,13 @@ export default function DropReveal({ drop, onDone, onSuspenseStart = null, onFli
         {/* Kept in the layout (just invisible) until the flip, so the screen doesn't jump. */}
         <Text style={[styles.rarityName, { color, opacity: revealed ? 1 : 0 }]}>{rarityName}</Text>
         <Text style={[styles.credits, { opacity: revealed ? 1 : 0 }]}>{CREDITS_ICON} +{drop.credits_earned}</Text>
-        {isShareable && <Text style={[styles.wordmark, { opacity: revealed ? 1 : 0 }]}>TAMIRO</Text>}
+        {isShareable && <Text style={[styles.wordmark, { opacity: wordmarkVisible ? 1 : 0 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">TAMIRO</Text>}
       </View>
 
       {isShareable && (
         <TouchableOpacity
           style={[styles.shareBtn, { borderColor: color, opacity: revealed ? 1 : 0 }]}
-          onPress={() => shareViewAsImage(shareRef, "Share your drop")}
+          onPress={() => shareWithWordmark(shareRef, "Share your drop")}
           disabled={!revealed}
           accessibilityRole="button"
           accessibilityLabel="Share this drop"
