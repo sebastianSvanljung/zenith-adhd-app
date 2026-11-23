@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, TouchableOpacity, Animated, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
@@ -21,15 +21,26 @@ const FRAMES = {
   "double-corners": { width: 1.5, opacity: 0.30, inner: true, corners: true },
 };
 
-function CornerMarks() {
-  return (
-    <>
-      <View style={[styles.corner, { top: CORNER_INSET,    left: CORNER_INSET,   borderTopWidth: 1.5,    borderLeftWidth: 1.5 }]} />
-      <View style={[styles.corner, { top: CORNER_INSET,    right: CORNER_INSET,  borderTopWidth: 1.5,    borderRightWidth: 1.5 }]} />
-      <View style={[styles.corner, { bottom: CORNER_INSET, left: CORNER_INSET,   borderBottomWidth: 1.5, borderLeftWidth: 1.5 }]} />
-      <View style={[styles.corner, { bottom: CORNER_INSET, right: CORNER_INSET,  borderBottomWidth: 1.5, borderRightWidth: 1.5 }]} />
-    </>
-  );
+// A scale that starts at `from` when the reveal is 0 and settles at 1 when it is 1.
+function shrinkWith(reveal, from) {
+  return Animated.add(from, Animated.multiply(reveal, 1 - from));
+}
+
+// Each mark can have its own `reveals` value (0 to 1) so the four can come in one
+// after another; without it they are simply there.
+function CornerMarks({ reveals }) {
+  const corners = [
+    { top: CORNER_INSET,    left: CORNER_INSET,   borderTopWidth: 1.5,    borderLeftWidth: 1.5 },
+    { top: CORNER_INSET,    right: CORNER_INSET,  borderTopWidth: 1.5,    borderRightWidth: 1.5 },
+    { bottom: CORNER_INSET, left: CORNER_INSET,   borderBottomWidth: 1.5, borderLeftWidth: 1.5 },
+    { bottom: CORNER_INSET, right: CORNER_INSET,  borderBottomWidth: 1.5, borderRightWidth: 1.5 },
+  ];
+
+  return corners.map((placement, index) => {
+    const reveal = reveals?.[index];
+    const motion = reveal ? { opacity: reveal, transform: [{ scale: shrinkWith(reveal, 1.2) }] } : null;
+    return <Animated.View key={index} style={[styles.corner, placement, motion]} />;
+  });
 }
 
 /**
@@ -40,9 +51,21 @@ function CornerMarks() {
  * soft wash of the colour over the top of the card, and `topPadding` makes room
  * above the disc for rays and stars that reach past it.
  *
- * @param {{ color: string, maxWidth?: number, tint?: number, frame?: string, topWash?: boolean, topPadding?: number, children: React.ReactNode }} props
+ * `topWashReveal`, `innerLineReveal` and `cornerReveals` (one per corner) are optional
+ * values running 0 to 1, for pieces that fade in on cue instead of being there.
+ *
+ * @param {{
+ *   color: string, maxWidth?: number, tint?: number, frame?: string, topWash?: boolean, topPadding?: number,
+ *   topWashReveal?: Animated.AnimatedInterpolation<number> | Animated.Value | null,
+ *   innerLineReveal?: Animated.AnimatedInterpolation<number> | Animated.Value | null,
+ *   cornerReveals?: (Animated.AnimatedInterpolation<number> | Animated.Value)[] | null,
+ *   children: React.ReactNode,
+ * }} props
  */
-export function CelebrationCard({ color, maxWidth = 320, tint = DEFAULT_TINT, frame = "single", topWash = false, topPadding = DEFAULT_PADDING, children }) {
+export function CelebrationCard({
+  color, maxWidth = 320, tint = DEFAULT_TINT, frame = "single", topWash = false, topPadding = DEFAULT_PADDING,
+  topWashReveal = null, innerLineReveal = null, cornerReveals = null, children,
+}) {
   const style = FRAMES[frame] ?? FRAMES.single;
 
   return (
@@ -57,12 +80,20 @@ export function CelebrationCard({ color, maxWidth = 320, tint = DEFAULT_TINT, fr
       }]}
     >
       {topWash && (
-        <View style={styles.washClip} pointerEvents="none">
+        <Animated.View style={[styles.washClip, topWashReveal && { opacity: topWashReveal }]} pointerEvents="none">
           <LinearGradient colors={[`${color}47`, `${color}00`]} style={styles.wash} />
-        </View>
+        </Animated.View>
       )}
-      {style.inner && <View style={styles.innerLine} pointerEvents="none" />}
-      {style.corners && <CornerMarks />}
+      {style.inner && (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.innerLine, innerLineReveal && {
+            opacity:   innerLineReveal,
+            transform: [{ scale: shrinkWith(innerLineReveal, 1.04) }],
+          }]}
+        />
+      )}
+      {style.corners && <CornerMarks reveals={cornerReveals} />}
       {children}
     </View>
   );

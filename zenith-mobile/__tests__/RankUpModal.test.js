@@ -95,6 +95,32 @@ describe("rank level-up card, the words", () => {
   });
 });
 
+describe("rank level-up card, arrivals", () => {
+  it.each([5, 10, 15, 20, 30, 40, 50, 60, 75, 90, 100])("shows level %i with its arrival, under normal motion", async (level) => {
+    mockReduceMotion = false;
+    await open(level, level - 1);
+
+    expect(screen.getByTestId("rankup-scrim")).toBeTruthy();
+    expect(screen.getByLabelText("Keep going")).toBeTruthy();
+  });
+
+  it.each([5, 10, 15, 20, 30])("shows level %i complete, with nothing animating, under Reduce Motion", async (level) => {
+    mockReduceMotion = true;
+    await open(level, level - 1);
+
+    expect(screen.getByLabelText("Keep going")).toBeTruthy();
+  });
+
+  it("lets a pass of time go by during an arrival without errors", async () => {
+    mockReduceMotion = false;
+    await open(15, 14);
+
+    await pass(2500);
+
+    expect(screen.getByLabelText("Keep going")).toBeTruthy();
+  });
+});
+
 describe("rank level-up card, closing", () => {
   it("closes from the button", async () => {
     const onDismiss = jest.fn();

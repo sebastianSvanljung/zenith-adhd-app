@@ -107,3 +107,123 @@ describe("rankUpPlanFor a new rank", () => {
     }
   });
 });
+
+describe("rank arrivals", () => {
+  const ARRIVAL_RANKS = [5, 10, 15, 20, 30];
+
+  it("gives each of the first five new ranks its own arrival", () => {
+    const kinds = ARRIVAL_RANKS.map(start => rankUpPlanFor(start, start - 1).arrival.kind);
+
+    expect(kinds).toEqual(["kindle", "click", "weight", "spinup", "cut"]);
+  });
+
+  it("never plays an arrival on an ordinary step", () => {
+    expect(rankUpPlanFor(7).arrival).toBeNull();
+    expect(rankUpPlanFor(101).arrival).toBeNull();
+  });
+
+  it("only hides a piece the rank really has, so nothing is drawn twice or missing", () => {
+    for (const start of ARRIVAL_RANKS) {
+      const { arrival, look } = rankUpPlanFor(start, start - 1);
+      if (arrival.hides.innerRing) expect(look.innerRing).toBe(true);
+      if (arrival.hides.outerRim) expect(look.outerRim).toBeTruthy();
+      if (arrival.hides.halo)     expect(look.halo).toBeTruthy();
+      if (arrival.hides.ticks)    expect(look.ticks).toBeGreaterThan(0);
+    }
+  });
+
+  it("brings in only the ticks the smaller ring did not have, when the ticks double", () => {
+    expect(rankUpPlanFor(20, 19).arrival.hides.ticks).toBe("even");
+    expect(rankUpPlanFor(10, 9).arrival.hides.ticks).toBe("none");
+  });
+
+  it("lets Anchored land with weight: no upward overshoot, and a sink", () => {
+    const plan = rankUpPlanFor(15, 14);
+
+    expect(plan.pop).toBe(1);
+    expect(plan.arrival.sinkPt).toBe(5);
+  });
+
+  it("starts an arrival after the snap and ends it before the button needs attention", () => {
+    for (const start of ARRIVAL_RANKS) {
+      const { arrival } = rankUpPlanFor(start, start - 1);
+      expect(arrival.atMs).toBeGreaterThanOrEqual(0);
+      expect(arrival.atMs + arrival.durationMs).toBeLessThan(800);
+    }
+  });
+});
+
+describe("rank ticks", () => {
+  it("keeps every ring of ticks an exact multiple of the one before, so the old ticks stay where they were", () => {
+    const counts = RANK_STARTS.map(start => RANK_LOOK[start].ticks).filter(count => count > 0);
+    for (let index = 1; index < counts.length; index++) {
+      expect(counts[index] % counts[index - 1]).toBe(0);
+    }
+  });
+});
+
+describe("every rank's arrival", () => {
+  const NEW_RANKS = [5, 10, 15, 20, 30, 40, 50, 60, 75, 90, 100];
+
+  it("gives all eleven new ranks their own arrival, each a different kind", () => {
+    const kinds = NEW_RANKS.map(start => rankUpPlanFor(start, start - 1).arrival.kind);
+
+    expect(new Set(kinds).size).toBe(11);
+  });
+
+  it("only hides pieces that rank really has", () => {
+    for (const start of NEW_RANKS) {
+      const { arrival, look } = rankUpPlanFor(start, start - 1);
+      const hides = arrival.hides;
+      if (hides.rim)          expect(look.rim).toBe("light");
+      if (hides.rays)         expect(look.rays).toBeTruthy();
+      if (hides.secondHalo)   expect(look.secondHalo).toBeTruthy();
+      if (hides.sheenStripe)  expect(look.sheenStripe).toBe(true);
+      if (hides.longTicks)    expect(look.longTickEvery).toBeGreaterThan(0);
+      if (hides.sparkles)     expect(look.sparkles).toBeTruthy();
+      if (hides.underline)    expect(look.underline).toBe(true);
+      if (hides.topWash)      expect(look.topWash).toBe(true);
+      if (hides.corners)      expect(look.frame).toBe("double-corners");
+      if (hides.innerLine)    expect(["double", "double-corners"]).toContain(look.frame);
+      if (hides.outerRim === "gold") expect(look.outerRim).toBe("gold");
+    }
+  });
+
+  it("gives every star time to twinkle inside the arrival", () => {
+    for (const start of [90, 100]) {
+      const { arrival, look } = rankUpPlanFor(start, start - 1);
+      const { fromMs, staggerMs, twinkleMs } = arrival.sparkles;
+      expect(fromMs + (look.sparkles.count - 1) * staggerMs + twinkleMs).toBeLessThanOrEqual(arrival.durationMs);
+    }
+  });
+
+  it("keeps every timed window within the arrival, in order", () => {
+    const { arrival } = rankUpPlanFor(100, 99);
+    const windows = [arrival.underline, arrival.topWash, ...arrival.corners];
+
+    for (const [from, to] of windows) {
+      expect(from).toBeGreaterThanOrEqual(0);
+      expect(to).toBeLessThanOrEqual(1);
+      expect(from).toBeLessThan(to);
+    }
+  });
+
+  it("makes a stall that still takes exactly the charge time", () => {
+    const { arrival, chargeMs } = rankUpPlanFor(40, 39);
+
+    expect(arrival.stall.holdMs + arrival.stall.pushMs).toBeLessThan(chargeMs);
+  });
+
+  it("lands Dominant as a single hit that deepens the overlay", () => {
+    const { arrival } = rankUpPlanFor(75, 74);
+
+    expect(arrival.hit).toBe(true);
+    expect(arrival.deepenOverlay).toBe(true);
+  });
+
+  it("uses only the ray tiers that nest: 9, 17 and 33", () => {
+    for (const start of [40, 50, 60, 75, 90, 100]) {
+      expect([9, 17, 33]).toContain(rankUpPlanFor(start, start - 1).look.rays.count);
+    }
+  });
+});

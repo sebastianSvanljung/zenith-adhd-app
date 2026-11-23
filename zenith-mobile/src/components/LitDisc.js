@@ -9,6 +9,36 @@ const RIM_WIDTH   = 2;
 const NO_DECORATION = { innerRing: false, ticks: 0, halo: false };
 
 /**
+ * The pale diagonal stripe across a disc, on its own so it can be faded in. Draws
+ * inside an <Svg> that is `size` wide.
+ */
+export function SheenStripeArt({ size }) {
+  const center = size / 2;
+  const radius = size * DISC_SHARE;
+
+  return (
+    <>
+      <Defs>
+        <ClipPath id="stripeClip">
+          <Circle cx={center} cy={center} r={radius} />
+        </ClipPath>
+      </Defs>
+      <Rect
+        x={center - size * 0.11}
+        y={center - size / 2}
+        width={size * 0.22}
+        height={size}
+        fill={COLORS.white}
+        fillOpacity={0.14}
+        rotation={35}
+        origin={`${center}, ${center}`}
+        clipPath="url(#stripeClip)"
+      />
+    </>
+  );
+}
+
+/**
  * A filled disc with a white rim and a soft highlight, the shape shared by the
  * achievement medallions and the celebration cards. `children` sit in the middle
  * (a number, a glyph or a skill icon). `size` is the whole footprint, decoration

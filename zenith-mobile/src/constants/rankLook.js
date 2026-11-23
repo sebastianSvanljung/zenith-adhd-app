@@ -13,7 +13,9 @@ import { getRankStart } from "../utils/ranks";
 //   rim            the disc's edge: "white" or "light" (a light tint of the accent)
 //   sheenStripe    a fixed pale diagonal stripe across the disc
 //   bloom          how strong the resting glow behind the disc is, 0 to 1
-//   rays           a fan of lines behind the disc: { count, opacity } or null
+//   rays           a fan of lines behind the disc: { count, opacity } or null. The count is
+//                  9, 17 or 33, so each tier contains the one before and the new rays can
+//                  come in without the old ones moving
 //   sparkles       four-point stars round the disc: { count, gold }
 //   underline      a short gold line under the title
 //   corners        gold corner marks on the card
@@ -35,12 +37,12 @@ export const RANK_LOOK = {
   15:  { ...BASE, ordinal: 4,  footprint: 132, cardTint: 0.17, titleSize: 27, innerRing: true, ticks: 12, outerRim: "white", bloom: 0.18 },
   20:  { ...BASE, ordinal: 5,  footprint: 136, cardTint: 0.19, titleSize: 28, innerRing: true, ticks: 24, outerRim: "white", bloom: 0.22, frame: "bright" },
   30:  { ...BASE, ordinal: 6,  footprint: 140, cardTint: 0.21, titleSize: 28, innerRing: true, ticks: 24, outerRim: "white", halo: "white", bloom: 0.26, frame: "bright" },
-  40:  { ...BASE, ordinal: 7,  footprint: 142, cardTint: 0.23, titleSize: 29, innerRing: true, ticks: 24, outerRim: "white", halo: "white", bloom: 0.28, frame: "strong", rim: "light", rays: { count: 8, opacity: 0.08 } },
-  50:  { ...BASE, ordinal: 8,  footprint: 144, cardTint: 0.24, titleSize: 30, innerRing: true, ticks: 36, outerRim: "white", halo: "white", bloom: 0.30, frame: "strong", rim: "light", rays: { count: 16, opacity: 0.10 } },
-  60:  { ...BASE, ordinal: 9,  footprint: 146, cardTint: 0.26, titleSize: 31, innerRing: true, ticks: 36, outerRim: "white", halo: "white", bloom: 0.32, frame: "strong", rim: "light", rays: { count: 16, opacity: 0.12 }, sheenStripe: true },
-  75:  { ...BASE, ordinal: 10, footprint: 148, cardTint: 0.27, titleSize: 32, innerRing: true, ticks: 36, longTickEvery: 3, outerRim: "white", halo: "white", secondHalo: "white", bloom: 0.35, frame: "double", rim: "light", rays: { count: 24, opacity: 0.12 }, sheenStripe: true },
-  90:  { ...BASE, ordinal: 11, footprint: 150, cardTint: 0.29, titleSize: 33, innerRing: true, ticks: 36, longTickEvery: 3, outerRim: "gold", halo: "white", secondHalo: "white", bloom: 0.38, frame: "double", rim: "light", rays: { count: 24, opacity: 0.14 }, sheenStripe: true, sparkles: { count: 4, gold: true }, underline: true },
-  100: { ...BASE, ordinal: 12, footprint: 152, cardTint: 0.30, titleSize: 34, innerRing: true, ticks: 36, longTickEvery: 3, outerRim: "gold", halo: "white", secondHalo: "gold", bloom: 0.42, frame: "double-corners", rim: "light", rays: { count: 32, opacity: 0.16 }, sheenStripe: true, sparkles: { count: 8, gold: true }, underline: true, corners: true, pipRing: "gold", topWash: true },
+  40:  { ...BASE, ordinal: 7,  footprint: 142, cardTint: 0.23, titleSize: 29, innerRing: true, ticks: 24, outerRim: "white", halo: "white", bloom: 0.28, frame: "strong", rim: "light", rays: { count: 9, opacity: 0.08 } },
+  50:  { ...BASE, ordinal: 8,  footprint: 144, cardTint: 0.24, titleSize: 30, innerRing: true, ticks: 48, outerRim: "white", halo: "white", bloom: 0.30, frame: "strong", rim: "light", rays: { count: 17, opacity: 0.10 } },
+  60:  { ...BASE, ordinal: 9,  footprint: 146, cardTint: 0.26, titleSize: 31, innerRing: true, ticks: 48, outerRim: "white", halo: "white", bloom: 0.32, frame: "strong", rim: "light", rays: { count: 17, opacity: 0.12 }, sheenStripe: true },
+  75:  { ...BASE, ordinal: 10, footprint: 148, cardTint: 0.27, titleSize: 32, innerRing: true, ticks: 48, longTickEvery: 4, outerRim: "white", halo: "white", secondHalo: "white", bloom: 0.35, frame: "double", rim: "light", rays: { count: 17, opacity: 0.12 }, sheenStripe: true },
+  90:  { ...BASE, ordinal: 11, footprint: 150, cardTint: 0.29, titleSize: 33, innerRing: true, ticks: 48, longTickEvery: 4, outerRim: "gold", halo: "white", secondHalo: "white", bloom: 0.38, frame: "double", rim: "light", rays: { count: 17, opacity: 0.14 }, sheenStripe: true, sparkles: { count: 4, gold: true }, underline: true },
+  100: { ...BASE, ordinal: 12, footprint: 152, cardTint: 0.30, titleSize: 34, innerRing: true, ticks: 48, longTickEvery: 4, outerRim: "gold", halo: "white", secondHalo: "gold", bloom: 0.42, frame: "double-corners", rim: "light", rays: { count: 33, opacity: 0.16 }, sheenStripe: true, sparkles: { count: 8, gold: true }, underline: true, corners: true, pipRing: "gold", topWash: true },
 };
 
 /**
