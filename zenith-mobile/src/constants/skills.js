@@ -29,27 +29,6 @@ export const SKILL_INFO = {
   "Environment": "Taking care of the space around you — clearing your desk, tidying a room, clearing the clutter.",
 };
 
-// Vector icons, not plain glyphs — a real icon font always respects the `color`
-// style, unlike some Unicode symbols which iOS silently renders as fixed-color
-// emoji regardless of styling. Each entry names its icon family: nearly all come
-// from Ionicons, but Ionicons has no broom, so ENVIRONMENT uses the one in
-// MaterialCommunityIcons. Draw these through the SkillIcon component, which
-// knows how to render either family.
-export const SKILL_ICONS = {
-  "RESOLVE":     { family: "ionicons", name: "flame-outline" },
-  "LOGIC FLOW":  { family: "ionicons", name: "git-branch-outline" },
-  "CREATIVITY":  { family: "ionicons", name: "color-palette-outline" },
-  "DISCIPLINE":  { family: "ionicons", name: "alarm-outline" },
-  "VITALITY":    { family: "ionicons", name: "barbell-outline" },
-  "MOMENTUM":    { family: "ionicons", name: "rocket-outline" },
-  "NUTRITION":   { family: "ionicons", name: "nutrition-outline" },
-  "LOGISTICS":   { family: "ionicons", name: "briefcase-outline" },
-  "PRESENCE":    { family: "ionicons", name: "leaf-outline" },
-  "RECOVERY":    { family: "ionicons", name: "bed-outline" },
-  "LEARNING":    { family: "ionicons", name: "book-outline" },
-  "ENVIRONMENT": { family: "material", name: "broom" },
-};
-
 export const DURATIONS = [
   { mins: 5,   label: "5 Min"  },
   { mins: 10,  label: "10 Min" },
