@@ -28,8 +28,6 @@ import PrivacyScreen        from "../screens/PrivacyScreen";
 import TermsScreen          from "../screens/TermsScreen";
 import RefundScreen         from "../screens/RefundScreen";
 import DebugScreen          from "../screens/DebugScreen";
-import PaymentSuccessScreen from "../screens/PaymentSuccessScreen";
-import PaymentCancelScreen  from "../screens/PaymentCancelScreen";
 import SolarBackdrop        from "../components/SolarBackdrop";
 import NotificationToast    from "../components/NotificationToast";
 import LoadingScreen        from "../components/LoadingScreen";
@@ -254,8 +252,6 @@ function RootStack() {
         <SocialProvider>
           <Stack.Navigator id={undefined} screenOptions={stackOpts}>
             <Stack.Screen name="Tabs"           component={AppTabs} />
-            <Stack.Screen name="PaymentSuccess" component={PaymentSuccessScreen} />
-            <Stack.Screen name="PaymentCancel"  component={PaymentCancelScreen} />
           </Stack.Navigator>
         </SocialProvider>
       </ScheduledSessionProvider>

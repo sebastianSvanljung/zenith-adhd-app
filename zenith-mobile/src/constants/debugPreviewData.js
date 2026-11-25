@@ -9,8 +9,6 @@ export const SCREEN_LINKS = [
   { label: "Focus Together",        detail: "Hidden for now",                      route: "FocusTogether" },
   { label: "Schedule a session",    detail: "Focus Together, step two",            route: "ScheduleFocusSession" },
   { label: "Weekly recap",          detail: "Hidden until a later version",        route: "WeeklyRecap" },
-  { label: "Payment success",       detail: "Shown after buying credits",          route: "PaymentSuccess" },
-  { label: "Payment cancelled",     detail: "Shown when checkout is abandoned",    route: "PaymentCancel" },
   { label: "Refund policy",         detail: "Opened from Settings",                route: "Refund" },
   { label: "Privacy policy",        detail: "Opened from Settings",                route: "Privacy" },
   { label: "Terms of service",      detail: "Opened from Settings",                route: "Terms" },

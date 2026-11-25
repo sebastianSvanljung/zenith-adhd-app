@@ -186,8 +186,6 @@ describe("DebugScreen screen links", () => {
     ["Focus Together", "FocusTogether"],
     ["Schedule a session", "ScheduleFocusSession"],
     ["Weekly recap", "WeeklyRecap"],
-    ["Payment success", "PaymentSuccess"],
-    ["Payment cancelled", "PaymentCancel"],
     ["Refund policy", "Refund"],
     ["Privacy policy", "Privacy"],
     ["Terms of service", "Terms"],
