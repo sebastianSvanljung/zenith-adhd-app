@@ -178,6 +178,14 @@ export const REWARD_SCREEN_PREVIEWS = [
   },
 ];
 
+export const PLAN_MOMENT_PREVIEWS = [
+  { label: "Bought PRO",           moment: { role: "PRO" } },
+  { label: "Bought ELITE",         moment: { role: "ELITE" } },
+  { label: "Upgraded PRO to ELITE", moment: { role: "ELITE", fromRole: "PRO" } },
+  { label: "Restored PRO, renews",    moment: { role: "PRO", source: "restore", endsAt: "2026-12-25T12:00:00Z", renews: true } },
+  { label: "Restored ELITE, cancelled", moment: { role: "ELITE", source: "restore", endsAt: "2026-12-25T12:00:00Z", renews: false } },
+];
+
 export const LOADING_PREVIEWS = [
   { label: "Loading",                 detail: "The launch screen",               error: null },
   { label: "Cannot reach the server", detail: "Offline, with a retry button",    error: { kind: "failed" } },

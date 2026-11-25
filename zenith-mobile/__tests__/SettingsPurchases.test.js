@@ -1,0 +1,146 @@
+import React from "react";
+import { Alert } from "react-native";
+import { render, screen, fireEvent, act } from "@testing-library/react-native";
+import Purchases from "react-native-purchases";
+import SettingsScreen from "../src/screens/SettingsScreen";
+import { syncSubscription } from "../src/services/api";
+
+jest.mock("react-native-purchases", () => ({
+  __esModule: true,
+  default: {
+    getOfferings: jest.fn(),
+    purchasePackage: jest.fn(),
+    restorePurchases: jest.fn(),
+    showManageSubscriptions: jest.fn(),
+  },
+}));
+jest.mock("expo-haptics", () => ({
+  impactAsync: jest.fn(),
+  notificationAsync: jest.fn(),
+  selectionAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: "light", Medium: "medium", Heavy: "heavy" },
+  NotificationFeedbackType: { Success: "success", Error: "error" },
+}));
+jest.mock("expo-constants", () => ({ expoConfig: { version: "1.7.0" } }));
+jest.mock("@clerk/clerk-expo", () => ({ useAuth: () => ({ signOut: jest.fn() }) }));
+jest.mock("../src/context/ThemeContext", () => ({ useTheme: () => ({ accentColor: "#7fd2cf" }) }));
+jest.mock("../src/components/ScreenHeader", () => ({ __esModule: true, default: () => null }));
+jest.mock("../src/services/api", () => ({ deleteAccount: jest.fn(), syncSubscription: jest.fn() }));
+
+const mockFetchUser = jest.fn(() => Promise.resolve());
+const mockShowPurchasedPlan = jest.fn();
+const mockShowPlanMoment = jest.fn();
+jest.mock("../src/context/UserContext", () => ({
+  useUser: () => ({
+    user: { role: "FREE", account_tier: 0 },
+    fetchUser: mockFetchUser,
+    refreshToken: jest.fn(() => Promise.resolve()),
+    showPurchasedPlan: mockShowPurchasedPlan,
+    showPlanMoment: mockShowPlanMoment,
+  }),
+}));
+
+const PRO_PACKAGE = { identifier: "pro_monthly", product: { identifier: "org.zenithapp.mobile.pro_monthly", title: "PRO", priceString: "4,99 €" } };
+const PRO_INFO = { entitlements: { active: { pro: {} } } };
+
+async function open() {
+  await render(<SettingsScreen navigation={{ goBack: jest.fn(), navigate: jest.fn() }} />);
+}
+
+async function buyPro() {
+  await fireEvent.press(screen.getByLabelText("PRO, 4,99 € per month"));
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  Purchases.getOfferings.mockResolvedValue({ current: { availablePackages: [PRO_PACKAGE] } });
+  syncSubscription.mockReturnValue(new Promise(() => {}));
+  jest.spyOn(Alert, "alert").mockImplementation(() => {});
+});
+
+describe("buying a plan", () => {
+  it("shows the plan the moment Apple confirms, without waiting for the server", async () => {
+    Purchases.purchasePackage.mockResolvedValue({ customerInfo: PRO_INFO });
+    await open();
+
+    await buyPro();
+
+    // The server never answers in this test, and the plan is on screen all the same.
+    expect(mockShowPurchasedPlan).toHaveBeenCalledWith({ role: "PRO", accountTier: 1 });
+    expect(mockShowPlanMoment).toHaveBeenCalledWith({ role: "PRO", fromRole: "FREE", source: "purchase" });
+    expect(syncSubscription).toHaveBeenCalled();
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it("speaks up when Apple took the payment but reports no active plan", async () => {
+    Purchases.purchasePackage.mockResolvedValue({ customerInfo: { entitlements: { active: {} } } });
+    await open();
+
+    await buyPro();
+
+    expect(Alert.alert).toHaveBeenCalledWith("Payment received", expect.stringContaining("Restore purchases"));
+    expect(mockShowPlanMoment).not.toHaveBeenCalled();
+  });
+
+  it("says a pending purchase is waiting for approval", async () => {
+    Purchases.purchasePackage.mockRejectedValue({ code: "20" });
+    await open();
+
+    await buyPro();
+
+    expect(Alert.alert).toHaveBeenCalledWith("Waiting for approval", expect.any(String));
+    expect(mockShowPurchasedPlan).not.toHaveBeenCalled();
+  });
+
+  it("says nothing when the person cancels", async () => {
+    Purchases.purchasePackage.mockRejectedValue({ userCancelled: true, code: "1" });
+    await open();
+
+    await buyPro();
+
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it("reports a real failure", async () => {
+    Purchases.purchasePackage.mockRejectedValue({ code: "2" });
+    await open();
+
+    await buyPro();
+
+    expect(Alert.alert).toHaveBeenCalledWith("Purchase failed", expect.any(String));
+  });
+});
+
+describe("restoring purchases", () => {
+  const restore = async () => {
+    await open();
+    await act(async () => { await fireEvent.press(screen.getByLabelText("Restore purchases")); });
+  };
+
+  it("turns on a plan already paid for", async () => {
+    Purchases.restorePurchases.mockResolvedValue({ entitlements: { active: { pro: { expirationDate: "2026-12-25T12:00:00Z", willRenew: true } } } });
+
+    await restore();
+
+    expect(mockShowPurchasedPlan).toHaveBeenCalledWith({ role: "PRO", accountTier: 1 });
+    expect(mockShowPlanMoment).toHaveBeenCalledWith({ role: "PRO", fromRole: "FREE", source: "restore", endsAt: "2026-12-25T12:00:00Z", renews: true });
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it("says so when there is nothing to restore", async () => {
+    Purchases.restorePurchases.mockResolvedValue({ entitlements: { active: {} } });
+
+    await restore();
+
+    expect(Alert.alert).toHaveBeenCalledWith("Nothing to restore", expect.any(String));
+    expect(mockShowPurchasedPlan).not.toHaveBeenCalled();
+  });
+
+  it("says so when the App Store cannot be reached", async () => {
+    Purchases.restorePurchases.mockRejectedValue(new Error("offline"));
+
+    await restore();
+
+    expect(Alert.alert).toHaveBeenCalledWith("Restore failed", expect.any(String));
+  });
+});

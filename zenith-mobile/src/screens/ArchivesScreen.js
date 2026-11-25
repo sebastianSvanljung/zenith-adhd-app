@@ -203,7 +203,7 @@ function WeeklyActivityChart({ days, accentColor }) {
 }
 
 export default function ArchivesScreen({ navigation }) {
-  const { user, refreshToken } = useUser();
+  const { user, refreshToken, planPending } = useUser();
   const { accentColor } = useTheme();
   const [sessions,   setSessions]   = useState([]);
   const [loading,    setLoading]    = useState(true);
@@ -238,7 +238,8 @@ export default function ArchivesScreen({ navigation }) {
     [historyLimit, refreshToken],
   );
 
-  useEffect(() => { loadSessions(); }, [loadSessions, user?.id]);
+  // planPending turns false once the server knows of a plan just bought: load again then.
+  useEffect(() => { loadSessions(); }, [loadSessions, user?.id, planPending]);
 
   const onRefresh = async () => {
     setRefreshing(true);

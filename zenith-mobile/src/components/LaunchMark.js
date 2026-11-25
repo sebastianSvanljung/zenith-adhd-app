@@ -20,24 +20,25 @@ function TShape({ color }) {
 }
 
 /**
- * The gray T, filling with white from the bottom up. `fill` runs from 0 (all gray) to 1 (all white).
+ * The T, filling from the bottom up. `fill` runs from 0 (empty) to 1 (full). At launch it is
+ * gray filling with white; the purchase card fills it with the plan's colour.
  *
- * The white copy sits in a window that clips it. The window slides up from below while the copy
+ * The filled copy sits in a window that clips it. The window slides up from below while the copy
  * inside slides down by the same amount, so the letter stays still and only the waterline rises.
  * Both are transforms, which run on the native thread; animating a height could not.
  *
- * @param {{ fill: Animated.Value }} props
+ * @param {{ fill: Animated.Value, baseColor?: string, fillColor?: string }} props
  */
-export default function LaunchMark({ fill }) {
+export default function LaunchMark({ fill, baseColor = LAUNCH_T_GRAY, fillColor = COLORS.white }) {
   const windowShift = fill.interpolate({ inputRange: [0, 1], outputRange: [LAUNCH_MARK_HEIGHT, 0] });
   const copyShift   = fill.interpolate({ inputRange: [0, 1], outputRange: [-LAUNCH_MARK_HEIGHT, 0] });
 
   return (
     <View style={styles.box} pointerEvents="none">
-      <TShape color={LAUNCH_T_GRAY} />
+      <TShape color={baseColor} />
       <Animated.View testID="launch-fill-window" style={[StyleSheet.absoluteFill, styles.window, { transform: [{ translateY: windowShift }] }]}>
         <Animated.View testID="launch-fill-copy" style={{ transform: [{ translateY: copyShift }] }}>
-          <TShape color={COLORS.white} />
+          <TShape color={fillColor} />
         </Animated.View>
       </Animated.View>
     </View>

@@ -32,6 +32,7 @@ import SolarBackdrop        from "../components/SolarBackdrop";
 import NotificationToast    from "../components/NotificationToast";
 import LoadingScreen        from "../components/LoadingScreen";
 import { useLaunchVeil }    from "../hooks/useLaunchVeil";
+import PlanMoment           from "../components/PlanMoment";
 import OnboardingModal, { ONBOARDING_KEY } from "../components/OnboardingModal";
 import WhatsNewModal        from "../components/WhatsNewModal";
 import LeaderboardWinCinematic from "../components/LeaderboardWinCinematic";
@@ -310,6 +311,12 @@ function RootStack() {
           </SolarBackdrop>
         </View>
       )}
+
+      {/* Last, so a plan just bought is confirmed above the tab bar and a running session. */}
+      <PlanMoment
+        sessionRunning={Boolean(activeContract)}
+        onStart={() => { if (navigationRef.isReady()) navigationRef.navigate(HOME_TAB.name, HOME_TAB.params); }}
+      />
     </>
   );
 }

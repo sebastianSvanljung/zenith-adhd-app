@@ -292,7 +292,7 @@ function HeatmapGrid({ heatmap, accentColor }) {
 }
 
 export default function InsightsScreen({ navigation }) {
-  const { user, refreshToken } = useUser() || {};
+  const { user, refreshToken, planPending } = useUser() || {};
   const { accentColor } = useTheme() || {};
   const activeAccentColor = accentColor || COLORS.accent;
   const isProPlus = (user?.account_tier ?? 0) >= 1;
@@ -317,10 +317,12 @@ export default function InsightsScreen({ navigation }) {
     }
   }, [refreshToken]);
 
+  // planPending turns false when the server catches up with a plan just bought, and a load
+  // that was refused before then is tried again.
   useEffect(() => {
     if (!isProPlus) { setLoading(false); return; }
     load();
-  }, [isProPlus, load]);
+  }, [isProPlus, planPending, load]);
 
   const onRefresh = () => {
     setRefreshing(true);

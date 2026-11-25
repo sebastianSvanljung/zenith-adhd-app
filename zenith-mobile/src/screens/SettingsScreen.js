@@ -13,7 +13,10 @@ import { COLORS, WINDOW_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
 import onboardingRefs from "../utils/onboardingRefs";
-import { deleteAccount } from "../services/api";
+import { deleteAccount, syncSubscription } from "../services/api";
+import AppButton from "../components/AppButton";
+import { planFromCustomerInfo, planPeriod, describePurchaseError, confirmPlanWithServer } from "../utils/subscription";
+import { PLAN_SUMMARY } from "../constants/plans";
 import Purchases from "react-native-purchases";
 
 const WEBSITE_URL = process.env.EXPO_PUBLIC_WEBSITE_URL || "https://tamiroapp.org";
@@ -27,8 +30,8 @@ const CLOCK_ROWS = [
 ];
 
 const PLAN_DETAILS = {
-  PRO:   { price: "€4.99 / month", perks: "6 months of history · 8 min pause allowance · Insights" },
-  ELITE: { price: "€9.99 / month", perks: "All-time history · 15 min pause allowance · Instant shield replenish · Deeper Insights" },
+  PRO:   { price: "€4.99 / month", perks: PLAN_SUMMARY.PRO },
+  ELITE: { price: "€9.99 / month", perks: PLAN_SUMMARY.ELITE },
 };
 
 const LEGAL_LINKS = [
@@ -80,7 +83,7 @@ function PurchaseButton({ purchasePackage, accentColor, purchaseLoading, onPress
 
 export default function SettingsScreen({ navigation }) {
   const { signOut } = useAuth();
-  const { user, fetchUser, refreshToken } = useUser();
+  const { user, fetchUser, refreshToken, showPurchasedPlan, showPlanMoment } = useUser();
   const { accentColor } = useTheme();
   const [refreshing,          setRefreshing]          = useState(false);
   const [showDeleteModal,     setShowDeleteModal]     = useState(false);
@@ -89,6 +92,7 @@ export default function SettingsScreen({ navigation }) {
   const [offerings,           setOfferings]           = useState(null);
   const [offeringsLoading,    setOfferingsLoading]    = useState(false);
   const [purchaseLoading,     setPurchaseLoading]     = useState(false);
+  const [restoring,           setRestoring]           = useState(false);
   const [offeringsError,      setOfferingsError]      = useState(false);
 
   const userRole   = user?.role ?? "FREE";
@@ -124,20 +128,62 @@ export default function SettingsScreen({ navigation }) {
 
   useEffect(() => { loadOfferings(); }, [loadOfferings]);
 
+  // Brings the server up to date behind a plan that is already on screen.
+  const syncPlanWithServer = async (plan) => {
+    try {
+      await refreshToken();
+      await confirmPlanWithServer({ plan, sync: syncSubscription });
+      await fetchUser();
+    } catch (syncError) {
+      console.warn("[Settings] plan sync failed:", syncError?.message);
+    }
+  };
+
+  // Shows a plan the moment Apple confirms it, with its card. Returns the plan, or null if
+  // none is active. `source` is "purchase" or "restore".
+  const unlockPlan = (customerInfo, source) => {
+    const plan = planFromCustomerInfo(customerInfo);
+    if (!plan) return null;
+    // A restore also says how long the plan lasts.
+    const period = source === "restore" ? planPeriod(customerInfo, plan.role) : {};
+    showPlanMoment({ role: plan.role, fromRole: userRole, source, ...period });
+    showPurchasedPlan(plan);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    syncPlanWithServer(plan);
+    return plan;
+  };
+
   const handlePurchase = async (purchasePackage) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setPurchaseLoading(true);
     try {
-      await Purchases.purchasePackage(purchasePackage);
-      await fetchUser();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (purchaseError) {
-      if (!purchaseError.userCancelled) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        Alert.alert("Purchase failed", "Something went wrong. Please try again.");
+      const { customerInfo } = await Purchases.purchasePackage(purchasePackage);
+      // Apple accepted the payment but reports no active plan yet: say so, and ask the server.
+      if (!unlockPlan(customerInfo, "purchase")) {
+        Alert.alert("Payment received", "Your plan isn't active yet. Tap Restore purchases in a moment.");
+        await fetchUser();
       }
+    } catch (purchaseError) {
+      const problem = describePurchaseError(purchaseError);
+      if (!problem) return;
+      if (problem.kind !== "pending") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Alert.alert(problem.title, problem.message);
     } finally {
       setPurchaseLoading(false);
+    }
+  };
+
+  const handleRestore = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setRestoring(true);
+    try {
+      const plan = unlockPlan(await Purchases.restorePurchases(), "restore");
+      if (!plan) Alert.alert("Nothing to restore", "This Apple ID has no active Tamiro plan.");
+    } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Alert.alert("Restore failed", "Couldn't reach the App Store. Please try again.");
+    } finally {
+      setRestoring(false);
     }
   };
 
@@ -282,6 +328,15 @@ export default function SettingsScreen({ navigation }) {
               )}
             </>
           )}
+
+          <AppButton
+            label="Restore purchases"
+            variant="quiet"
+            loading={restoring}
+            disabled={purchaseLoading}
+            accessibilityHint="Turns on a plan you have already paid for with this Apple ID"
+            onPress={handleRestore}
+          />
 
           <Text style={styles.subscriptionNote}>{BILLING_DISCLOSURE}</Text>
 

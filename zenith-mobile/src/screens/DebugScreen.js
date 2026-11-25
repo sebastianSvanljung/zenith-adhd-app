@@ -5,7 +5,7 @@ import ScreenHeader from "../components/ScreenHeader";
 import DebugPreviewLayer from "../components/DebugPreviewLayer";
 import SkillCard from "../components/SkillCard";
 import {
-  SCREEN_LINKS, SKILL_CARD_PREVIEWS, PRESTIGE_SHEET_PREVIEWS, LEVEL_UP_PREVIEWS, NEW_RANK_PREVIEWS, RANK_STEP_PREVIEWS, DROP_PREVIEWS, REWARD_SCREEN_PREVIEWS, LOADING_PREVIEWS,
+  SCREEN_LINKS, SKILL_CARD_PREVIEWS, PRESTIGE_SHEET_PREVIEWS, LEVEL_UP_PREVIEWS, NEW_RANK_PREVIEWS, RANK_STEP_PREVIEWS, DROP_PREVIEWS, REWARD_SCREEN_PREVIEWS, LOADING_PREVIEWS, PLAN_MOMENT_PREVIEWS,
 } from "../constants/debugPreviewData";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
@@ -98,6 +98,12 @@ export default function DebugScreen({ navigation }) {
         <Section title="Celebrations">
           <PreviewRow label="Prestige" detail="A skill reset after level 99" onPress={open({ kind: "prestige" })} />
           <PreviewRow label="Leaderboard win" detail="Hidden with the leaderboard" onPress={open({ kind: "leaderboardWin" })} />
+        </Section>
+
+        <Section title="Purchase card">
+          {PLAN_MOMENT_PREVIEWS.map(item => (
+            <PreviewRow key={item.label} label={item.label} onPress={open({ kind: "planMoment", moment: item.moment })} />
+          ))}
         </Section>
 
         <Section title="Popups and states">

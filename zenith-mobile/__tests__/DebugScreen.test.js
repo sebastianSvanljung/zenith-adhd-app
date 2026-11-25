@@ -62,6 +62,10 @@ jest.mock("../src/components/SkillPickerModal", () => {
   const { Text: Label } = require("react-native");
   return { __esModule: true, default: ({ selected }) => <Label>{`skill-picker:${selected}`}</Label> };
 });
+jest.mock("../src/components/PlanMoment", () => {
+  const { Text: Label } = require("react-native");
+  return { __esModule: true, default: () => null, PlanMomentView: ({ content }) => <Label>{`plan-card:${content.title}`}</Label> };
+});
 jest.mock("../src/components/LoadingScreen", () => {
   const { Text: Label } = require("react-native");
   return { __esModule: true, default: ({ error }) => <Label>{`loading:${error ? error.kind : "none"}`}</Label> };

@@ -11,6 +11,8 @@ import WhatsNewModal from "./WhatsNewModal";
 import SkillPickerModal from "./SkillPickerModal";
 import LoadingScreen from "./LoadingScreen";
 import PrestigeSheet from "./PrestigeSheet";
+import { PlanMomentView } from "./PlanMoment";
+import { planCardContent } from "../utils/planCard";
 import NotificationToast from "./NotificationToast";
 import { WHATS_NEW_RELEASES } from "../constants/whatsNew";
 import { DEBUG_CONTRACT, PRESTIGE_PREVIEW, LEADERBOARD_WIN_PREVIEW, TOAST_SAMPLES } from "../constants/debugPreviewData";
@@ -151,6 +153,16 @@ export default function DebugPreviewLayer({ preview, onClose }) {
         />
       );
     }
+
+    // Over the live sky, as it would sit over any screen.
+    case "planMoment":
+      return (
+        <Modal animationType="none" visible onRequestClose={onClose}>
+          <SolarBackdrop>
+            <PlanMomentView content={planCardContent(preview.moment)} onDismiss={onClose} />
+          </SolarBackdrop>
+        </Modal>
+      );
 
     case "handoff":
       return <HandoffPreview onClose={onClose} />;

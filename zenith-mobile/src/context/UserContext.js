@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useContext, useCallback } from "react";
+import React, { createContext, useState, useEffect, useContext, useCallback, useMemo } from "react";
 import { Alert } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
@@ -6,6 +6,7 @@ import { useAuth } from "@clerk/clerk-expo";
 import { fetchUser, createUser, setAuthToken } from "../services/api";
 import { registerPushToken } from "../services/notifications";
 import { updateStreakWidget } from "../services/liveActivity";
+import { withPurchasedPlan } from "../utils/subscription";
 import Purchases from "react-native-purchases";
 
 const REVENUECAT_KEY = process.env.EXPO_PUBLIC_REVENUECAT_KEY;
@@ -169,6 +170,24 @@ export function UserProvider({ children }) {
     setCheckedUserId(null);
   }, [isLoaded, isSignedIn, userId]);
 
+  // A plan Apple has just confirmed, shown before the server has heard of it. It is tied to the
+  // account that bought it, and dropped as soon as the server's own copy agrees.
+  const [purchasedPlan, setPurchasedPlan] = useState(null);
+  const showPurchasedPlan = useCallback((plan) => setPurchasedPlan({ ...plan, userId }), [userId]);
+  const ownPurchasedPlan = purchasedPlan?.userId === userId ? purchasedPlan : null;
+  const visibleUser = useMemo(() => withPurchasedPlan(user, ownPurchasedPlan), [user, ownPurchasedPlan]);
+
+  useEffect(() => {
+    if (ownPurchasedPlan && (user?.account_tier ?? 0) >= ownPurchasedPlan.accountTier) setPurchasedPlan(null);
+  }, [user, ownPurchasedPlan]);
+
+  // The card that confirms a purchase or a restore. Held here, so it can be asked for from
+  // Settings and drawn above every screen.
+  const [planMoment, setPlanMoment] = useState(null);
+  const showPlanMoment = useCallback((moment) => setPlanMoment({ ...moment, userId, id: Date.now() }), [userId]);
+  const dismissPlanMoment = useCallback(() => setPlanMoment(null), []);
+  const ownPlanMoment = planMoment?.userId === userId ? planMoment : null;
+
   // "Try again" on the failed-load screen: back to the loading state, then check again.
   const retryLoadUser = useCallback(() => {
     setCheckedUserId(null);
@@ -184,7 +203,8 @@ export function UserProvider({ children }) {
 
   return (
     <UserContext.Provider value={{
-      user, fetchUser: loadUser, refreshToken, userId, authChecked, loadError, retryLoadUser,
+      user: visibleUser, fetchUser: loadUser, refreshToken, userId, authChecked, loadError, retryLoadUser, showPurchasedPlan,
+      planPending: Boolean(ownPurchasedPlan), planMoment: ownPlanMoment, showPlanMoment, dismissPlanMoment,
       achievementsUnseen, markAchievementsUnseen, clearAchievementsUnseen,
       releaseNotesUnseen, clearReleaseNotesUnseen,
     }}>
