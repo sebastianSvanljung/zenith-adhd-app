@@ -25,7 +25,7 @@ export default function RefundScreen({ navigation }) {
         </Section>
 
         <Section title="What Tamiro can help with">
-          <Text style={styles.body}>Credits cannot be bought with money. They are only earned in-app — by completing sessions, opening loot, unlocking awards, claiming the daily challenge, and prestiging a skill — so there is nothing to refund there. If you're double-charged or hit a billing bug on our end, contact us and we'll investigate and help you get it sorted.</Text>
+          <Text style={styles.body}>Credits cannot be bought with money. They are only earned in the app, for example by completing sessions, opening loot, keeping a streak, reaching skill and focus time milestones, claiming the daily challenge, and prestiging a skill. So there is nothing to refund there. If you're double-charged or hit a billing bug on our end, contact us and we'll investigate and help you get it sorted.</Text>
         </Section>
 
         <Section title="Changes to this policy">
