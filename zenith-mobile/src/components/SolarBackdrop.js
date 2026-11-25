@@ -4,6 +4,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../context/ThemeContext";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import AuroraBands from "./AuroraBands";
+import { AURORA_NIGHT } from "../constants/colors";
+import { STARS } from "../constants/sky";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function getMinuteOfDay() {
@@ -140,7 +142,7 @@ const SKY_DEFAULT = {
   noon:    ["#001f3f", "#0074d9"],
   evening: ["#1c1048", "#6c56b6"],
   sunset:  ["#130a32", "#4d2c88"],
-  night:   ["#130a30", "#35176c"],
+  night:   AURORA_NIGHT,
 };
 
 // ── Theme sky overrides ───────────────────────────────────────────────────────
@@ -327,19 +329,6 @@ const SUN_CONFIG = {
 
 // Moon disc size, also a fraction of screen width (84px / 390pt reference).
 const MOON_SIZE_FRACTION = 0.2154;
-
-// ── Star positions ───────────────────────────────────────────────────────────
-// Fractional (0–1) rather than pre-multiplied by a screen size captured once at
-// module load — on a much larger iPad screen, pre-multiplied positions would
-// leave all 80 stars clustered in an iPhone-sized region in one corner instead
-// of spread across the actual visible sky.
-const STARS = Array.from({ length: 80 }, (_, index) => ({
-  id:        index,
-  xFraction: ((index * 37) % 100) / 100,
-  yFraction: ((index * 53) % 90)  / 100 * 0.7,
-  size:      1 + ((index * 7) % 3),
-  delay:     (index * 0.37) % 4,
-}));
 
 // ── Twinkling star ────────────────────────────────────────────────────────────
 const Star = React.memo(/** @param {{ x: number, y: number, size: number, delay: number, color: string }} props */ function Star({ x, y, size, delay, color }) {

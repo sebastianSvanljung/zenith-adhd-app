@@ -105,6 +105,7 @@ export default function DebugScreen({ navigation }) {
           <PreviewRow label="What's new" detail="The last three releases" onPress={open({ kind: "whatsNew" })} />
           <PreviewRow label="Skill picker" detail="The Choose a skill grid" onPress={open({ kind: "skillPicker" })} />
           <PreviewRow label="Notification toasts" detail="Every kind, for six seconds" onPress={open({ kind: "toasts" })} />
+          <PreviewRow label="Launch hand-off" detail="The T finishes and melts into the sky" onPress={open({ kind: "handoff" })} />
           {LOADING_PREVIEWS.map(item => (
             <PreviewRow key={item.label} label={item.label} detail={item.detail} onPress={open({ kind: "loading", error: item.error })} />
           ))}

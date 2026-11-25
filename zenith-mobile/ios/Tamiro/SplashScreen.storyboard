@@ -18,7 +18,7 @@
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
                         <subviews>
                             <imageView id="EXPO-SplashScreen" userLabel="SplashScreenLogo" image="SplashScreenLogo" contentMode="scaleAspectFit" clipsSubviews="true" userInteractionEnabled="false" translatesAutoresizingMaskIntoConstraints="false">
-                                <rect key="frame" x="146.5" y="376" width="100" height="100"/>
+                                <rect key="frame" x="136.5" y="372.5" width="120" height="107"/>
                             </imageView>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="Rmq-lb-GrQ"/>
@@ -35,12 +35,12 @@
         </scene>
     </scenes>
     <resources>
-        <image name="SplashScreenLogo" width="100" height="100"/>
+        <image name="SplashScreenLogo" width="120" height="107"/>
         <systemColor name="systemBackgroundColor">
             <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
         </systemColor>
         <namedColor name="SplashScreenBackground">
-            <color alpha="1.000" blue="0.0745098039215686" green="0.0470588235294118" red="0.0352941176470588" customColorSpace="sRGB" colorSpace="custom"/>
+            <color alpha="1.000" blue="0.1882352941176471" green="0.0392156862745098" red="0.0745098039215686" customColorSpace="sRGB" colorSpace="custom"/>
         </namedColor>
     </resources>
 </document>

@@ -181,7 +181,8 @@ export const REWARD_SCREEN_PREVIEWS = [
 export const LOADING_PREVIEWS = [
   { label: "Loading",                 detail: "The launch screen",               error: null },
   { label: "Cannot reach the server", detail: "Offline, with a retry button",    error: { kind: "failed" } },
-  { label: "Account suspended",       detail: "Banned, sign out only",           error: { kind: "banned" } },
+  { label: "Account suspended",       detail: "Without a reason from the server", error: { kind: "banned" } },
+  { label: "Account suspended, with a reason", detail: "Reason shown, appeal line always there", error: { kind: "banned", message: "Automated activity on the leaderboard." } },
 ];
 
 export const TOAST_SAMPLES = [

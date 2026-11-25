@@ -17,6 +17,7 @@ import { DEBUG_CONTRACT, PRESTIGE_PREVIEW, LEADERBOARD_WIN_PREVIEW, TOAST_SAMPLE
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { SURFACE } from "../constants/layout";
+import { LAUNCH_TONE_CEILING } from "../utils/launchTone";
 
 const TOAST_VISIBLE_MS = 6000;
 const COLLECT_DELAY_MS = 700;
@@ -52,6 +53,30 @@ function collectFromSample(sample) {
       else resolve(sample.result);
     }, COLLECT_DELAY_MS);
   });
+}
+
+// The hand-off, over the live sky with a stand-in for the app. Replay runs it again.
+function HandoffPreview({ onClose }) {
+  const [run, setRun] = useState(0);
+  return (
+    <Modal animationType="none" visible onRequestClose={onClose}>
+      <SolarBackdrop>
+        <SafeAreaView style={styles.stage}>
+          <View style={styles.pillRow}>
+            <TouchableOpacity style={styles.pill} onPress={() => setRun(count => count + 1)} accessibilityRole="button" accessibilityLabel="Replay hand-off">
+              <Text style={styles.closeText}>Replay</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.pill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close preview">
+              <Text style={styles.closeText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      </SolarBackdrop>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <LoadingScreen key={run} leaving startTone={LAUNCH_TONE_CEILING} />
+      </View>
+    </Modal>
+  );
 }
 
 function ToastPreview({ onClose }) {
@@ -103,11 +128,17 @@ export default function DebugPreviewLayer({ preview, onClose }) {
         </Stage>
       );
 
+    // Full screen on its own, not inside the Stage, because the T sits at the exact centre of the window.
     case "loading":
       return (
-        <Stage onClose={onClose}>
+        <Modal animationType="none" visible onRequestClose={onClose}>
           <LoadingScreen error={preview.error} onRetry={onClose} onSignOut={onClose} />
-        </Stage>
+          <SafeAreaView style={StyleSheet.absoluteFill} pointerEvents="box-none">
+            <TouchableOpacity style={styles.closePill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close preview">
+              <Text style={styles.closeText}>Close</Text>
+            </TouchableOpacity>
+          </SafeAreaView>
+        </Modal>
       );
 
     case "prestigeSheet": {
@@ -120,6 +151,9 @@ export default function DebugPreviewLayer({ preview, onClose }) {
         />
       );
     }
+
+    case "handoff":
+      return <HandoffPreview onClose={onClose} />;
 
     case "onboarding":
       return <OnboardingModal visible userId="debug" navigation={null} onClose={onClose} />;
@@ -153,6 +187,15 @@ const styles = StyleSheet.create({
     borderColor:       SURFACE.cardBorder,
     backgroundColor:   SURFACE.readable,
     zIndex:            10,
+  },
+  pillRow: { flexDirection: "row", justifyContent: "flex-end", gap: 8, marginRight: 16, marginTop: 8 },
+  pill: {
+    paddingVertical:   8,
+    paddingHorizontal: 16,
+    borderRadius:      999,
+    borderWidth:       1,
+    borderColor:       SURFACE.cardBorder,
+    backgroundColor:   SURFACE.readable,
   },
   closeText: { color: COLORS.text, fontSize: 13, fontFamily: FONTS.semiBold },
 });

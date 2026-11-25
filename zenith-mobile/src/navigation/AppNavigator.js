@@ -31,6 +31,7 @@ import DebugScreen          from "../screens/DebugScreen";
 import SolarBackdrop        from "../components/SolarBackdrop";
 import NotificationToast    from "../components/NotificationToast";
 import LoadingScreen        from "../components/LoadingScreen";
+import { useLaunchVeil }    from "../hooks/useLaunchVeil";
 import OnboardingModal, { ONBOARDING_KEY } from "../components/OnboardingModal";
 import WhatsNewModal        from "../components/WhatsNewModal";
 import LeaderboardWinCinematic from "../components/LeaderboardWinCinematic";
@@ -364,24 +365,40 @@ export default function AppNavigator() {
     if (canNavigate) openPendingScreen();
   }, [canNavigate, openPendingScreen]);
 
-  // Clerk resolving its cached token isn't proof the session still holds — wait
-  // for UserContext to confirm it against the server before showing the app.
-  // Without this, a stale-but-locally-cached session flashes the full Dashboard
-  // before anything has actually been verified.
-  if (!isLoaded || (isSignedIn && !authChecked)) return <LoadingScreen />;
+  // Clerk resolving its cached token isn't proof the session still holds: wait for UserContext
+  // to confirm it against the server before showing the app. Without this, a stale-but-locally-
+  // cached session flashes the full Dashboard before anything has actually been verified.
+  //
+  // Signed in and checked, but the person's data never arrived (offline, server trouble, a
+  // suspended account): say so and offer a way forward, rather than showing an empty Dashboard.
+  const waitingForSession = !isLoaded || Boolean(isSignedIn && !authChecked);
+  const sessionFailed     = !waitingForSession && Boolean(isSignedIn && !user);
+  const appReady          = !waitingForSession && !sessionFailed;
 
-  // Signed in and checked, but the person's data never arrived (offline, server
-  // trouble, a suspended account): say so and offer a way forward, rather than
-  // showing an empty Dashboard.
-  if (isSignedIn && !user) {
-    return <LoadingScreen error={loadError ?? { kind: "failed" }} onRetry={retryLoadUser} onSignOut={() => signOut()} />;
-  }
+  // When the app is ready the launch screen is not replaced: the same screen stays on top for
+  // a moment, finishes and melts away. Swapping it for a copy would show the bare app for a frame.
+  const launchLeaving = useLaunchVeil(!appReady);
+  const showLaunchScreen = !appReady || launchLeaving;
 
   return (
-    <SolarBackdrop>
-      <NavigationContainer ref={navigationRef} theme={ZenithTheme} onReady={openPendingScreen}>
-        {isSignedIn ? <RootStack /> : <AuthStack />}
-      </NavigationContainer>
-    </SolarBackdrop>
+    <View style={{ flex: 1 }}>
+      {appReady && (
+        <SolarBackdrop>
+          <NavigationContainer ref={navigationRef} theme={ZenithTheme} onReady={openPendingScreen}>
+            {isSignedIn ? <RootStack /> : <AuthStack />}
+          </NavigationContainer>
+        </SolarBackdrop>
+      )}
+      <View style={StyleSheet.absoluteFill} pointerEvents={appReady ? "none" : "auto"}>
+        {showLaunchScreen && (
+          <LoadingScreen
+            leaving={appReady}
+            error={sessionFailed ? (loadError ?? { kind: "failed" }) : null}
+            onRetry={retryLoadUser}
+            onSignOut={() => signOut()}
+          />
+        )}
+      </View>
+    </View>
   );
 }

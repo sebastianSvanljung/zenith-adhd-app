@@ -1,3 +1,10 @@
+// The icon's night sky, top and bottom: the launch screen's ground and the default theme's night.
+/** @type {[string, string]} */
+export const AURORA_NIGHT = ["#130a30", "#35176c"];
+
+// The T on the launch screen before the app is ready: gray with a touch of the sky's indigo.
+export const LAUNCH_T_GRAY = "#8a84a8";
+
 export const COLORS = {
   bg:         "#090c13",
   surface:    "#0f1420",

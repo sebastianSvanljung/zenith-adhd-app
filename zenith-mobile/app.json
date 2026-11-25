@@ -55,8 +55,9 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/tamiro-icon-1024.png",
-          "backgroundColor": "#090c13"
+          "image": "./assets/launch-t.png",
+          "imageWidth": 120,
+          "backgroundColor": "#130a30"
         }
       ],
       [

@@ -252,6 +252,8 @@ describe("DebugScreen overlays", () => {
     ["Loading", "loading:none"],
     ["Cannot reach the server", "loading:failed"],
     ["Account suspended", "loading:banned"],
+    ["Account suspended, with a reason", "loading:banned"],
+    ["Launch hand-off", "loading:none"],
   ])("shows the %s launch state", async (label, expected) => {
     await openPreview(label);
     expect(screen.getByText(expected)).toBeTruthy();

@@ -122,7 +122,7 @@ export default function App() {
     });
   }, []);
 
-  if (!fontsLoaded && !fontError) return <LoadingScreen />;
+  if (!fontsLoaded && !fontError) return <LoadingScreen idle />;
 
   return (
     <AppContent>
