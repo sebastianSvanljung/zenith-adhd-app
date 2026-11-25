@@ -56,11 +56,15 @@ router.post("/subscription/sync", requireAuth, syncLimiter, async (req, res) => 
 
     // ELITE is checked last so it wins if both were somehow active at once — the
     // higher tier should never be shadowed by a stale lower grant.
+    // Names are compared without regard to case: RevenueCat has them as "pro" and "elite".
+    const activeNames = new Set(
+      Object.entries(entitlements)
+        .filter(([, entitlement]) => !entitlement.expires_date || new Date(entitlement.expires_date) > now)
+        .map(([name]) => name.toUpperCase()),
+    );
     let resolved = { role: "FREE", accountTier: 0 };
-    for (const [entitlementId, mapping] of Object.entries(ENTITLEMENT_ROLES)) {
-      const entitlement = entitlements[entitlementId];
-      const isActive = entitlement && (!entitlement.expires_date || new Date(entitlement.expires_date) > now);
-      if (isActive) resolved = mapping;
+    for (const [entitlementName, mapping] of Object.entries(ENTITLEMENT_ROLES)) {
+      if (activeNames.has(entitlementName)) resolved = mapping;
     }
 
     // This endpoint only ever moves a subscriber up, or leaves them unchanged.

@@ -20,7 +20,11 @@ revenuecatWebhookRouter.post("/webhooks/revenuecat", async (req, res) => {
   }
 
   const { event } = req.body ?? {};
-  if (!event?.type || !event?.app_user_id) {
+  // A TRANSFER names the accounts a subscription moved between, in two lists, and carries
+  // no app_user_id. Every other event is about the one account in app_user_id.
+  const isTransfer = event?.type === "TRANSFER";
+  const hasAccount = isTransfer ? Array.isArray(event.transferred_from) : Boolean(event?.app_user_id);
+  if (!event?.type || !hasAccount) {
     return res.status(400).json({ error: "INVALID_PAYLOAD" });
   }
 
@@ -28,7 +32,21 @@ revenuecatWebhookRouter.post("/webhooks/revenuecat", async (req, res) => {
   const eventType   = event.type;
 
   try {
-    if (["INITIAL_PURCHASE", "RENEWAL", "PRODUCT_CHANGE", "UNCANCELLATION"].includes(eventType)) {
+    if (isTransfer) {
+      // Restoring on a second account moves the subscription there, so the account it left
+      // loses its plan: one subscription must never unlock two. The account that received it
+      // is raised by the app's own sync.
+      const receiving = new Set(event.transferred_to ?? []);
+      const losing = event.transferred_from.filter(accountId => !receiving.has(accountId));
+      if (losing.length > 0) {
+        await pool.query(
+          "UPDATE users SET role = 'FREE', account_tier = 0 WHERE external_id = ANY($1::text[]) AND role IN ('PRO', 'ELITE')",
+          [losing],
+        );
+        console.log(`[REVENUECAT] TRANSFER: ${losing.join(", ")} → FREE`);
+      }
+
+    } else if (["INITIAL_PURCHASE", "RENEWAL", "PRODUCT_CHANGE", "UNCANCELLATION"].includes(eventType)) {
       // On PRODUCT_CHANGE, `product_id` is the product the subscriber switched FROM —
       // the product they switched TO is `new_product_id`. Every other event type here
       // only ever has `product_id`, so it's the correct fallback for those.
@@ -44,7 +62,9 @@ revenuecatWebhookRouter.post("/webhooks/revenuecat", async (req, res) => {
       );
       console.log(`[REVENUECAT] ${eventType}: ${clerkUserId} → ${mapping.role}`);
 
-    } else if (["EXPIRATION", "BILLING_ISSUE"].includes(eventType)) {
+    // BILLING_ISSUE is deliberately not here: it means one charge failed, not that the plan
+    // ended. Apple keeps retrying, and EXPIRATION arrives if it really lapses.
+    } else if (eventType === "EXPIRATION") {
       await pool.query(
         "UPDATE users SET role = 'FREE', account_tier = 0 WHERE external_id = $1",
         [clerkUserId],
