@@ -11,35 +11,28 @@ jest.mock("../src/context/UserContext", () => ({
 jest.mock("../src/context/ThemeContext", () => ({ useTheme: () => ({ accentColor: "#22d3ee" }) }));
 jest.mock("../src/services/api", () => ({ fetchInviteCode: jest.fn() }));
 
-const originalDev = global.__DEV__;
-afterEach(() => { global.__DEV__ = originalDev; });
+describe("MoreScreen", () => {
+  it("shows the regular rows", async () => {
+    await render(<MoreScreen navigation={{ navigate: jest.fn() }} />);
 
-describe("MoreScreen developer section", () => {
-  it("offers the debug previews in a development build", async () => {
-    global.__DEV__ = true;
+    for (const label of ["Achievements", "Insights", "History", "Invite a Friend", "Release Notes", "Settings"]) {
+      expect(screen.getByLabelText(label)).toBeTruthy();
+    }
+  });
+
+  it("opens the screen of the row that is pressed", async () => {
     const navigation = { navigate: jest.fn() };
     await render(<MoreScreen navigation={navigation} />);
 
-    await fireEvent.press(screen.getByLabelText("Debug previews"));
+    await fireEvent.press(screen.getByLabelText("Settings"));
 
-    expect(navigation.navigate).toHaveBeenCalledWith("Debug");
+    expect(navigation.navigate).toHaveBeenCalledWith("Settings");
   });
 
-  it("never shows it in a release build", async () => {
-    global.__DEV__ = false;
+  it("has no developer section", async () => {
     await render(<MoreScreen navigation={{ navigate: jest.fn() }} />);
 
-    expect(screen.queryByLabelText("Debug previews")).toBeNull();
     expect(screen.queryByText("Developer")).toBeNull();
-  });
-
-  it("keeps the regular rows in both cases", async () => {
-    for (const dev of [true, false]) {
-      global.__DEV__ = dev;
-      const view = await render(<MoreScreen navigation={{ navigate: jest.fn() }} />);
-      expect(screen.getByLabelText("Settings")).toBeTruthy();
-      expect(screen.getByLabelText("Achievements")).toBeTruthy();
-      await view.unmount();
-    }
+    expect(screen.queryByLabelText("Debug previews")).toBeNull();
   });
 });

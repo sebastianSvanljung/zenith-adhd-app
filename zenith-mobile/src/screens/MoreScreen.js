@@ -62,13 +62,6 @@ export default function MoreScreen({ navigation }) {
         { key: "Settings",     label: "Settings",        icon: "settings-outline",   badge: false },
       ],
     },
-    ...(__DEV__ ? [{
-      label: "Developer",
-      icon:  "bug-outline",
-      rows: [
-        { key: "Debug", label: "Debug previews", icon: "flask-outline", badge: false },
-      ],
-    }] : []),
   ];
 
   return (

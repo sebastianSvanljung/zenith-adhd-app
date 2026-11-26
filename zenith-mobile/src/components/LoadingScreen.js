@@ -46,7 +46,7 @@ const STAR_OPACITY    = 0.6;
 // `leaving` is the hand-off: the same screen, kept over the finished app. The T carries on from
 // wherever it is to white, the glow flares once, and the whole layer dissolves away. It is never
 // replaced by a copy, because a swap shows the app bare for a frame. `startTone` is only for a
-// screen that is mounted already leaving (the Debug preview). It takes no touches.
+// screen that is mounted already leaving. It takes no touches.
 //
 // error: { kind: "failed" | "banned", message?: string }. "failed" can be retried (offline,
 // server trouble); "banned" is a suspended account, which can only email support or sign out.
