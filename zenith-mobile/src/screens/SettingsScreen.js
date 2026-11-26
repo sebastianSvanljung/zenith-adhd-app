@@ -7,12 +7,13 @@ import { useAuth } from "@clerk/clerk-expo";
 import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
 import { useUser } from "../context/UserContext";
+import { useTasks } from "../context/TaskContext";
 import { useTheme } from "../context/ThemeContext";
 import ScreenHeader from "../components/ScreenHeader";
-import { COLORS, WINDOW_COLORS } from "../constants/colors";
+import { COLORS } from "../constants/colors";
+import { NEURAL_CLOCK_ROWS } from "../constants/neural";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
-import onboardingRefs from "../utils/onboardingRefs";
 import { deleteAccount, syncSubscription } from "../services/api";
 import AppButton from "../components/AppButton";
 import { planFromCustomerInfo, planPeriod, describePurchaseError, confirmPlanWithServer } from "../utils/subscription";
@@ -20,14 +21,6 @@ import { PLAN_SUMMARY } from "../constants/plans";
 import Purchases from "react-native-purchases";
 
 const WEBSITE_URL = process.env.EXPO_PUBLIC_WEBSITE_URL || "https://tamiroapp.org";
-
-// Name and effect are separate so the row can color the name and set the effect in
-// mono, instead of one sentence with full stops.
-const CLOCK_ROWS = [
-  { time: "12AM – 5AM",  name: "Red Zone",    effect: "rewards ×0.5", color: WINDOW_COLORS.redZone },
-  { time: "8AM – 11AM",  name: "Peak window", effect: "XP ×1.25",     color: WINDOW_COLORS.peak },
-  { time: "10PM – 12AM", name: "Hyperfocus",  effect: "XP ×1.5",      color: WINDOW_COLORS.hyperfocus },
-];
 
 const PLAN_DETAILS = {
   PRO:   { price: "€4.99 / month", perks: PLAN_SUMMARY.PRO },
@@ -85,6 +78,7 @@ export default function SettingsScreen({ navigation }) {
   const { signOut } = useAuth();
   const { user, fetchUser, refreshToken, showPurchasedPlan, showPlanMoment } = useUser();
   const { accentColor } = useTheme();
+  const { addNotification } = useTasks();
   const [refreshing,          setRefreshing]          = useState(false);
   const [showDeleteModal,     setShowDeleteModal]     = useState(false);
   const [deleting,            setDeleting]            = useState(false);
@@ -165,7 +159,10 @@ export default function SettingsScreen({ navigation }) {
       }
     } catch (purchaseError) {
       const problem = describePurchaseError(purchaseError);
-      if (!problem) return;
+      if (!problem) {
+        addNotification({ type: "info", message: "Nothing was charged" });
+        return;
+      }
       if (problem.kind !== "pending") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert(problem.title, problem.message);
     } finally {
@@ -233,7 +230,6 @@ export default function SettingsScreen({ navigation }) {
       <ScreenHeader title="Settings" onBack={() => navigation.goBack()} />
 
       <ScrollView
-        ref={onboardingRefs.settingsScroll}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={accentColor} />}
@@ -361,11 +357,7 @@ export default function SettingsScreen({ navigation }) {
         </View>
 
         {/* Neural Clock */}
-        <View
-          ref={onboardingRefs.neuralClock}
-          style={styles.card}
-          onLayout={event => { onboardingRefs.neuralClockY.current = event.nativeEvent.layout.y; }}
-        >
+        <View style={styles.card}>
           <Text style={styles.cardTitle}>Neural Clock</Text>
           <View style={[styles.statusBadge, isRedZone && { borderColor: COLORS.red + "55" }]}>
             <View style={[styles.statusDot, { backgroundColor: isRedZone ? COLORS.red : COLORS.green }]} />
@@ -373,7 +365,7 @@ export default function SettingsScreen({ navigation }) {
               {isRedZone ? "Red Zone active, rewards halved until 5AM" : "Rewards shift with the time of day"}
             </Text>
           </View>
-          {CLOCK_ROWS.map(clockWindow => (
+          {NEURAL_CLOCK_ROWS.map(clockWindow => (
             <ClockRow key={clockWindow.time} {...clockWindow} />
           ))}
         </View>
@@ -408,7 +400,7 @@ export default function SettingsScreen({ navigation }) {
         </Text>
 
         <View style={styles.versionBadge}>
-          <Text style={styles.versionText}>v{Constants.expoConfig?.version ?? "1.7.0"}</Text>
+          <Text style={styles.versionText}>v{Constants.expoConfig?.version ?? "1.8.0"}</Text>
         </View>
       </ScrollView>
 

@@ -94,7 +94,7 @@ cron.schedule("0 * * * *", async () => {
           // Was in grace, missed again — streak resets.
           await sendExpoPushToUser(user.id, {
             title: "Streak reset",
-            body:  `${user.streak} days was solid. Come back whenever you're ready.`,
+            body:  `${user.streak} ${Number(user.streak) === 1 ? "day" : "days"} was solid. Come back whenever you're ready.`,
           });
         }
       } catch (perUserErr) {

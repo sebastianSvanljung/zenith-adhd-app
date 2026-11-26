@@ -9,7 +9,7 @@ import SocialEntryCard from "../components/SocialEntryCard";
 import { useUser } from "../context/UserContext";
 import { useTasks } from "../context/TaskContext";
 import { useTheme } from "../context/ThemeContext";
-import { claimDailyChallenge, prestigeSkill } from "../services/api";
+import { claimDailyChallenge } from "../services/api";
 import StatHUD          from "../components/StatHUD";
 import MissionForm      from "../components/MissionForm";
 import ContractCard     from "../components/ContractCard";
@@ -17,19 +17,13 @@ import DailyChallenge   from "../components/DailyChallenge";
 import ScheduledSessionCard from "../components/ScheduledSessionCard";
 import StreakStrip      from "../components/StreakStrip";
 import onboardingRefs   from "../utils/onboardingRefs";
-import { COLORS, WINDOW_COLORS, SKILL_COLORS } from "../constants/colors";
+import { COLORS, WINDOW_COLORS } from "../constants/colors";
 import { todayFor } from "../utils/localDay";
 import { estimatedSkillXp } from "../utils/estimatedXp";
 import SkillCard from "../components/SkillCard";
-import PrestigeSheet from "../components/PrestigeSheet";
-import { prestigeButtonColor } from "../utils/skillCardLook";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
-
-// How long after the confirmation sheet starts to fade out the celebration opens: the
-// sheet's own fade plus a short settle.
-const CELEBRATION_AFTER_SHEET_MS = 700;
 
 // severity drives how loud the badge reads: "alert" for a real active penalty
 // (the only one that pulses — it's reporting a live state, not decorating),
@@ -60,7 +54,7 @@ function getContextHint(user) {
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 export default function DashboardScreen() {
-  const { user, fetchUser, refreshToken, markAchievementsUnseen } = useUser();
+  const { user, fetchUser, refreshToken } = useUser();
   const { accentColor } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
   // True while a finger is dragging the duration ruler: the page must not scroll
@@ -74,7 +68,7 @@ export default function DashboardScreen() {
   };
   const {
     contracts, handleCreateTask, handleAbort,
-    addNotification, setPrestigeData,
+    addNotification, openPrestige,
   } = useTasks();
 
   const skills       = user?.mastery ?? [];
@@ -121,59 +115,16 @@ export default function DashboardScreen() {
     try {
       await refreshToken();
       const res = await claimDailyChallenge();
-      addNotification({ type: "success", message: `${CREDITS_ICON} +${res.data.credits_earned} Credits — challenge complete!` });
+      addNotification({ type: "success", message: "Daily challenge complete", value: `+${res.data.credits_earned} ${CREDITS_ICON}` });
       await fetchUser();
     } catch (err) {
       if (err.response?.status === 409) {
-        addNotification({ type: "info", message: "Already claimed today." });
+        addNotification({ type: "info", message: "Already claimed today" });
         fetchUser();
       }
     }
   };
 
-  // Prestige is a hold-to-confirm sheet, not an alert. The sheet asks; this runs the real
-  // prestige when the hold completes, then hands over to the celebration.
-  const [prestigeTarget, setPrestigeTarget] = useState(null);
-
-  const handlePrestige = (skillName) => {
-    setPrestigeTarget(skills.find(skill => skill.skill_name === skillName) ?? null);
-  };
-
-  const confirmPrestige = async () => {
-    const skillName = prestigeTarget.skill_name;
-    try {
-      await refreshToken();
-      const res = await prestigeSkill(skillName);
-      if (!res.data?.success) return { ok: false };
-
-      fetchUser();
-      const achievements = res.data.achievements_unlocked ?? [];
-      if (achievements.length > 0) markAchievementsUnseen();
-
-      const prestigeLevel = res.data.skill?.prestige_level ?? 1;
-      // The sheet fades out first, then the celebration opens, so iOS is never asked to
-      // open one modal while the other is still sliding away.
-      setTimeout(() => setPrestigeData?.({
-        skillName,
-        prestigeLevel,
-        previousPrestigeLevel: prestigeLevel - 1,
-        creditReward:          res.data.drop?.credits_earned ?? 0,
-        redzoneImmunity:       Boolean(res.data.redzoneImmunity),
-        achievements,
-      }), CELEBRATION_AFTER_SHEET_MS);
-      return { ok: true };
-    } catch (error) {
-      if (error.response?.data?.error === "REQUIREMENTS_NOT_MET") {
-        fetchUser();
-        addNotification({ type: "info", message: `${skillName} is already prestiged` });
-        return { ok: false, close: true };
-      }
-      addNotification({ type: "error", message: "Prestige failed." });
-      return { ok: false, message: "That did not go through. Try again" };
-    }
-  };
-
-  const targetColor = prestigeTarget ? (SKILL_COLORS[prestigeTarget.skill_name.toUpperCase()] ?? accentColor) : accentColor;
   const activeCount = contracts.length;
 
   // Track how far through the active session we are (updates every 10s)
@@ -299,7 +250,7 @@ export default function DashboardScreen() {
                 <SkillCard
                   key={skill.skill_name}
                   skill={skill}
-                  onPrestige={handlePrestige}
+                  onPrestige={openPrestige}
                   accentColor={accentColor}
                   previewXP={
                     activeSkillName === skill.skill_name?.toUpperCase()
@@ -319,16 +270,6 @@ export default function DashboardScreen() {
           </View>
         )}
       </ScrollView>
-      {prestigeTarget && (
-        <PrestigeSheet
-          skill={prestigeTarget}
-          color={targetColor}
-          buttonColor={prestigeButtonColor(targetColor, accentColor)}
-          hasEverPrestiged={skills.some(skill => (skill.prestige_level ?? 0) > 0)}
-          onConfirm={confirmPrestige}
-          onClose={() => setPrestigeTarget(null)}
-        />
-      )}
     </SafeAreaView>
   );
 }

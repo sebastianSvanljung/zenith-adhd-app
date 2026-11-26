@@ -7,7 +7,7 @@ export const RADIUS = {
 export const SURFACE = {
   card:        "rgba(0,0,0,0.25)",
   readable:    "rgba(0,0,0,0.6)",
-  // The session-complete ledger and the skill cards on Home. 12 points darker than
+  // The session-complete ledger and notifications. 12 points darker than
   // `readable` because at 60% the Logic Flow skill bar measured 2.97:1 against its
   // 3:1 minimum on the brightest sky; at 72% every element clears its bar.
   ceremony:    "rgba(0,0,0,0.72)",
@@ -20,6 +20,19 @@ export const SURFACE = {
   divider:     "rgba(255,255,255,0.06)",
   header:      "rgba(0,0,0,0.32)",
   inset:       "rgba(255,255,255,0.04)",
+};
+
+// A skill card on Home is opaque: the app surface, plus a little of its skill's colour once
+// trained. No sky behind it can lower the contrast of anything inside.
+export const SKILL_CARD = {
+  skillTint:      0.18,
+  trackFill:      "rgba(0,0,0,0.45)",
+  emptyTrackLine: "rgba(255,255,255,0.4)",
+  border:         "rgba(255,255,255,0.14)",
+  readyBorder:    "rgba(255,255,255,0.4)",
+  minHeight:      68,
+  tile:           44,
+  radius:         14,
 };
 
 export const SPACING = {

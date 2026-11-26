@@ -27,6 +27,9 @@ jest.mock("../src/context/ThemeContext", () => ({ useTheme: () => ({ accentColor
 jest.mock("../src/components/ScreenHeader", () => ({ __esModule: true, default: () => null }));
 jest.mock("../src/services/api", () => ({ deleteAccount: jest.fn(), syncSubscription: jest.fn() }));
 
+const mockAddNotification = jest.fn();
+jest.mock("../src/context/TaskContext", () => ({ useTasks: () => ({ addNotification: mockAddNotification }) }));
+
 const mockFetchUser = jest.fn(() => Promise.resolve());
 const mockShowPurchasedPlan = jest.fn();
 const mockShowPlanMoment = jest.fn();
@@ -92,13 +95,14 @@ describe("buying a plan", () => {
     expect(mockShowPurchasedPlan).not.toHaveBeenCalled();
   });
 
-  it("says nothing when the person cancels", async () => {
+  it("only notes that nothing was charged when the person cancels", async () => {
     Purchases.purchasePackage.mockRejectedValue({ userCancelled: true, code: "1" });
     await open();
 
     await buyPro();
 
     expect(Alert.alert).not.toHaveBeenCalled();
+    expect(mockAddNotification).toHaveBeenCalledWith({ type: "info", message: "Nothing was charged" });
   });
 
   it("reports a real failure", async () => {

@@ -50,6 +50,7 @@ describe("prestigePerks, a later prestige", () => {
     const tenth = prestigePerks({ skillName: "Logic Flow", prestigeLevelBefore: 9 });
 
     expect(tenth.numeral).toBe("X");
+    expect(tenth.skill).toBe("Logic Flow");
     expect(tenth.rows[0].detail).toBe("from +90% to +100%");
   });
 });
@@ -74,7 +75,7 @@ describe("prestigePerks, the spoken line", () => {
   it("states the whole deal in one go and uses no emoji or em dash", () => {
     const { announcement } = prestigePerks({ skillName: "Vitality", prestigeLevelBefore: 0, hasEverPrestiged: false });
 
-    expect(announcement).toContain("Prestige I. Vitality. Back to level 1. Everything you earned stays.");
+    expect(announcement).toContain("Prestige I. Vitality. Back to level 1. Everything else you earned stays.");
     expect(announcement).toContain("Red Zone immunity");
     expect(announcement).not.toMatch(/Double/);
     expect(announcement).not.toMatch(/[—\u{1F300}-\u{1FAFF}]/u);

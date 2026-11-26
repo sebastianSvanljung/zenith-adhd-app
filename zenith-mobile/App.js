@@ -26,6 +26,7 @@ import { ThemeProvider } from "./src/context/ThemeContext";
 import AppNavigator from "./src/navigation/AppNavigator";
 import LevelUpModal      from "./src/components/LevelUpModal";
 import PrestigeCinematic from "./src/components/PrestigeCinematic";
+import PrestigeHost      from "./src/components/PrestigeHost";
 import LoadingScreen     from "./src/components/LoadingScreen";
 import ErrorBoundary     from "./src/components/ErrorBoundary";
 
@@ -67,19 +68,22 @@ function AppContent({ children }) {
 }
 
 function Overlays() {
-  const { levelUpData, dismissLevelUp, prestigeData, setPrestigeData } = useTasks();
+  const { levelUpData, dismissLevelUp, prestigeData, setPrestigeData, prestigeFromCelebration } = useTasks();
 
   return (
     <>
       <LevelUpModal
         data={levelUpData}
         onDismiss={dismissLevelUp}
+        onPrestigeNow={prestigeFromCelebration}
       />
+      <PrestigeHost />
       <PrestigeCinematic
         skillName={prestigeData?.skillName}
         prestigeLevel={prestigeData?.prestigeLevel}
         creditReward={prestigeData?.creditReward}
         redzoneImmunity={prestigeData?.redzoneImmunity}
+        achievements={prestigeData?.achievements}
         onDismiss={() => setPrestigeData(null)}
       />
     </>

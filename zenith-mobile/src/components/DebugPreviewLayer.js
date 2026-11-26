@@ -15,7 +15,7 @@ import { PlanMomentView } from "./PlanMoment";
 import { planCardContent } from "../utils/planCard";
 import NotificationToast from "./NotificationToast";
 import { WHATS_NEW_RELEASES } from "../constants/whatsNew";
-import { DEBUG_CONTRACT, PRESTIGE_PREVIEW, LEADERBOARD_WIN_PREVIEW, TOAST_SAMPLES } from "../constants/debugPreviewData";
+import { DEBUG_CONTRACT, LEADERBOARD_WIN_PREVIEW, TOAST_SAMPLES } from "../constants/debugPreviewData";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { SURFACE } from "../constants/layout";
@@ -94,6 +94,23 @@ function SkillPickerPreview({ onClose }) {
   return <SkillPickerModal visible selected={selected} onSelect={setSelected} onClose={onClose} />;
 }
 
+// A celebration, and the Prestige sheet that "Prestige now" leads to, with nothing sent.
+function LevelUpPreview({ data, onClose }) {
+  const [prestigeName, setPrestigeName] = useState(null);
+
+  if (!prestigeName) return <LevelUpModal data={data} onDismiss={onClose} onPrestigeNow={setPrestigeName} />;
+
+  const color = SKILL_COLORS[prestigeName.toUpperCase()] ?? COLORS.accent;
+  return (
+    <PrestigeSheet
+      skill={{ skill_name: prestigeName, prestige_level: data.prestigeLevelBefore }} color={color} buttonColor={color}
+      hasEverPrestiged={data.prestigeLevelBefore > 0}
+      onConfirm={() => new Promise(resolve => setTimeout(() => resolve({ ok: true }), COLLECT_DELAY_MS))}
+      onClose={onClose}
+    />
+  );
+}
+
 // What is on screen for the preview chosen on the Debug screen. `preview` is
 // { kind, ...} and null means nothing is open.
 export default function DebugPreviewLayer({ preview, onClose }) {
@@ -101,10 +118,10 @@ export default function DebugPreviewLayer({ preview, onClose }) {
 
   switch (preview.kind) {
     case "levelUp":
-      return <LevelUpModal data={preview.data} onDismiss={onClose} />;
+      return <LevelUpPreview data={preview.data} onClose={onClose} />;
 
     case "prestige":
-      return <PrestigeCinematic {...PRESTIGE_PREVIEW} onDismiss={onClose} />;
+      return <PrestigeCinematic {...preview.data} onDismiss={onClose} />;
 
     case "leaderboardWin":
       return <LeaderboardWinCinematic {...LEADERBOARD_WIN_PREVIEW} onDismiss={onClose} />;
@@ -171,7 +188,7 @@ export default function DebugPreviewLayer({ preview, onClose }) {
       return <OnboardingModal visible userId="debug" navigation={null} onClose={onClose} />;
 
     case "whatsNew":
-      return <WhatsNewModal visible releases={WHATS_NEW_RELEASES.slice(-3)} onClose={onClose} />;
+      return <WhatsNewModal visible release={WHATS_NEW_RELEASES[WHATS_NEW_RELEASES.length - 1]} missedCount={0} onClose={onClose} onSeeAll={onClose} />;
 
     case "skillPicker":
       return <SkillPickerPreview onClose={onClose} />;

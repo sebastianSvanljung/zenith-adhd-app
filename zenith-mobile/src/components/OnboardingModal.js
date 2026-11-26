@@ -1,509 +1,282 @@
 import React, { useState, useEffect, useRef } from "react";
-import {
-  View, Text, TouchableOpacity,
-  StyleSheet, Dimensions, Animated, PanResponder,
-} from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { View, Text, SafeAreaView, ScrollView, Animated, Easing, AccessibilityInfo, StyleSheet, useWindowDimensions } from "react-native";
+import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import PopupCard from "./PopupCard";
+import AppButton from "./AppButton";
+import { LoopArt, StartArt, SkillsArt, DialArt } from "./TourArt";
 import { useTheme } from "../context/ThemeContext";
 import { useUser } from "../context/UserContext";
+import { useReducedMotionResolved } from "../hooks/useReducedMotion";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
+import { SURFACE } from "../constants/layout";
+import { NEURAL_CLOCK_ROWS } from "../constants/neural";
 import onboardingRefs from "../utils/onboardingRefs";
 import { markOnboardingComplete } from "../services/api";
 
-// The app icon's own "T" letterform, drawn as text instead of using the icon
-// PNG — that file has its aurora gradient and an opaque background baked in
-// (no alpha channel), so it'd show as a solid tinted square here instead of
-// the glyph. Same reasoning and same approach as ZenithIconWidget.swift's
-// TamiroMark: a bold Text view reproduces the app icon's own letterform and
-// tints correctly, since Text is a real tintable shape.
-function TamiroMark({ color, size = 32 }) {
-  return (
-    <Text style={{ fontFamily: FONTS.black, fontSize: size, fontWeight: "900", color, lineHeight: size }}>
-      T
-    </Text>
-  );
-}
+const SPOTLIGHT_PADDING   = 12;  // gap between the element's edge and the ring
+const SCROLL_SETTLE_DELAY = 380; // ms to wait after a scroll before measuring
+const CARD_GAP            = 8;   // the ring never runs closer than this to the card
+const COMPACT_BELOW_HEIGHT = 700;
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
+const CARD_FADE_MS = 220;
+const STEP_FADE_MS = 150;
+const RING_FADE_MS = 180;
 
-// StyleSheet.absoluteFillObject no longer exists in this React Native version (it was
-// removed; use StyleSheet.absoluteFill). This screen-sized object predates that
-// finding and works, so it stays rather than being touched during onboarding.
-/** @type {import("react-native").ViewStyle} */
-const ABSOLUTE_FILL = { position: "absolute", top: 0, left: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT };
-
-const SPOTLIGHT_PADDING   = 12;  // gap between element edge and the spotlight ring
-const SCROLL_SETTLE_DELAY = 380; // ms to wait after scroll before measuring
-
-// Max height of any spotlight cutout. Prevents a huge element (like the full
-// skills grid) from consuming the whole screen and leaving no room for the card.
-const MAX_SPOTLIGHT_HEIGHT = 160;
-
-// Estimated card height used to decide whether the card fits above or below
-// the spotlight without going off screen.
-const ESTIMATED_CARD_HEIGHT = 320;
-
-// ── Step definitions ──────────────────────────────────────────────────────────
-// scrollTo           — key in onboardingRefs (Dashboard sections) to scroll to and measure
-// scrollToCenter     — when true, scrolls the element to vertical screen center
-//                      so there is room above it for the card (used for skills)
-// navigateTo         — tab name to switch to when pressing Next
-// crossTabSpotlightKey — key in onboardingRefs to measure after tab switch
-const STEPS = [
+// `spotlight` names the part of Home (a key in onboardingRefs) that gets a ring around it.
+export const STEPS = [
   {
     id: "welcome",
-    title: "Welcome to Tamiro!",
-    body: "Turn what you're already doing into a game. Every session earns XP and credits. Maintain your streak to earn bonus credits and unlock milestone rewards.",
+    title: "Welcome to Tamiro",
+    body: "Pick a task, start a timer, finish it. Every session earns XP and credits",
+    primary: "Show me around",
   },
   {
     id: "missions",
-    scrollTo: "mission",
-    maxSpotlightHeight: Math.round(SCREEN_HEIGHT * 0.65), // full form: name, skill picker, duration, start button
-    icon: "flag-outline",
-    title: "Start a session!",
-    body: "Name what you're working on, choose a specific skill, pick a duration, and hit go! Longer sessions pay more. Quit early and your reward gets cut.",
+    spotlight: "mission",
+    title: "Start a session",
+    body: "Name the task, choose a skill, set a length. Longer sessions pay more, and quitting early cuts the reward.",
+    primary: "Next",
   },
+  // No ring here: the card draws the twelve skills itself. Home's skill grid is the last thing
+  // on the screen, so it cannot be scrolled clear of the card.
   {
     id: "skills",
-    scrollTo: "skills",
-    scrollToCenter: true,  // brings skills to mid-screen so card fits above
-    maxSpotlightHeight: Math.round(SCREEN_HEIGHT * 0.65), // full 12-skill grid, not just the first row
-    icon: "barbell-outline", // Vitality's own icon (src/constants/skills.js) — "12 skills to grow" is literally about training
-    title: "12 skills to grow!",
-    body: "You pick the skill before each session — Logic Flow, Vitality, Creativity and 9 more.",
+    title: "Twelve skills to grow",
+    body: "Each session trains one skill: Logic Flow, Vitality, Creativity and nine more. You choose before you start",
+    primary: "Next",
   },
   {
-    id: "guardian",
-    navigateTo: "Settings",
-    crossTabSpotlightKey: "neuralClock",
-    crossTabScrollKey:  "settingsScroll", // onboardingRefs key for the ScrollView to center the target in
-    crossTabScrollYKey: "neuralClockY",   // onboardingRefs key for the target's Y offset within that ScrollView
-    icon: "time-outline",
-    title: "Neural Clock",
-    body: "Rewards shift with the time of day. Red Zone (12AM–5AM) pays half. Peak window (8–11AM) gives ×1.25 XP. Hyperfocus (10PM–12AM) gives ×1.5. Your multiplier shows on the reward screen after each session.",
-  },
-  {
-    id: "done",
-    icon: "checkmark-circle-outline",
-    title: "You're all set!",
-    body: "Pick something to work on and start your first session. The rest you'll figure out as you go. Just start.",
+    id: "clock",
+    title: "Your day has a rhythm",
+    body: "Rewards change with the hour. Your multiplier shows on the reward screen.",
+    primary: "Start my first session",
   },
 ];
 
 export const ONBOARDING_KEY = (userId) => `zenith_onboarded_${userId}`;
 
-export default function OnboardingModal({
-  visible,
-  userId,
-  onClose,
-  navigation,
-}) {
+/** @param {{ step: string, accent: string, isCompact: boolean }} props */
+function StepArt({ step, accent, isCompact }) {
+  if (step === "welcome") return <LoopArt accent={accent} />;
+  if (step === "missions") return <StartArt accent={accent} />;
+  if (step === "skills") return <SkillsArt accent={accent} />;
+  const now = new Date();
+  return <DialArt accent={accent} hour={now.getHours() + now.getMinutes() / 60} size={isCompact ? 64 : 84} />;
+}
+
+// The first-run tour: four steps over the real Home screen. Mounted once at the navigator root
+// (see AppNavigator), as a plain View and not a Modal, so the screen behind can still scroll to
+// the part being pointed at.
+export default function OnboardingModal({ visible, userId, onClose, navigation }) {
   const { accentColor } = useTheme() || {};
-  const activeAccentColor = accentColor || COLORS.accent;
+  const accent = accentColor || COLORS.accent;
   const { refreshToken } = useUser() || {};
+  const { height: windowHeight } = useWindowDimensions();
+  const reduceMotion = useReducedMotionResolved();
+  const isCompact = windowHeight < COMPACT_BELOW_HEIGHT;
 
-  const [currentStepIndex, setCurrentStepIndex] = useState(0);
-  const [spotlight, setSpotlight]               = useState(null);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [spotlight, setSpotlight] = useState(/** @type {{ x: number, y: number, width: number, height: number } | null} */ (null));
+  const [cardTop, setCardTop] = useState(/** @type {number | null} */ (null));
 
-  const currentStep = STEPS[currentStepIndex];
-  const isLastStep  = currentStepIndex === STEPS.length - 1;
+  const step = STEPS[stepIndex];
+  const isLastStep = stepIndex === STEPS.length - 1;
+  const cardRef = useRef(/** @type {import("react").ComponentRef<typeof View> | null} */ (null));
 
-  // ── Drag card ────────────────────────────────────────────────────────────────
-  const cardDragPosition = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const cardFade = useRef(new Animated.Value(0)).current;
+  const stepFade = useRef(new Animated.Value(1)).current;
+  const ringFade = useRef(new Animated.Value(0)).current;
 
-  const dragHandler = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder:  () => true,
-      onPanResponderGrant: () => {
-        cardDragPosition.extractOffset();
-      },
-      onPanResponderMove: Animated.event(
-        [null, { dx: cardDragPosition.x, dy: cardDragPosition.y }],
-        { useNativeDriver: false }
-      ),
-      onPanResponderRelease: () => {
-        cardDragPosition.flattenOffset();
-      },
-    })
-  ).current;
-
-  // ── Step change: reset drag, scroll, measure spotlight ───────────────────────
-  useEffect(() => {
-    if (!visible) return;
-
-    cardDragPosition.setValue({ x: 0, y: 0 });
-    cardDragPosition.setOffset({ x: 0, y: 0 });
-    setSpotlight(null);
-
-    // ── Cross-tab spotlight (Shop, Profile steps) ──────────────────────────
-    // Navigation already happened in goToNextStep / goToPreviousStep.
-    // We just need to wait for the other screen to settle, then measure.
-    if (currentStep.crossTabSpotlightKey) {
-      const crossTabTimer = setTimeout(() => {
-        const targetRef = onboardingRefs[currentStep.crossTabSpotlightKey];
-        if (!targetRef?.current) return;
-
-        const measure = () => {
-          targetRef.current.measureInWindow((screenX, screenY, elementWidth, elementHeight) => {
-            if (elementWidth === 0 || elementHeight === 0) return;
-            setSpotlight({
-              x:      screenX,
-              y:      screenY,
-              width:  elementWidth,
-              height: Math.min(elementHeight, currentStep.maxSpotlightHeight ?? MAX_SPOTLIGHT_HEIGHT),
-            });
-          });
-        };
-
-        // Some cross-tab targets (e.g. Neural Clock on Settings) sit below the fold on
-        // fresh navigation. If the step declares a scroll ref + Y offset, center the
-        // target at 50% screen height first so it's fully visible before measuring.
-        const scrollRef = currentStep.crossTabScrollKey  && onboardingRefs[currentStep.crossTabScrollKey];
-        const targetY    = currentStep.crossTabScrollYKey && onboardingRefs[currentStep.crossTabScrollYKey]?.current;
-
-        if (scrollRef?.current && targetY != null) {
-          scrollRef.current.scrollTo({ y: Math.max(0, targetY - SCREEN_HEIGHT * 0.5), animated: true });
-          setTimeout(measure, SCROLL_SETTLE_DELAY);
-        } else {
-          measure();
-        }
-      }, SCROLL_SETTLE_DELAY + 200);
-
-      return () => clearTimeout(crossTabTimer);
-    }
-
-    // ── Dashboard spotlight (Home steps with scrollTo) ─────────────────────
-    if (!currentStep.scrollTo) return;
-
-    const targetScrollY = onboardingRefs.sectionYs.current?.[currentStep.scrollTo];
-    const dashboardScrollRef = onboardingRefs.dashboardScroll;
-    if (targetScrollY == null || !dashboardScrollRef?.current) return;
-
-    // scrollToCenter: true brings the section to vertical screen-center so
-    // there is room above it for the card. Used for tall sections like skills.
-    const scrollOffsetY = currentStep.scrollToCenter
-      ? Math.max(0, targetScrollY - SCREEN_HEIGHT * 0.5)
-      : Math.max(0, targetScrollY - 16);
-
-    dashboardScrollRef.current.scrollTo({ y: scrollOffsetY, animated: true });
-
-    const measureTimer = setTimeout(() => {
-      const targetRef = onboardingRefs[currentStep.scrollTo];
-      if (!targetRef?.current) return;
-
-      targetRef.current.measureInWindow((screenX, screenY, elementWidth, elementHeight) => {
-        if (elementWidth === 0 || elementHeight === 0) return;
-        setSpotlight({
-          x:      screenX,
-          y:      screenY,
-          width:  elementWidth,
-          height: Math.min(elementHeight, currentStep.maxSpotlightHeight ?? MAX_SPOTLIGHT_HEIGHT),
-        });
-      });
-    }, SCROLL_SETTLE_DELAY);
-
-    return () => clearTimeout(measureTimer);
-  }, [currentStepIndex, visible]);
-
-  // ── Navigation helpers ────────────────────────────────────────────────────────
-  // `navigation` is the root navigationRef (this component is mounted above every
-  // tab, not inside one, so it has no navigation prop of its own — see AppNavigator).
-  // navigateTo targets (currently just "Settings") live inside the nested MoreStack,
-  // not as a top-level tab — route through "More" so it can resolve the screen.
-  function navigateForStep(step) {
-    if (!navigation?.isReady?.()) return;
-    if (step.navigateTo) {
-      navigation.navigate("More", { screen: step.navigateTo });
-    } else {
-      navigation.navigate("Home");
-    }
-  }
-
-  // Remembered on the phone (instant, works offline) and on the account, so a
-  // reinstall or a new device does not replay it. The account write is
-  // best-effort: the app also backfills it on the next launch.
-  const rememberOnboardingDone = async () => {
-    await AsyncStorage.setItem(ONBOARDING_KEY(userId), "1");
-    refreshToken().then(markOnboardingComplete).catch(() => {});
-  };
-
-  const goToNextStep = async () => {
-    if (isLastStep) {
-      await rememberOnboardingDone();
-      if (navigation?.isReady?.()) navigation.navigate("Home");
-      onClose();
+  // Fades for the card once, then for each new step's words and for the ring when it lands.
+  const fade = (value, duration) => {
+    if (reduceMotion) {
+      value.setValue(1);
       return;
     }
-    navigateForStep(STEPS[currentStepIndex + 1]);
-    setCurrentStepIndex(index => index + 1);
+    value.setValue(0);
+    Animated.timing(value, { toValue: 1, duration, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
   };
 
-  const goToPreviousStep = () => {
+  useEffect(() => {
+    if (visible && reduceMotion !== null) fade(cardFade, CARD_FADE_MS);
+  }, [visible, reduceMotion]);
+
+  useEffect(() => {
+    if (!visible || stepIndex === 0 || reduceMotion === null) return;
+    fade(stepFade, STEP_FADE_MS);
+  }, [stepIndex]);
+
+  useEffect(() => {
+    if (spotlight) fade(ringFade, RING_FADE_MS);
+  }, [spotlight]);
+
+  useEffect(() => {
+    if (visible) AccessibilityInfo.announceForAccessibility(`${step.title}. Step ${stepIndex + 1} of ${STEPS.length}`);
+  }, [visible, stepIndex]);
+
+  // Scroll Home to the part this step points at, then measure it. If it cannot be found or
+  // measured, the card simply shows over the full dimmer.
+  useEffect(() => {
     setSpotlight(null);
-    navigateForStep(STEPS[currentStepIndex - 1]);
-    setCurrentStepIndex(index => index - 1);
+    if (!visible || !step.spotlight) return undefined;
+
+    const sectionY = onboardingRefs.sectionYs.current?.[step.spotlight];
+    const homeScroll = onboardingRefs.dashboardScroll;
+    if (sectionY == null || !homeScroll?.current) return undefined;
+    homeScroll.current.scrollTo({ y: Math.max(0, sectionY - 16), animated: true });
+
+    const timer = setTimeout(() => {
+      onboardingRefs[step.spotlight]?.current?.measureInWindow((x, y, width, height) => {
+        if (width > 0 && height > 0) setSpotlight({ x, y, width, height });
+      });
+    }, SCROLL_SETTLE_DELAY);
+    return () => clearTimeout(timer);
+  }, [stepIndex, visible]);
+
+  const goHome = () => {
+    if (navigation?.isReady?.()) navigation.navigate("Home");
   };
 
-  const skipOnboarding = async () => {
-    await rememberOnboardingDone();
-    if (navigation?.isReady?.()) navigation.navigate("Home");
+  // Remembered on the phone (instant, works offline) and on the account, so a reinstall or a
+  // new device does not replay it. The account write is best-effort: the app also backfills it
+  // on the next launch.
+  const finish = async () => {
+    await AsyncStorage.setItem(ONBOARDING_KEY(userId), "1");
+    refreshToken().then(markOnboardingComplete).catch(() => {});
+    goHome();
     onClose();
   };
 
-  // ── Card container position ───────────────────────────────────────────────────
-  // The container is always absoluteFill so the card remains touchable after
-  // being dragged anywhere. The card's starting position is driven by padding.
-  //
-  // Priority:
-  //   1. Fits below the spotlight → place below
-  //   2. Fits above the spotlight → place above
-  //   3. Neither fits (e.g. huge element near top) → pin to top-center
-  /** @returns {import("react-native").ViewStyle} */
-  function getCardContainerStyle() {
-    if (!spotlight) {
-      return styles.cardContainerCentered;
+  const next = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (isLastStep) {
+      finish();
+      return;
     }
+    goHome();
+    setStepIndex(index => index + 1);
+  };
 
-    const cardTopIfBelow = spotlight.y + spotlight.height + SPOTLIGHT_PADDING + 16;
-    const belowFits      = cardTopIfBelow + ESTIMATED_CARD_HEIGHT < SCREEN_HEIGHT - 20;
+  const back = () => {
+    goHome();
+    setStepIndex(index => index - 1);
+  };
 
-    if (belowFits) {
-      return {
-        ...ABSOLUTE_FILL,
-        justifyContent:    "flex-start",
-        alignItems:        "center",
-        paddingTop:        cardTopIfBelow,
-        paddingHorizontal: 16,
-      };
-    }
-
-    const cardBottomPadding = SCREEN_HEIGHT - spotlight.y + SPOTLIGHT_PADDING + 16;
-    const cardTopIfAbove    = SCREEN_HEIGHT - cardBottomPadding - ESTIMATED_CARD_HEIGHT;
-    const aboveFits         = cardTopIfAbove >= 50;
-
-    if (aboveFits) {
-      return {
-        ...ABSOLUTE_FILL,
-        justifyContent:    "flex-end",
-        alignItems:        "center",
-        paddingBottom:     cardBottomPadding,
-        paddingHorizontal: 16,
-      };
-    }
-
-    // Neither fits cleanly — pin the card to the top of the screen,
-    // floating above the spotlighted element.
-    return {
-      ...ABSOLUTE_FILL,
-      justifyContent:    "flex-start",
-      alignItems:        "center",
-      paddingTop:        50,
-      paddingHorizontal: 16,
-    };
-  }
-
-  // ── Overlay ───────────────────────────────────────────────────────────────────
-  // Without spotlight: full-screen dim.
-  // With spotlight: four dim panels around a transparent cutout + glowing ring.
-  // All Views use pointerEvents="none" so scroll gestures pass through to
-  // whichever screen is behind the overlay.
-  function renderOverlay() {
-    if (!spotlight) {
-      return <View style={styles.fullScreenDim} pointerEvents="none" />;
-    }
-
-    const spotlightTop    = spotlight.y - SPOTLIGHT_PADDING;
-    const spotlightLeft   = spotlight.x - SPOTLIGHT_PADDING;
-    const spotlightRight  = spotlight.x + spotlight.width  + SPOTLIGHT_PADDING;
-    const spotlightBottom = spotlight.y + spotlight.height + SPOTLIGHT_PADDING;
-    const spotlightWidth  = spotlight.width  + SPOTLIGHT_PADDING * 2;
-    const spotlightHeight = spotlight.height + SPOTLIGHT_PADDING * 2;
-
-    return (
-      <>
-        <View pointerEvents="none" style={[styles.dimPanel, {
-          top: 0, left: 0, right: 0,
-          height: Math.max(0, spotlightTop),
-        }]} />
-        <View pointerEvents="none" style={[styles.dimPanel, {
-          top: spotlightBottom, left: 0, right: 0, bottom: 0,
-        }]} />
-        <View pointerEvents="none" style={[styles.dimPanel, {
-          top:    spotlightTop,
-          left:   0,
-          width:  Math.max(0, spotlightLeft),
-          height: spotlightHeight,
-        }]} />
-        <View pointerEvents="none" style={[styles.dimPanel, {
-          top:    spotlightTop,
-          left:   spotlightRight,
-          right:  0,
-          height: spotlightHeight,
-        }]} />
-        <View pointerEvents="none" style={[styles.spotlightRing, {
-          top:         spotlightTop,
-          left:        spotlightLeft,
-          width:       spotlightWidth,
-          height:      spotlightHeight,
-          borderColor: activeAccentColor,
-          shadowColor: activeAccentColor,
-        }]} />
-      </>
-    );
-  }
-
-  // ── Shared card content ───────────────────────────────────────────────────────
-  function renderCardContent() {
-    return (
-      <View style={styles.card}>
-        <View style={styles.dragHandle} />
-
-        <TouchableOpacity style={styles.skipButton} onPress={skipOnboarding}>
-          <Text style={styles.skipText}>Skip</Text>
-        </TouchableOpacity>
-
-        <View style={styles.stepIconArea}>
-          {currentStep.id === "welcome" ? (
-            <TamiroMark color={activeAccentColor} size={36} />
-          ) : (
-            <Ionicons name={/** @type {import("../types").IoniconName} */ (currentStep.icon)} size={32} color={activeAccentColor} />
-          )}
-        </View>
-        <Text style={styles.stepTitle}>{currentStep.title}</Text>
-        <Text style={styles.stepBody}>{currentStep.body}</Text>
-
-        <View style={styles.progressDots}>
-          {STEPS.map((_, dotIndex) => (
-            <View
-              key={dotIndex}
-              style={[
-                styles.dot,
-                dotIndex === currentStepIndex && { backgroundColor: activeAccentColor, width: 18 },
-                dotIndex <  currentStepIndex  && { backgroundColor: activeAccentColor + "88" },
-              ]}
-            />
-          ))}
-        </View>
-
-        <View style={styles.navigationRow}>
-          {currentStepIndex > 0 && (
-            <TouchableOpacity style={styles.backButton} onPress={goToPreviousStep}>
-              <Text style={styles.backText}>← Back</Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity
-            style={[styles.nextButton, { backgroundColor: activeAccentColor }]}
-            onPress={goToNextStep}
-          >
-            <Text style={styles.nextText}>{isLastStep ? "Let's go" : "Next →"}</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  }
-
-  function renderDraggableCard() {
-    return (
-      <Animated.View
-        style={{ transform: cardDragPosition.getTranslateTransform() }}
-        {...dragHandler.panHandlers}
-      >
-        {renderCardContent()}
-      </Animated.View>
-    );
-  }
+  const measureCard = () => cardRef.current?.measureInWindow((_x, y) => setCardTop(y));
 
   if (!visible) return null;
 
-  // Mounted once at the navigator root, above the whole tab navigator (see
-  // AppNavigator's RootStack), so this plain absoluteFill View sits above
-  // whichever tab is currently focused — no native <Modal> needed, which
-  // means the screen underneath (Dashboard or Settings) keeps receiving
-  // scroll gestures the whole time (pointerEvents="none" on the dim panels
-  // passes everything but the card itself straight through).
+  // The ring runs on under the card if the part it frames is taller than the room above it.
+  let ring = null;
+  if (spotlight) {
+    const top = spotlight.y - SPOTLIGHT_PADDING;
+    const wanted = spotlight.height + SPOTLIGHT_PADDING * 2;
+    const room = cardTop === null ? wanted : Math.max(0, cardTop - CARD_GAP - top);
+    ring = { top, left: spotlight.x - SPOTLIGHT_PADDING, width: spotlight.width + SPOTLIGHT_PADDING * 2, height: Math.min(wanted, room) };
+  }
+
   return (
-    <View style={ABSOLUTE_FILL} pointerEvents="box-none">
-      {renderOverlay()}
-      <View style={getCardContainerStyle()} pointerEvents="box-none">
-        {renderDraggableCard()}
+    <Animated.View style={[StyleSheet.absoluteFill, { opacity: cardFade }]} pointerEvents="box-none" accessibilityViewIsModal>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {ring ? (
+          <>
+            <View style={[styles.dim, { top: 0, left: 0, right: 0, height: Math.max(0, ring.top) }]} />
+            <View style={[styles.dim, { top: ring.top + ring.height, left: 0, right: 0, bottom: 0 }]} />
+            <View style={[styles.dim, { top: ring.top, left: 0, width: Math.max(0, ring.left), height: ring.height }]} />
+            <View style={[styles.dim, { top: ring.top, left: ring.left + ring.width, right: 0, height: ring.height }]} />
+            <Animated.View testID="tour-ring" style={[styles.ring, ring, { borderColor: accent, shadowColor: accent, opacity: ringFade }]} />
+          </>
+        ) : (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: SURFACE.overlay }]} />
+        )}
       </View>
-    </View>
+
+      {/* A step that points at something keeps its card at the bottom from the start, so nothing
+          jumps when the measurement lands. */}
+      <SafeAreaView style={[styles.column, step.spotlight ? styles.atBottom : styles.centred]} pointerEvents="box-none">
+        <View ref={cardRef} onLayout={measureCard}>
+          <PopupCard gutter={16} maxWidth={380} style={{ maxHeight: windowHeight * 0.7 }}>
+            <View style={styles.topRow}>
+              <Text style={styles.count} maxFontSizeMultiplier={1.2}>{`${stepIndex + 1} of ${STEPS.length}`}</Text>
+              <AppButton label="Skip tour" variant="quiet" onPress={finish} style={styles.skip} />
+            </View>
+
+            <Animated.View style={[styles.stepHolder, { opacity: stepFade }]}>
+              <ScrollView contentContainerStyle={styles.step} showsVerticalScrollIndicator={false}>
+                <StepArt step={step.id} accent={accent} isCompact={isCompact} />
+                <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.25}>{step.title}</Text>
+                <Text style={styles.body} maxFontSizeMultiplier={1.25}>{step.body}</Text>
+
+                {step.id === "clock" && NEURAL_CLOCK_ROWS.map(row => (
+                  <View key={row.name} style={styles.clockRow} accessible accessibilityLabel={`${row.time}, ${row.name}, ${row.effect}`}>
+                    <View style={[styles.clockBar, { backgroundColor: row.color }]} />
+                    <Text style={styles.clockTime} maxFontSizeMultiplier={1.2}>{row.time}</Text>
+                    <Text style={styles.clockName} maxFontSizeMultiplier={1.2}>{row.name}</Text>
+                    <Text style={styles.clockEffect} maxFontSizeMultiplier={1.2}>{row.effect}</Text>
+                  </View>
+                ))}
+              </ScrollView>
+            </Animated.View>
+
+            <View style={styles.buttons}>
+              {stepIndex > 0 && <AppButton label="Back" variant="quiet" onPress={back} />}
+              <View style={styles.primary}>
+                <AppButton
+                  label={step.primary}
+                  accessibilityLabel={`${step.primary}, step ${stepIndex + 1} of ${STEPS.length}`}
+                  onPress={next}
+                />
+              </View>
+            </View>
+
+            {/* Position and width show the progress, not colour alone; the count above says it in words. */}
+            <View style={styles.progress} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              {STEPS.map((item, index) => (
+                <View
+                  key={item.id}
+                  style={[
+                    styles.segment,
+                    index < stepIndex && { backgroundColor: accent },
+                    index === stepIndex && { backgroundColor: accent, width: 24 },
+                  ]}
+                />
+              ))}
+            </View>
+          </PopupCard>
+        </View>
+      </SafeAreaView>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  fullScreenDim: {
-    ...ABSOLUTE_FILL,
-    backgroundColor: "rgba(0,0,0,0.75)",
-  },
+  dim:  { position: "absolute", backgroundColor: SURFACE.overlay },
+  ring: { position: "absolute", borderWidth: 2, borderRadius: 14, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.9, shadowRadius: 14 },
 
-  dimPanel: {
-    position:        "absolute",
-    backgroundColor: "rgba(0,0,0,0.75)",
-  },
+  column:   { flex: 1 },
+  atBottom: { justifyContent: "flex-end", paddingBottom: 16 },
+  centred:  { justifyContent: "center" },
 
-  spotlightRing: {
-    position:      "absolute",
-    borderWidth:   2,
-    borderRadius:  14,
-    shadowOffset:  { width: 0, height: 0 },
-    shadowOpacity: 0.9,
-    shadowRadius:  14,
-    elevation:     10,
-  },
+  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginVertical: -8 },
+  count:  { color: COLORS.textSoft, fontSize: 12, fontFamily: FONTS.mono },
+  skip:   { marginRight: -12 },
 
-  cardContainerCentered: {
-    ...ABSOLUTE_FILL,
-    alignItems:     "center",
-    justifyContent: "center",
-    padding:        24,
-  },
+  stepHolder: { flexShrink: 1 },
+  step:       { gap: 12 },
+  title:      { color: COLORS.white, fontSize: 22, fontFamily: FONTS.black },
+  body:       { color: COLORS.textSoft, fontSize: 16, lineHeight: 24, fontFamily: FONTS.regular },
 
-  card: {
-    width:           Math.min(SCREEN_WIDTH - 48, 360),
-    backgroundColor: COLORS.surface,
-    borderWidth:     1,
-    borderColor:     COLORS.border,
-    borderRadius:    16,
-    padding:         28,
-    gap:             14,
-  },
+  clockRow:    { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 32 },
+  clockBar:    { width: 3, height: 26, borderRadius: 2 },
+  clockTime:   { width: 96, color: COLORS.white, fontSize: 12, fontFamily: FONTS.mono },
+  clockName:   { flex: 1, color: COLORS.white, fontSize: 14, fontFamily: FONTS.semiBold },
+  clockEffect: { color: COLORS.textSoft, fontSize: 13, fontFamily: FONTS.regular },
 
-  dragHandle: {
-    alignSelf:       "center",
-    width:           36,
-    height:          4,
-    borderRadius:    2,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    marginBottom:    4,
-  },
+  buttons: { flexDirection: "row", alignItems: "center", gap: 8 },
+  primary: { flex: 1 },
 
-  skipButton: { alignSelf: "flex-end" },
-  skipText:   { color: COLORS.textMuted, fontSize: 13 },
-
-  stepIconArea: { height: 36, alignItems: "center", justifyContent: "center" },
-  stepTitle: { color: COLORS.text,      fontSize: 20, fontFamily: FONTS.bold, textAlign: "center" },
-  stepBody:  { color: COLORS.textMuted, fontSize: 14, lineHeight: 22,         textAlign: "center" },
-
-  progressDots: {
-    flexDirection:  "row",
-    justifyContent: "center",
-    gap:            6,
-    marginTop:      4,
-  },
-  dot: {
-    width:           6,
-    height:          6,
-    borderRadius:    3,
-    backgroundColor: COLORS.border,
-  },
-
-  navigationRow: { flexDirection: "row", justifyContent: "flex-end", gap: 10 },
-  backButton:    { padding: 10 },
-  backText:      { color: COLORS.textMuted, fontSize: 14 },
-  nextButton:    { borderRadius: 8, paddingHorizontal: 20, paddingVertical: 10 },
-  nextText:      { color: COLORS.bg, fontFamily: FONTS.bold, fontSize: 14 },
+  progress: { flexDirection: "row", justifyContent: "center", gap: 6 },
+  segment:  { width: 12, height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.4)" },
 });

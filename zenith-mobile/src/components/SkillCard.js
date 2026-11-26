@@ -1,34 +1,67 @@
 import React, { useEffect, useRef } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Easing } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import SkillIcon from "./SkillIcon";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
-import { RADIUS, SURFACE } from "../constants/layout";
+import { SKILL_CARD } from "../constants/layout";
 import { skillCardLook, prestigeButtonColor } from "../utils/skillCardLook";
+import { popupCardColor } from "../utils/popupCardColor";
+import { tintOnto } from "../utils/tintOnto";
 import { toRoman } from "../utils/toRoman";
 
-// What the card looks like (border, dimmed or not, the skill's color) is decided in
-// utils/skillCardLook.js; this only paints it. The skill's own color goes on the glyph
-// and the bar so twelve cards can be told apart at a glance. Every card sits on the same
-// dark surface because that is what keeps white text readable on every sky.
+const LONGEST_ROMAN = 4;
+// The glyph is a little smaller on a hollow tile, and again inside the prestige ring.
+const GLYPH_SIZE = { solid: 30, hollow: 28, ringed: 26, ready: 30 };
+
+// "III", but 38 rather than XXXVIII, so the mark never squeezes the level beside it.
+function prestigeMarkFor(prestigeLevel) {
+  const roman = toRoman(prestigeLevel);
+  return roman.length > LONGEST_ROMAN ? String(prestigeLevel) : roman;
+}
+
+// The square holding the skill's glyph. How it is built says what state the skill is in.
+function IconTile({ skillName, look, readyFill = null }) {
+  if (readyFill) {
+    return (
+      <View style={[styles.tile, { backgroundColor: COLORS.onAccent }]}>
+        <SkillIcon skill={skillName} size={GLYPH_SIZE.ready} color={readyFill} />
+      </View>
+    );
+  }
+  if (look.isPrestiged) {
+    return (
+      <View style={[styles.tile, styles.prestigeRing]}>
+        <View style={[styles.ringedTile, { backgroundColor: look.color }]}>
+          <SkillIcon skill={skillName} size={GLYPH_SIZE.ringed} color={COLORS.onAccent} />
+        </View>
+      </View>
+    );
+  }
+  const isHollow = look.tile === "hollow";
+  return (
+    <View style={[styles.tile, isHollow ? [styles.hollowTile, { borderColor: look.color }] : { backgroundColor: look.color }]}>
+      <SkillIcon skill={skillName} size={isHollow ? GLYPH_SIZE.hollow : GLYPH_SIZE.solid} color={isHollow ? look.color : COLORS.onAccent} />
+    </View>
+  );
+}
+
+// What the card looks like is decided in utils/skillCardLook.js; this only paints it. Each
+// card is opaque and carries its skill's colour, so twelve cards can be told apart before
+// anything is read and no sky behind them can lower their contrast.
 export default function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = COLORS.accent }) {
-  const currentLevel     = skill.current_level ?? 0;
-  const currentXP        = skill.current_xp ?? 0;
-  const nextLevelXP      = Math.max(skill.next_level_xp ?? 100, 1);
-  const prestigeLevel    = skill.prestige_level ?? 0;
-  const displayName      = (skill.skill_name || "").toUpperCase();
+  const currentLevel  = skill.current_level ?? 0;
+  const currentXP     = skill.current_xp ?? 0;
+  const nextLevelXP   = Math.max(skill.next_level_xp ?? 100, 1);
+  const skillName     = skill.skill_name || "";
 
   const look = skillCardLook({
     skill,
-    skillColor:    SKILL_COLORS[displayName],
+    skillColor:    SKILL_COLORS[skillName.toUpperCase()],
     fallbackColor: accentColor,
     previewXP,
   });
-  // Resolve and Recovery have colors that read as this app's error red and ELITE gold,
-  // so their Prestige button uses the theme accent instead. Everything else on the card
-  // keeps look.color.
-  const prestigeColor = prestigeButtonColor(look.color, accentColor);
 
   const progressPercent  = Math.min((currentXP / nextLevelXP) * 100, 100);
   // The projected bar is a live, ticking in-session estimate (updates every 10s
@@ -58,123 +91,123 @@ export default function SkillCard({ skill, onPrestige, previewXP = 0, accentColo
   }, [progressPercent]);
 
   const fillWidth = fillAnimation.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] });
+  const mark      = look.isPrestiged ? prestigeMarkFor(look.prestigeLevel) : null;
 
-  // A screen reader hears the skill, its level and prestige count in digits (it may spell
-  // "II" as two letters), and how far along the bar is. On a ready card the button is its
-  // own stop, so only the header is grouped.
-  const summary = `${skill.skill_name}, level ${currentLevel}${look.isPrestiged ? `, prestige ${prestigeLevel}` : ""}`;
-  const groupProps = look.isReady
-    ? {}
-    : { accessible: true, accessibilityLabel: `${summary}, ${Math.round(progressPercent)} percent to the next level` };
-  const headerProps = look.isReady
-    ? { accessible: true, accessibilityLabel: `${summary}, ready to prestige` }
-    : {};
+  const name = (color) => (
+    <Text style={[styles.skillName, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.15}>
+      {skillName}
+    </Text>
+  );
+
+  // A ready skill is one button, filled edge to edge. Resolve and Recovery have colours that
+  // read as this app's error red and ELITE gold, so theirs takes the theme accent.
+  if (look.isReady) {
+    const readyFill = prestigeButtonColor(look.color, accentColor);
+    const prestigeBefore = look.isPrestiged ? ` Prestige ${look.prestigeLevel}.` : "";
+    return (
+      <TouchableOpacity
+        style={[styles.card, { backgroundColor: readyFill, borderColor: SKILL_CARD.readyBorder }]}
+        onPress={() => onPrestige(skill.skill_name)}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={`Prestige ${skillName}`}
+        accessibilityHint={`Level 99.${prestigeBefore} Opens a confirmation. ${skillName} goes back to level 1 and gains a permanent XP bonus.`}
+      >
+        <IconTile skillName={skillName} look={look} readyFill={readyFill} />
+        <View style={styles.textBlock}>
+          {name(COLORS.onAccent)}
+          <View style={styles.levelRow}>
+            <Text style={[styles.levelText, { color: COLORS.onAccent }]} numberOfLines={1}>
+              LVL <Text style={[styles.levelNumber, { color: COLORS.onAccent }]}>{currentLevel}</Text>
+            </Text>
+            {mark && (
+              <View style={styles.markChip}>
+                <Text style={styles.prestigeMark} numberOfLines={1}>{mark}</Text>
+              </View>
+            )}
+          </View>
+          <View style={styles.prestigeLine}>
+            <Text style={styles.prestigeLabel} maxFontSizeMultiplier={1.15}>Prestige</Text>
+            <Ionicons name="chevron-forward" size={13} color={COLORS.onAccent} />
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  }
+
+  const surface = popupCardColor(accentColor);
+  const prestigeSpoken = look.isPrestiged ? `, prestige ${look.prestigeLevel}` : "";
+  const summary = look.isUntrained
+    ? `${skillName}, level ${currentLevel}, not trained yet`
+    : `${skillName}, level ${currentLevel}${prestigeSpoken}, ${Math.round(progressPercent)} percent to the next level`;
 
   return (
     <View
-      style={[skillCardStyles.card, { borderColor: look.borderColor, borderWidth: look.borderWidth }]}
-      {...groupProps}
+      style={[styles.card, {
+        backgroundColor: look.isUntrained ? surface : tintOnto(surface, look.color, SKILL_CARD.skillTint),
+        borderColor:     SKILL_CARD.border,
+      }]}
+      accessible
+      accessibilityLabel={summary}
     >
-      <View style={skillCardStyles.headerRow} {...headerProps}>
-        {/* Only the glyph is dimmed on an untrained skill, never the name, so the text
-            keeps its contrast. The lit tile belongs to the ready state alone. */}
-        <View style={[
-          skillCardStyles.glyphSlot,
-          look.isReady && { backgroundColor: look.color, borderRadius: 9 },
-          { opacity: look.iconOpacity },
-        ]}>
-          <SkillIcon skill={skill.skill_name} size={look.isReady ? 18 : 22} color={look.isReady ? COLORS.onAccent : look.color} />
-        </View>
-
-        <View style={skillCardStyles.textBlock}>
-          <Text
-            style={skillCardStyles.skillName}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.85}
-            maxFontSizeMultiplier={1.15}
-          >
-            {displayName}
+      <IconTile skillName={skillName} look={look} />
+      <View style={styles.textBlock}>
+        {name(COLORS.white)}
+        <View style={styles.levelRow}>
+          <Text style={styles.levelText} numberOfLines={1}>
+            LVL <Text style={styles.levelNumber}>{currentLevel}</Text>
           </Text>
-          <View style={skillCardStyles.levelRow}>
-            <Text style={skillCardStyles.levelText} numberOfLines={1}>
-              LVL <Text style={skillCardStyles.levelNumber}>{currentLevel}</Text>
-            </Text>
-            {look.isPrestiged && (
-              <Text style={skillCardStyles.prestigeMark} numberOfLines={1}>{toRoman(prestigeLevel)}</Text>
-            )}
-          </View>
+          {mark && <Text style={styles.prestigeMark} numberOfLines={1}>{mark}</Text>}
+        </View>
+        <View style={[styles.progressTrack, look.isUntrained ? styles.emptyTrack : styles.filledTrack]}>
+          {projectedPercent > progressPercent && (
+            <View style={[styles.progressProjected, { width: `${projectedPercent}%` }]} />
+          )}
+          <Animated.View style={[styles.progressFill, { width: fillWidth, backgroundColor: look.color }]} />
         </View>
       </View>
-
-      {look.isReady ? (
-        <TouchableOpacity
-          style={[skillCardStyles.prestigeButton, { backgroundColor: prestigeColor }]}
-          onPress={() => onPrestige(skill.skill_name)}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel={`Prestige ${skill.skill_name}`}
-          accessibilityHint={`Opens a confirmation. ${skill.skill_name} goes back to level 1 and gains a permanent XP bonus.`}
-        >
-          <Text style={skillCardStyles.prestigeButtonLabel}>Prestige</Text>
-        </TouchableOpacity>
-      ) : (
-        <View style={skillCardStyles.progressTrack}>
-          {projectedPercent > progressPercent && (
-            <View style={[skillCardStyles.progressProjected, { width: `${projectedPercent}%` }]} />
-          )}
-          <Animated.View style={[
-            skillCardStyles.progressFill,
-            { width: fillWidth, backgroundColor: look.color },
-          ]} />
-        </View>
-      )}
     </View>
   );
 }
 
-const skillCardStyles = StyleSheet.create({
+const styles = StyleSheet.create({
   card: {
-    width:           "48.5%",
-    borderRadius:    RADIUS.medium,
-    padding:         10,
-    backgroundColor: SURFACE.ceremony,
+    width:         "48.5%",
+    minHeight:     SKILL_CARD.minHeight,
+    flexDirection: "row",
+    alignItems:    "center",
+    gap:           10,
+    padding:       10,
+    borderRadius:  SKILL_CARD.radius,
+    borderWidth:   1,
   },
-  headerRow: { flexDirection: "row", alignItems: "center", gap: 10, height: 30 },
-  glyphSlot: { width: 30, height: 30, alignItems: "center", justifyContent: "center" },
-  textBlock: { flex: 1, minWidth: 0 },
+  tile: {
+    width:          SKILL_CARD.tile,
+    height:         SKILL_CARD.tile,
+    borderRadius:   12,
+    alignItems:     "center",
+    justifyContent: "center",
+  },
+  hollowTile:   { borderWidth: 1.5 },
+  prestigeRing: { borderRadius: 14, borderWidth: 2, borderColor: COLORS.gold },
+  ringedTile:   { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
 
-  skillName:   { fontFamily: FONTS.bold, fontSize: 12, lineHeight: 15, color: COLORS.white, letterSpacing: 0.2 },
-  levelRow:    { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: 15 },
+  textBlock:   { flex: 1, minWidth: 0 },
+  skillName:   { fontFamily: FONTS.bold, fontSize: 13, lineHeight: 15 },
+  levelRow:    { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 3 },
   levelText:   { flexShrink: 1, fontFamily: FONTS.mono, fontSize: 12, lineHeight: 15, color: COLORS.textSoft },
   levelNumber: { fontFamily: FONTS.monoBold, color: COLORS.white },
   // The level number resets on Prestige, this doesn't, so the achievement never reads as erased.
   prestigeMark: { marginLeft: 6, flexShrink: 0, fontFamily: FONTS.monoBold, fontSize: 12, lineHeight: 15, color: COLORS.gold },
+  // Gold needs a dark ground, which a filled card is not.
+  markChip: { borderRadius: 7, paddingRight: 6, backgroundColor: COLORS.onAccent },
 
-  progressTrack: {
-    height:          5,
-    marginTop:       9,
-    borderRadius:    3,
-    overflow:        "hidden",
-    backgroundColor: "rgba(0,0,0,0.35)",
-    borderWidth:     StyleSheet.hairlineWidth,
-    borderColor:     SURFACE.divider,
-  },
+  prestigeLine:  { flexDirection: "row", alignItems: "center", gap: 2 },
+  prestigeLabel: { color: COLORS.onAccent, fontFamily: FONTS.black, fontSize: 14, lineHeight: 18 },
+
+  progressTrack:     { height: 6, marginTop: 6, borderRadius: 3, overflow: "hidden" },
+  filledTrack:       { backgroundColor: SKILL_CARD.trackFill },
+  emptyTrack:        { borderWidth: 1, borderColor: SKILL_CARD.emptyTrackLine },
   progressFill:      { height: "100%", borderRadius: 3 },
-  progressProjected: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.18)" },
-
-  // The background is set per skill at the call site: the skill's own color, or the theme's
-  // accent for the two skills whose color reads as the error red or the ELITE gold. A solid
-  // fill with dark text, the same as every other solid button in the app. It has no glow and
-  // no motion: it can sit on the Dashboard for days, and the lit tile and the colored border
-  // already make a ready card stand out.
-  prestigeButton: {
-    marginTop:         10,
-    height:            44,
-    alignItems:        "center",
-    justifyContent:    "center",
-    borderRadius:      RADIUS.medium,
-    paddingHorizontal: 10,
-  },
-  prestigeButtonLabel: { color: COLORS.onAccent, fontFamily: FONTS.black, fontSize: 14 },
+  progressProjected: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.28)" },
 });

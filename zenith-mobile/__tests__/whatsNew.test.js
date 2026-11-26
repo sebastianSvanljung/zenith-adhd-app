@@ -1,7 +1,7 @@
-import { WHATS_NEW_RELEASES, LATEST_WHATS_NEW_VERSION, compareVersions, releasesToShow } from "../src/constants/whatsNew";
+import { WHATS_NEW_RELEASES, LATEST_WHATS_NEW_VERSION, compareVersions, whatsNewFor } from "../src/constants/whatsNew";
 
 const appConfig = require("../app.json");
-const ioniconGlyphs = require("@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/Ionicons.json");
+const { GLYPHS } = require("../src/constants/glyphs");
 
 // The popup that greets people after an update. These checks protect against the
 // ways a release can go wrong without anything failing loudly: shipping a version
@@ -27,13 +27,16 @@ describe("the What's New releases", () => {
     }
   });
 
-  it("uses only icon names that exist, since a wrong one would break the popup on launch", () => {
+  it("names only drawings that exist, so no line is left without its picture", () => {
     for (const release of WHATS_NEW_RELEASES) {
-      expect(ioniconGlyphs[release.icon]).toBeDefined();
       for (const point of release.points) {
-        expect(ioniconGlyphs[point.icon]).toBeDefined();
+        expect(GLYPHS[point.glyph]).toBeDefined();
       }
     }
+  });
+
+  it("uses no em dash in any line", () => {
+    expect(JSON.stringify(WHATS_NEW_RELEASES)).not.toMatch(/—/);
   });
 
   // Almost nobody reads a long launch popup, so the newest release is held to a few
@@ -49,27 +52,26 @@ describe("the What's New releases", () => {
 });
 
 describe("who is shown which release", () => {
-  it("shows someone on the previous version only the newest release", () => {
-    const shown = releasesToShow("1.6.1");
+  it("shows someone on the previous version the newest release, with nothing earlier", () => {
+    const news = whatsNewFor("1.7.0");
 
-    expect(shown.map(release => release.version)).toEqual(["1.7.0"]);
+    expect(news.release.version).toBe("1.8.0");
+    expect(news.missedCount).toBe(0);
   });
 
-  it("shows someone who skipped versions every release they missed, oldest first", () => {
-    const shown = releasesToShow("1.5.0");
+  it("shows someone who skipped versions only the newest, and counts the others", () => {
+    const news = whatsNewFor("1.5.0");
 
-    expect(shown.map(release => release.version)).toEqual(["1.6.0", "1.6.1", "1.7.0"]);
+    expect(news.release.version).toBe(LATEST_WHATS_NEW_VERSION);
+    expect(news.missedCount).toBe(WHATS_NEW_RELEASES.length - 1);
   });
 
   it("shows someone who has already seen the newest release nothing", () => {
-    expect(releasesToShow(LATEST_WHATS_NEW_VERSION)).toEqual([]);
+    expect(whatsNewFor(LATEST_WHATS_NEW_VERSION)).toBeNull();
   });
 
   it("shows only the newest release when there is no record, such as after a reinstall", () => {
-    const shown = releasesToShow(null);
-
-    expect(shown).toHaveLength(1);
-    expect(shown[0].version).toBe(LATEST_WHATS_NEW_VERSION);
+    expect(whatsNewFor(null)).toEqual({ release: WHATS_NEW_RELEASES[WHATS_NEW_RELEASES.length - 1], missedCount: 0 });
   });
 });
 

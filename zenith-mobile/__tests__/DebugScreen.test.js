@@ -56,7 +56,7 @@ jest.mock("../src/components/OnboardingModal", () => {
 });
 jest.mock("../src/components/WhatsNewModal", () => {
   const { Text: Label } = require("react-native");
-  return { __esModule: true, default: ({ releases }) => <Label>{`whats-new:${releases.length}`}</Label> };
+  return { __esModule: true, default: ({ release }) => <Label>{`whats-new:${release.version}`}</Label> };
 });
 jest.mock("../src/components/SkillPickerModal", () => {
   const { Text: Label } = require("react-native");
@@ -108,7 +108,7 @@ describe("DebugScreen level-up previews", () => {
     await render(<DebugScreen navigation={navigation} />);
 
     expect(screen.queryByTestId("rankup-scrim")).toBeNull();
-    expect(screen.queryByText("PRESTIGE READY")).toBeNull();
+    expect(screen.queryByTestId("skill99-scrim")).toBeNull();
   });
 
   it("opens the rank level-up modal", async () => {
@@ -156,10 +156,19 @@ describe("DebugScreen level-up previews", () => {
     }
   });
 
-  it("opens the level 99 modal", async () => {
+  it("opens the level 99 card", async () => {
     await openPreview("Skill at level 99");
 
-    expect(screen.getByText("PRESTIGE READY")).toBeTruthy();
+    expect(screen.getByLabelText("Vitality")).toBeTruthy();
+    expect(screen.getByText("+10% Vitality XP, Red Zone immunity and 3,500 credits")).toBeTruthy();
+  });
+
+  it("goes from the level 99 card to the Prestige sheet, sending nothing", async () => {
+    await openPreview("Skill at level 99, second prestige");
+
+    await fireEvent.press(screen.getByLabelText("Prestige now"));
+
+    expect(screen.getByText("Prestige Logic Flow?")).toBeTruthy();
   });
 
   it("closes the rank card when it is tapped, and can be opened again", async () => {
@@ -235,7 +244,7 @@ describe("DebugScreen overlays", () => {
 
   it("shows the last three releases in what's new", async () => {
     await openPreview("What's new");
-    expect(screen.getByText("whats-new:3")).toBeTruthy();
+    expect(screen.getByText("whats-new:1.8.0")).toBeTruthy();
   });
 
   it("opens the skill picker with a skill already chosen", async () => {
@@ -245,7 +254,7 @@ describe("DebugScreen overlays", () => {
 
   it("shows every kind of toast, then removes them", async () => {
     await openPreview("Notification toasts");
-    expect(screen.getByText("toasts:5")).toBeTruthy();
+    expect(screen.getByText("toasts:4")).toBeTruthy();
 
     await act(async () => { jest.advanceTimersByTime(6100); });
 

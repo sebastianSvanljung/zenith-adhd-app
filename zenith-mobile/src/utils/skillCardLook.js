@@ -9,16 +9,9 @@
 // prestige_level }. Every skill exists from day one at level 1 with 0 XP, so "never
 // trained" can only be read from what it has earned.
 
-const NEUTRAL_BORDER = "rgba(255,255,255,0.07)";
-
-// How visible the glyph is on a skill that has never been trained.
-const DIMMED_ICON_OPACITY = 0.4;
-
-// At this level a skill can be prestiged, and its card says so loudly: a solid icon
-// tile and a border in the skill's own color.
-const READY_LEVEL         = 99;
-const READY_BORDER_WIDTH  = 1.5;
-const NEUTRAL_BORDER_WIDTH = 1;
+// At this level a skill can be prestiged, and its card says so loudly: the whole card is
+// filled with colour.
+const READY_LEVEL = 99;
 
 // Level 1, no XP, and never prestiged. A prestiged skill is back at level 1 with 0 XP
 // too, but it earned its badge, so it is not "untrained".
@@ -38,21 +31,18 @@ function skillCardLook({ skill, skillColor, fallbackColor, previewXP = 0 }) {
   const color = skillColor ?? fallbackColor;
 
   // A first session on an untrained skill is already adding XP, so the card being
-  // worked on should not look asleep.
-  const isDimmed    = isUntrained(skill) && previewXP === 0;
-  const isReady     = (skill.current_level ?? 1) >= READY_LEVEL;
-  const prestige    = skill.prestige_level ?? 0;
-  const isPrestiged = prestige > 0;
+  // worked on takes the trained look at once.
+  const untrained = isUntrained(skill) && previewXP === 0;
+  const prestige  = skill.prestige_level ?? 0;
 
   return {
     color,
-    isDimmed,
-    isReady,
-    isPrestiged,
+    isUntrained:   untrained,
+    // Shape, not faintness, is what marks an untrained skill: its icon tile is an outline.
+    tile:          untrained ? "hollow" : "solid",
+    isReady:       (skill.current_level ?? 1) >= READY_LEVEL,
+    isPrestiged:   prestige > 0,
     prestigeLevel: prestige,
-    borderColor:   isReady ? color : NEUTRAL_BORDER,
-    borderWidth:   isReady ? READY_BORDER_WIDTH : NEUTRAL_BORDER_WIDTH,
-    iconOpacity:   isDimmed ? DIMMED_ICON_OPACITY : 1,
   };
 }
 

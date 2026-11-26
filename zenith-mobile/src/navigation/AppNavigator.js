@@ -36,7 +36,7 @@ import PlanMoment           from "../components/PlanMoment";
 import OnboardingModal, { ONBOARDING_KEY } from "../components/OnboardingModal";
 import WhatsNewModal        from "../components/WhatsNewModal";
 import LeaderboardWinCinematic from "../components/LeaderboardWinCinematic";
-import { LATEST_WHATS_NEW_VERSION, WHATS_NEW_KEY, releasesToShow } from "../constants/whatsNew";
+import { LATEST_WHATS_NEW_VERSION, WHATS_NEW_KEY, whatsNewFor } from "../constants/whatsNew";
 import { acknowledgeLeaderboardWin, markOnboardingComplete } from "../services/api";
 import { useTheme }         from "../context/ThemeContext";
 import { COLORS }           from "../constants/colors";
@@ -187,7 +187,7 @@ function AppTabs() {
 
 function RootStack() {
   const { user, fetchUser, refreshToken } = useUser() || {};
-  const { contracts, notifications, handleComplete, handleAbort, handlePause, handleResume } = useTasks();
+  const { contracts, notifications, dismissNotification, handleComplete, handleAbort, handlePause, handleResume } = useTasks();
   const activeContract = contracts?.[0] ?? null;
 
   // The win itself happens server-side, on a schedule, independent of the app
@@ -213,8 +213,8 @@ function RootStack() {
   // Lives here (not on DashboardScreen) so the overlay it drives can stay visible across tab
   // switches — see the OnboardingModal import above for why.
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const [showWhatsNew,   setShowWhatsNew]   = useState(false);
-  const [whatsNewReleases, setWhatsNewReleases] = useState([]);
+  const [whatsNew,       setWhatsNew]       = useState(null);
+  const showWhatsNew = whatsNew !== null;
   const introChecked = useRef(false);
   useEffect(() => {
     if (!user?.external_id || introChecked.current) return;
@@ -238,13 +238,19 @@ function RootStack() {
       // Everyone past onboarding lands here, so this is what tells them about
       // the versions they have not seen yet. Only recorded as seen when they
       // close the card, so an app killed mid-way shows it again next launch.
-      const releases = releasesToShow(await AsyncStorage.getItem(WHATS_NEW_KEY));
-      if (releases.length > 0) {
-        setWhatsNewReleases(releases);
-        setShowWhatsNew(true);
-      }
+      const news = whatsNewFor(await AsyncStorage.getItem(WHATS_NEW_KEY));
+      if (news) setWhatsNew(news);
     })();
   }, [user?.external_id]);
+
+  const closeWhatsNew = () => {
+    setWhatsNew(null);
+    AsyncStorage.setItem(WHATS_NEW_KEY, LATEST_WHATS_NEW_VERSION).catch(() => {});
+  };
+  const openReleaseNotes = () => {
+    closeWhatsNew();
+    if (navigationRef.isReady()) navigationRef.navigate(RELEASE_NOTES_SCREEN.name, RELEASE_NOTES_SCREEN.params);
+  };
 
   return (
     <>
@@ -258,7 +264,7 @@ function RootStack() {
         </SocialProvider>
       </ScheduledSessionProvider>
 
-      <NotificationToast notifications={notifications} />
+      <NotificationToast notifications={notifications} onDismiss={dismissNotification} />
 
       <OnboardingModal
         visible={showOnboarding}
@@ -269,11 +275,10 @@ function RootStack() {
 
       <WhatsNewModal
         visible={showWhatsNew}
-        releases={whatsNewReleases}
-        onClose={() => {
-          setShowWhatsNew(false);
-          AsyncStorage.setItem(WHATS_NEW_KEY, LATEST_WHATS_NEW_VERSION).catch(() => {});
-        }}
+        release={whatsNew?.release}
+        missedCount={whatsNew?.missedCount}
+        onClose={closeWhatsNew}
+        onSeeAll={openReleaseNotes}
       />
 
       {/* Gated behind onboarding/what's-new so at most one celebratory modal
@@ -307,7 +312,7 @@ function RootStack() {
               onPause={handlePause}
               onResume={handleResume}
             />
-            <NotificationToast notifications={notifications} />
+            <NotificationToast notifications={notifications} onDismiss={dismissNotification} announce={false} />
           </SolarBackdrop>
         </View>
       )}
@@ -328,7 +333,8 @@ const DASHBOARD_NOTIFICATIONS = new Set([
   "focus_together_reminder", "focus_together_start", "focus_together_rerolled",
 ]);
 const HOME_TAB = { name: "Tabs", params: { screen: "Home" } };
-const FOCUS_TOGETHER_SCREEN = { name: "More", params: { screen: "FocusTogether" } };
+const FOCUS_TOGETHER_SCREEN = { name: "More", params: { screen: "FocusTogether", initial: false } };
+const RELEASE_NOTES_SCREEN = { name: "More", params: { screen: "ReleaseNotes", initial: false } };
 
 export default function AppNavigator() {
   const { isSignedIn, isLoaded, signOut } = useAuth();

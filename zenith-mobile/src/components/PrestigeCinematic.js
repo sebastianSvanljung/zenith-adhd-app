@@ -1,61 +1,68 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated, Easing } from "react-native";
-import Svg, { Ellipse } from "react-native-svg";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Modal, View, Text, Pressable, ScrollView, TouchableOpacity, Animated, Easing,
+  StyleSheet, AccessibilityInfo, useWindowDimensions,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useAudioPlayer } from "expo-audio";
 import { useTheme } from "../context/ThemeContext";
-import { useReducedMotion } from "../hooks/useReducedMotion";
-import SkillIcon from "./SkillIcon";
+import { useReducedMotionResolved } from "../hooks/useReducedMotion";
+import { useShareWordmark } from "../hooks/useShareWordmark";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
+import { SURFACE } from "../constants/layout";
 import { CREDITS_ICON } from "../constants/currency";
-import { useShareWordmark } from "../hooks/useShareWordmark";
-import { toRoman } from "../utils/toRoman";
-import SparkBurst from "./SparkBurst";
+import { colorFor } from "../constants/achievementLook";
+import { PRESTIGE_LOOK as LOOK } from "../constants/prestigeLook";
+import { SKILL_MASTERED_LOOK } from "../constants/skillMasteredLook";
+import { prestigeSceneFor, sealText } from "../utils/prestigeScene";
+import { prestigeButtonColor } from "../utils/skillCardLook";
+import { tintOnto } from "../utils/tintOnto";
+import { timeTo, CHARGE_STARTS_AT_MS } from "../utils/rankArrivalMotion";
+import { CelebrationCard, CelebrationButton } from "./CelebrationCard";
+import LitDisc from "./LitDisc";
+import NumberRoll from "./NumberRoll";
+import ChargeRing from "./ChargeRing";
+import RankSparks from "./RankSparks";
+import LetterRise from "./LetterRise";
+import SkillIcon from "./SkillIcon";
+import LaurelBranch, { LAUREL_AREA_SHARE } from "./LaurelBranch";
+import AchievementMedallion from "./AchievementMedallion";
+import { RankBackdrop, RankBloom, SparkleStars } from "./RankBackdrop";
 
-// Prestige (a skill hitting level 99) is the single rarest thing the app can show
-// someone — rarer than a Mythic drop, which anyone can roll on any session. This
-// screen is built to read as bigger than that: everything below is sized past the
-// Mythic numbers in DropReveal.js (22 sparks vs. Mythic's 14, three haptic pulses
-// vs. two, a longer suspense build), plus two things loot doesn't do at all — a
-// full-screen color flash at the reveal instant, and shockwave rings behind the
-// number. No new dependency: same Animated/expo-haptics/expo-audio this app
-// already ships.
-const CHARGE_MS   = 1300; // longer than Mythic's 1000ms suspense — this is the bigger moment
-const STAGE_SIZE   = 176; // the ring/spark/numeral stage, same pattern as DropReveal's stage
-const RING_SIZE     = 96;
-const BURST = { sparkCount: 22, sparkDistance: 140, burstDuration: 1050 };
-// Three Heavy impacts, one more than Mythic's two, in ms after the reveal. They sit on
-// the beats of the sound, whose loudest moment is the reveal itself.
-const HAPTIC_PULSE_DELAYS_MS = [340, 680, 1000];
-// The sound is loudest 1.09 s in, so it starts this long after the card opens and
-// peaks at the reveal (CHARGE_MS later than the open).
-const SOUND_STARTS_AFTER_MS = 210;
-const ROW_STAGGER_MS = 140;
-const ROW_FADE_MS    = 260;
-const CREDIT_COUNT_MS = 650;
+const REDUCED_FADE_MS      = 150;
+const CARD_RISE            = 24;
+const ROW_RISE             = 6;
+const ROW_FADE_MS          = 220;
+const FLIP_MS              = 240;
+const POP_MS               = 90;
+const LAUREL_TURN_DEGREES  = 26;
+const GOLD_RING_SCALE      = 2.2;
+const SECOND_RING_SCALE    = 2;
+const CHARGE_RING_SHARE    = 1.04;
+const CHARGE_SVG_SHARE     = 1.12;
+const DISC_SHARE           = 0.76;
+const PILL_WIDTH           = 80;
+const PILL_HEIGHT          = 28;
+const PILL_CENTRE_SHARE    = 0.88;
+const PILL_NUMBER_SIZE     = 18;
+const FLASH_PEAK           = 0.22;
+const LIGHT_RIM_AMOUNT     = 0.45;
+const MEDALLION_SIZE       = 44;
+const NO_BREAK_SPACE       = " ";
 
-// The laurel wreath behind the numeral. A bare "I" (prestige level 1) has
-// almost no visual mass in a 176px stage — the lowest-count prestige is also
-// the most emotionally loaded one, first time anyone sees this screen. The
-// wreath gives the stage constant weight that doesn't depend on how many
-// strokes the numeral itself happens to have. Built from flat leaf shapes
-// swept along two mirrored arcs rather than a traced illustration, so the
-// same wreath renders correctly behind "I" or "XII" with no per-level art.
-const WREATH_SIZE     = STAGE_SIZE;
-const WREATH_LEAVES    = 7;
-const WREATH_START_DEG = 258; // just past bottom-center
-const WREATH_END_DEG   = 112; // short of top-center — open at the top, like a real wreath
-const WREATH_R_OUTER    = WREATH_SIZE * 0.46;
-const WREATH_R_INNER    = WREATH_SIZE * 0.40;
+const HAPTIC_IMPACT = { light: "Light", medium: "Medium", heavy: "Heavy" };
 
 // Prestige's own sound: the Mythic loot sound followed by a longer, softer ring.
-// Its first 1.1 s are the Mythic sound, so the loudest moment is the same.
 const PRESTIGE_SOUND = require("../../assets/prestige-sound.wav");
 
-// Plays once, `delayMs` after the card opens. Mounted from the start (not
-// conditionally), same reasoning as DropReveal's DropSound: the file is loaded and
-// ready before it plays, so there's no gap between the visual and the sound.
+function playTap(style) {
+  if (style === "success") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  else Haptics.impactAsync(Haptics.ImpactFeedbackStyle[HAPTIC_IMPACT[style]]);
+}
+
+// Mounted as long as the celebration is, so skipping the animation lets the sound run.
 function PrestigeSound({ delayMs }) {
   const player = useAudioPlayer(PRESTIGE_SOUND);
   useEffect(() => {
@@ -68,408 +75,510 @@ function PrestigeSound({ delayMs }) {
   return null;
 }
 
-// Two rings expanding out from the numeral and fading as they go, staggered so
-// the second catches up to the first — nothing else in the app does this, which
-// is the point: Prestige needs its own signature, not just "more of Mythic's".
-function Shockwave({ color }) {
-  const reduceMotion = useReducedMotion();
-  const ring1 = useRef(new Animated.Value(0)).current;
-  const ring2 = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (reduceMotion) return;
-    Animated.timing(ring1, { toValue: 1, duration: 900, useNativeDriver: true }).start();
-    Animated.timing(ring2, { toValue: 1, duration: 750, delay: 140, useNativeDriver: true }).start();
-  }, []);
-
-  if (reduceMotion) return null;
-
-  const ringStyle = (anim, maxScale) => ({
-    transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.6, maxScale] }) }],
-    opacity:   anim.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] }),
-  });
-
+function Rise({ progress, children }) {
   return (
-    <>
-      <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: color }, ringStyle(ring1, 3.2)]} />
-      <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: color }, ringStyle(ring2, 2.4)]} />
-    </>
+    <Animated.View style={{
+      width:     "100%",
+      opacity:   progress,
+      transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [ROW_RISE, 0] }) }],
+    }}>
+      {children}
+    </Animated.View>
   );
 }
 
-// Flanks the numeral with two mirrored arcs of leaf shapes, open at the top.
-// Each leaf's position and rotation comes from walking t from 0 to 1 along the
-// left arc (angle and radius both interpolated, radius tapering inward so the
-// branch narrows toward its tip) — the right side is the same leaves reflected
-// across the vertical center, not a second hand-placed set.
-function LaurelWreath({ color }) {
-  const center = WREATH_SIZE / 2;
-
-  const leaves = Array.from({ length: WREATH_LEAVES }, (_, leafIndex) => {
-    const leafProgress = leafIndex / (WREATH_LEAVES - 1);
-    const angleDeg   = WREATH_START_DEG + (WREATH_END_DEG - WREATH_START_DEG) * leafProgress;
-    const angleRad   = (angleDeg * Math.PI) / 180;
-    const radius     = WREATH_R_OUTER - (WREATH_R_OUTER - WREATH_R_INNER) * leafProgress;
-    const cx         = center + radius * Math.cos(angleRad);
-    const cy         = center - radius * Math.sin(angleRad);
-    const leafLength = 15 - leafProgress * 7; // tapers toward the tip, like a real sprig
-    const leafWidth  = 6 - leafProgress * 3;
-    const rotation   = angleDeg + 90; // tangent to the arc at this point
-
-    return { key: leafIndex, cx, cy, leafLength, leafWidth, rotation };
-  });
-
+// One reward under the bonus panel: an icon, a line and an optional detail.
+function RewardRow({ icon, title, detail = null, titleStyle = null, compact }) {
   return (
-    <Svg width={WREATH_SIZE} height={WREATH_SIZE} viewBox={`0 0 ${WREATH_SIZE} ${WREATH_SIZE}`} style={StyleSheet.absoluteFill}>
-      {leaves.map(leaf => (
-        <Ellipse
-          key={`l-${leaf.key}`}
-          cx={leaf.cx} cy={leaf.cy}
-          rx={leaf.leafLength} ry={leaf.leafWidth}
-          fill={color}
-          opacity={0.85}
-          transform={`rotate(${leaf.rotation} ${leaf.cx} ${leaf.cy})`}
-        />
-      ))}
-      {leaves.map(leaf => {
-        const mirroredCx = WREATH_SIZE - leaf.cx;
-        return (
-          <Ellipse
-            key={`r-${leaf.key}`}
-            cx={mirroredCx} cy={leaf.cy}
-            rx={leaf.leafLength} ry={leaf.leafWidth}
-            fill={color}
-            opacity={0.85}
-            transform={`rotate(${-leaf.rotation} ${mirroredCx} ${leaf.cy})`}
-          />
-        );
-      })}
-    </Svg>
+    <View
+      style={[styles.row, { minHeight: compact ? 36 : 40 }]}
+      accessible
+      accessibilityLabel={[title, detail].filter(Boolean).join(", ")}
+    >
+      <View style={styles.rowIcon}>{icon}</View>
+      <View style={styles.rowText}>
+        <Text style={[styles.rowTitle, titleStyle]} maxFontSizeMultiplier={1.2}>{title}</Text>
+        {detail && <Text style={styles.rowDetail} maxFontSizeMultiplier={1.2}>{detail}</Text>}
+      </View>
+    </View>
   );
 }
 
-// A reward line fading in on its own delay, so the three rows land one after
-// another instead of all at once — the same idea as the reward screen's ledger rows, just
-// per-row instead of all-at-once, since there's room here for it to breathe.
-function FadeRow({ delay, children }) {
-  const reduceMotion = useReducedMotion();
-  const opacity = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
-  useEffect(() => {
-    if (reduceMotion) return;
-    Animated.timing(opacity, { toValue: 1, duration: ROW_FADE_MS, delay, useNativeDriver: true }).start();
-  }, []);
-  return <Animated.View style={[styles.rewardRow, { opacity }]}>{children}</Animated.View>;
-}
-
-// The credit reward counting up, the same move RewardCeremony's XpCount makes for a
-// session's XP — Prestige's credit reward gets the same treatment, not a number
-// that just appears, landing with the same light haptic punch.
-function CreditCount({ target, color, delay }) {
-  const reduceMotion = useReducedMotion();
-  const counter = useRef(new Animated.Value(0)).current;
-  const punch   = useRef(new Animated.Value(1)).current;
-  const [shown, setShown] = useState(reduceMotion ? target : 0);
-
-  useEffect(() => {
-    if (reduceMotion || target <= 0) { setShown(target); return; }
-
-    const listenerId = counter.addListener(({ value }) => setShown(Math.round(value)));
-    Animated.timing(counter, {
-      toValue:         target,
-      duration:        CREDIT_COUNT_MS,
-      delay,
-      easing:          Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start(({ finished }) => {
-      if (!finished) return;
-      setShown(target);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      Animated.sequence([
-        Animated.timing(punch, { toValue: 1.1, duration: 90,  useNativeDriver: true }),
-        Animated.timing(punch, { toValue: 1,   duration: 150, useNativeDriver: true }),
-      ]).start();
-    });
-
-    return () => { counter.removeListener(listenerId); counter.stopAnimation(); };
-  }, []);
-
+// One side of the disc. The two turn as one: the front leaves edge-on half way through, and
+// the back arrives from that same edge.
+function FlipFace({ flip, side, children }) {
+  const isFront = side === "front";
   return (
-    <Animated.Text style={[styles.rewardValue, styles.creditsValue, { color, transform: [{ scale: punch }] }]}>
-      {CREDITS_ICON} +{shown}
-    </Animated.Text>
+    <Animated.View style={[StyleSheet.absoluteFill, {
+      opacity:   flip.interpolate({ inputRange: [0, 0.499, 0.5, 1], outputRange: isFront ? [1, 1, 0, 0] : [0, 0, 1, 1] }),
+      transform: [
+        { perspective: 800 },
+        { rotateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: isFront ? ["0deg", "90deg", "90deg"] : ["-90deg", "-90deg", "0deg"] }) },
+      ],
+    }]}>
+      {children}
+    </Animated.View>
   );
 }
 
-// Everything below is keyed by skillName+prestigeLevel in the export at the
-// bottom, so a second Prestige (even of the same skill, later, at a higher
-// count) always gets a fresh instance — every Animated.Value here starts at
-// its real initial value instead of wherever the last celebration left it.
-function PrestigeCard({ skillName, prestigeLevel, creditReward, redzoneImmunity, onDismiss }) {
-  const reduceMotion = useReducedMotion();
+// A laurel branch swinging in from `turn` degrees open until it is in place.
+function ClosingLaurel({ progress, turn, footprint, mirrored = false }) {
+  const offset = (footprint - footprint * LAUREL_AREA_SHARE) / 2;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: "absolute", left: offset, top: offset,
+        opacity:   progress,
+        transform: [
+          { rotate: progress.interpolate({ inputRange: [0, 1], outputRange: [`${turn}deg`, "0deg"] }) },
+          { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1.12, 1] }) },
+        ],
+      }}
+    >
+      <LaurelBranch footprint={footprint} mirrored={mirrored} />
+    </Animated.View>
+  );
+}
+
+function useAnimatedValue(start) {
+  return useRef(new Animated.Value(start)).current;
+}
+
+// The card itself. With `still` everything is simply in place; `fadeInMs` is how the
+// still card arrives under Reduce Motion.
+function PrestigeCard({ scene, skillName, still, fadeInMs, compact, onDismiss }) {
   const { accentColor } = useTheme() || {};
-  const color    = SKILL_COLORS[skillName?.toUpperCase()] || accentColor || COLORS.accent;
+  const themeAccent = accentColor || COLORS.accent;
+  const color       = SKILL_COLORS[skillName.toUpperCase()] ?? themeAccent;
+  const buttonColor = prestigeButtonColor(color, themeAccent);
+  const size        = LOOK.stage[compact ? "compact" : "regular"];
+  const { footprint } = size;
+  const seal        = sealText(scene.level, compact);
+
+  const { wordmarkVisible: capturing, shareWithWordmark } = useShareWordmark();
   const shareRef = useRef(null);
-  const { wordmarkVisible, shareWithWordmark } = useShareWordmark();
+  const share    = () => { shareWithWordmark(shareRef, "Share your Prestige"); };
 
-  const cardOpacity = useRef(new Animated.Value(0)).current;
-  const cardScale   = useRef(new Animated.Value(0.8)).current;
-  const flash       = useRef(new Animated.Value(0)).current;
-  const numeralPulse = useRef(new Animated.Value(0)).current;
-  const numeralPop    = useRef(new Animated.Value(reduceMotion ? 1 : 0.6)).current;
-  const [revealed, setRevealed] = useState(reduceMotion);
+  const rest  = still ? 1 : 0;
+  const overlayOpacity = useAnimatedValue(still && !fadeInMs ? 1 : 0);
+  const card       = useAnimatedValue(still && !fadeInMs ? 1 : 0);
+  const charge     = useAnimatedValue(0);
+  const disc       = useAnimatedValue(1);
+  const flip       = useAnimatedValue(rest);
+  const flash      = useAnimatedValue(0);
+  const bloom      = useAnimatedValue(still ? LOOK.bloom.rest : LOOK.bloom.start);
+  const laurels    = useAnimatedValue(rest);
+  const rays       = useAnimatedValue(rest);
+  const topWash    = useAnimatedValue(rest);
+  const innerLine  = useAnimatedValue(rest);
+  const sheen      = useAnimatedValue(0);
+  const goldRing   = useAnimatedValue(rest);
+  const secondRing = useAnimatedValue(rest);
+  const eyebrow    = useAnimatedValue(rest);
+  const sub        = useAnimatedValue(rest);
+  const bonus      = useAnimatedValue(rest);
+  const immunity   = useAnimatedValue(rest);
+  const credits    = useAnimatedValue(rest);
+  const award      = useAnimatedValue(rest);
+  const medallion  = useAnimatedValue(1);
+  const buttons    = useAnimatedValue(rest);
+  const stars      = useRef(Array.from({ length: LOOK.sparkles.count }, () => new Animated.Value(rest))).current;
+  const corners    = useRef(Array.from({ length: 4 }, () => new Animated.Value(rest))).current;
 
-  const handleShare = () => shareWithWordmark(shareRef, "Share your Prestige");
-
-  // The card arriving, and the charge building — the numeral itself breathes
-  // (dim, pulsing) for CHARGE_MS before the reveal fires. Reduce Motion skips
-  // straight to revealed, same rule DropReveal uses: the wait is the animation.
   useEffect(() => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-
-    if (reduceMotion) {
-      cardOpacity.setValue(1);
-      cardScale.setValue(1);
-      return;
+    if (still) {
+      if (!fadeInMs) return undefined;
+      const fade = Animated.parallel([
+        timeTo(overlayOpacity, 1, { duration: fadeInMs }),
+        timeTo(card, 1, { duration: fadeInMs }),
+      ]);
+      fade.start();
+      return () => fade.stop();
     }
 
-    Animated.parallel([
-      Animated.timing(cardOpacity, { toValue: 1, duration: 500, useNativeDriver: true }),
-      Animated.spring(cardScale,   { toValue: 1, tension: 55, friction: 8, useNativeDriver: true }),
-    ]).start();
+    const { at, igniteAt } = LOOK;
+    const arrive = (target, delay, duration = ROW_FADE_MS) => timeTo(target, 1, { delay, duration });
 
-    const breathing = Animated.loop(Animated.sequence([
-      Animated.timing(numeralPulse, { toValue: 1, duration: 380, useNativeDriver: true }),
-      Animated.timing(numeralPulse, { toValue: 0, duration: 380, useNativeDriver: true }),
-    ]));
-    breathing.start();
-
-    // Two quiet ticks during the charge, so it reads as building toward something
-    // rather than just a slow fade-in.
-    const tick1 = setTimeout(() => Haptics.selectionAsync(), Math.round(CHARGE_MS * 0.4));
-    const tick2 = setTimeout(() => Haptics.selectionAsync(), Math.round(CHARGE_MS * 0.75));
-    const revealTimer = setTimeout(() => { breathing.stop(); setRevealed(true); }, CHARGE_MS);
-
-    return () => { clearTimeout(tick1); clearTimeout(tick2); clearTimeout(revealTimer); breathing.stop(); };
+    const animations = Animated.parallel([
+      timeTo(overlayOpacity, 1, { duration: 300 }),
+      timeTo(card, 1, { duration: 400 }),
+      timeTo(charge, 1, { delay: CHARGE_STARTS_AT_MS, duration: LOOK.chargeMs, easing: Easing.in(Easing.quad), native: false }),
+      Animated.sequence([
+        Animated.delay(CHARGE_STARTS_AT_MS),
+        timeTo(disc, LOOK.dip, { duration: LOOK.chargeMs, easing: Easing.in(Easing.quad) }),
+        Animated.delay(FLIP_MS),
+        timeTo(disc, LOOK.pop, { duration: POP_MS }),
+        Animated.spring(disc, { toValue: 1, tension: 90, friction: 7, useNativeDriver: true }),
+      ]),
+      timeTo(flip, 1, { delay: at.flip, duration: FLIP_MS, easing: Easing.inOut(Easing.quad) }),
+      Animated.sequence([
+        Animated.delay(igniteAt),
+        timeTo(flash, FLASH_PEAK, { duration: 80 }),
+        timeTo(flash, 0, { duration: 520 }),
+      ]),
+      Animated.sequence([
+        Animated.delay(igniteAt),
+        timeTo(bloom, LOOK.bloom.peak, { duration: 120 }),
+        timeTo(bloom, LOOK.bloom.rest, { duration: 700 }),
+      ]),
+      arrive(goldRing, igniteAt, 700),
+      arrive(secondRing, at.secondRing, 700),
+      arrive(laurels, igniteAt, 420),
+      arrive(rays, igniteAt, 500),
+      arrive(topWash, at.topWash, 600),
+      arrive(innerLine, at.topWash, 400),
+      arrive(eyebrow, at.eyebrow),
+      timeTo(sheen, 1, { delay: at.sheen, duration: 500, easing: Easing.linear }),
+      ...stars.map((star, index) => arrive(star, at.stars + index * at.starStagger, 360)),
+      ...corners.map((corner, index) => arrive(corner, at.corners + index * at.cornerStagger, 300)),
+      arrive(sub, at.sub),
+      arrive(bonus, at.bonus),
+      arrive(immunity, at.immunity),
+      arrive(credits, at.credits),
+      arrive(award, at.achievement),
+      Animated.sequence([
+        Animated.delay(at.medallion),
+        timeTo(medallion, 0.85, { duration: 0 }),
+        timeTo(medallion, 1.08, { duration: 150 }),
+        timeTo(medallion, 1, { duration: 110 }),
+      ]),
+      arrive(buttons, at.buttons, 200),
+    ]);
+    animations.start();
+    return () => animations.stop();
   }, []);
 
-  // The reveal instant: a full-screen flash of the skill's color, three heavy
-  // haptic pulses (one more than a Mythic drop's two), the numeral springing to
-  // full size, and the sound.
-  useEffect(() => {
-    if (!revealed) return;
+  const discTop      = size.centreY - footprint / 2;
+  const discDiameter = footprint * DISC_SHARE;
+  const discInset    = (footprint - discDiameter) / 2;
+  const chargeSize   = footprint * CHARGE_SVG_SHARE;
+  const ringSize     = footprint * CHARGE_RING_SHARE;
+  const rimColor     = tintOnto(color, COLORS.white, LIGHT_RIM_AMOUNT);
+  const sheenShift   = sheen.interpolate({ inputRange: [0, 1], outputRange: [-discDiameter, discDiameter] });
 
-    if (!reduceMotion) {
-      Animated.sequence([
-        Animated.timing(flash, { toValue: 0.3, duration: 80,  useNativeDriver: true }),
-        Animated.timing(flash, { toValue: 0,   duration: 520, useNativeDriver: true }),
-      ]).start();
-      Animated.spring(numeralPop, { toValue: 1, tension: 85, friction: 7, useNativeDriver: true }).start();
-    }
-
-    const pulseTimers = HAPTIC_PULSE_DELAYS_MS.map(delay =>
-      setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy), delay)
-    );
-
-    return () => pulseTimers.forEach(clearTimeout);
-  }, [revealed]);
-
-  const numeralScale   = numeralPulse.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.04] });
-  const numeralOpacity = numeralPulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0.85] });
-
-  const rows = [
-    // Immunity belongs to the skill that was prestiged, not to the account, so the row says which.
-    redzoneImmunity && { key: "perk", label: "Red Zone immunity", value: `For ${skillName}` },
-// From the second prestige the row names the real total, not just the step.
-    { key: "xp", label: "XP Bonus", value: prestigeLevel > 1 ? `+${prestigeLevel * 10}% in all` : "+10% stacking" },
-  ].filter(Boolean);
-  const creditsDelay = rows.length * ROW_STAGGER_MS;
+  // While the picture is taken the buttons go and the app's name appears.
+  const buttonRowOpacity = capturing ? 0 : 1;
 
   return (
     <>
-      {/* Full-screen tint at the reveal instant — behind everything, the one
-          touch loot and level-ups don't have at all. */}
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity: flash }]} />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: SURFACE.overlayDeep, opacity: overlayOpacity }]} />
+      {!still && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: COLORS.gold, opacity: flash }]} />}
 
-      <PrestigeSound delayMs={reduceMotion ? 0 : SOUND_STARTS_AFTER_MS} />
-
-      <Animated.View style={[styles.card, { borderColor: color + "cc", opacity: cardOpacity, transform: [{ scale: cardScale }] }]}>
-        <View style={[styles.glow, { backgroundColor: color + "14" }]} />
-
-        <View ref={shareRef} collapsable={false} style={styles.shareableContent}>
-
-          <View style={styles.stage}>
-            <LaurelWreath color={color} />
-            {revealed && !reduceMotion && (
-              <>
-                <Shockwave color={color} />
-                <SparkBurst color={color} celebration={BURST} glyph={CREDITS_ICON} />
-              </>
-            )}
-            <Animated.Text
-              style={[
-                styles.romanNumeral,
-                { color },
-                revealed
-                  ? { transform: [{ scale: numeralPop }] }
-                  : { opacity: numeralOpacity, transform: [{ scale: numeralScale }] },
-              ]}
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <Animated.View
+          accessibilityViewIsModal
+          style={[styles.shareArea, {
+            opacity:   card,
+            transform: [{ translateY: still ? 0 : card.interpolate({ inputRange: [0, 1], outputRange: [CARD_RISE, 0] }) }],
+          }]}
+        >
+          <View ref={shareRef} collapsable={false} style={styles.shareArea}>
+            <CelebrationCard
+              color={color} maxWidth={LOOK.maxWidth} tint={LOOK.tint} frame={LOOK.frame} topWash topPadding={size.topPadding}
+              topWashReveal={topWash} innerLineReveal={innerLine} cornerReveals={corners}
             >
-              {toRoman(prestigeLevel || 1)}
-            </Animated.Text>
+              <View style={[styles.content, { gap: size.gap }]}>
+                <View style={{ width: footprint, height: size.height }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <View style={{ position: "absolute", top: discTop, width: footprint, height: footprint }}>
+                    <Animated.View
+                      pointerEvents="none"
+                      style={[StyleSheet.absoluteFill, { opacity: rays, transform: [{ scale: rays.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }]}
+                    >
+                      <RankBackdrop look={LOOK} footprint={footprint} />
+                    </Animated.View>
+                    <RankBloom footprint={footprint} ratio={LOOK.bloom.size} color={color} opacity={bloom} />
+
+                    <ClosingLaurel progress={laurels} turn={-LAUREL_TURN_DEGREES} footprint={footprint} />
+                    <ClosingLaurel progress={laurels} turn={LAUREL_TURN_DEGREES} footprint={footprint} mirrored />
+
+                    <SparkleStars sparkles={LOOK.sparkles} footprint={footprint} reveals={stars} />
+
+                    <Animated.View style={{ width: footprint, height: footprint, transform: [{ scale: disc }] }}>
+                      {!still && (
+                        <FlipFace flip={flip} side="front">
+                          <LitDisc size={footprint} color={color} decoration={{ ...SKILL_MASTERED_LOOK.decoration, rankGeometry: true }} rimColor={rimColor} sheenStripe>
+                            <SkillIcon skill={skillName} size={size.glyph} color={COLORS.onAccent} />
+                          </LitDisc>
+                          <View style={[styles.pill, { left: (footprint - PILL_WIDTH) / 2, top: footprint * PILL_CENTRE_SHARE - PILL_HEIGHT / 2, borderColor: color }]}>
+                            <Text style={styles.pillLabel} maxFontSizeMultiplier={1}>LV</Text>
+                            <NumberRoll from={99} to={1} fontSize={PILL_NUMBER_SIZE} color={COLORS.white} startAfterMs={LOOK.at.levelRoll} />
+                          </View>
+                        </FlipFace>
+                      )}
+
+                      <FlipFace flip={flip} side="back">
+                        <LitDisc size={footprint} color={color} decoration={{ ...LOOK.sealDecoration, rankGeometry: true }} rimColor={rimColor} sheenStripe>
+                          <Text
+                            style={[styles.numeral, { fontSize: seal.fontSize, width: discDiameter - 10 }]}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            maxFontSizeMultiplier={1}
+                          >
+                            {seal.text}
+                          </Text>
+                        </LitDisc>
+                        {!still && (
+                          <View style={[styles.sheenClip, { top: discInset, left: discInset, width: discDiameter, height: discDiameter, borderRadius: discDiameter / 2 }]} pointerEvents="none">
+                            <Animated.View style={{ width: "40%", height: "140%", transform: [{ translateX: sheenShift }, { rotate: "20deg" }] }}>
+                              <View style={styles.sheenBand} />
+                            </Animated.View>
+                          </View>
+                        )}
+                      </FlipFace>
+                    </Animated.View>
+
+                    {!still && (
+                      <>
+                        <Animated.View
+                          pointerEvents="none"
+                          style={{
+                            position: "absolute", left: (footprint - chargeSize) / 2, top: (footprint - chargeSize) / 2,
+                            opacity:   goldRing.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+                            transform: [{ scale: goldRing.interpolate({ inputRange: [0, 1], outputRange: [1, GOLD_RING_SCALE] }) }],
+                          }}
+                        >
+                          <ChargeRing footprint={footprint} color={COLORS.gold} charge={charge} />
+                        </Animated.View>
+                        <Animated.View
+                          pointerEvents="none"
+                          style={{
+                            position: "absolute", left: (footprint - ringSize) / 2, top: (footprint - ringSize) / 2,
+                            width: ringSize, height: ringSize, borderRadius: ringSize / 2, borderWidth: 2, borderColor: color,
+                            opacity:   secondRing.interpolate({ inputRange: [0, 0.001, 1], outputRange: [0, 0.7, 0] }),
+                            transform: [{ scale: secondRing.interpolate({ inputRange: [0, 1], outputRange: [1, SECOND_RING_SCALE] }) }],
+                          }}
+                        />
+                        <RankSparks waves={LOOK.sparks} color={color} goldColor={COLORS.gold} startAfterMs={LOOK.igniteAt} />
+                      </>
+                    )}
+                  </View>
+                </View>
+
+                <Animated.Text style={[styles.mono, { opacity: eyebrow }]} maxFontSizeMultiplier={1.2}>{scene.eyebrow}</Animated.Text>
+                <LetterRise text={scene.skill.replace(/ /g, NO_BREAK_SPACE)} fontSize={size.title} startAfterMs={LOOK.at.title} instant={still} />
+                <Rise progress={sub}>
+                  <Text style={styles.mono} maxFontSizeMultiplier={1.2}>{scene.sub}</Text>
+                </Rise>
+
+                <Rise progress={bonus}>
+                  <View
+                    style={[styles.bonusPanel, { minHeight: compact ? 48 : 56 }]}
+                    accessible
+                    accessibilityLabel={`${scene.bonus.percent} ${scene.bonus.name}, ${scene.bonus.detail}`}
+                  >
+                    <Text style={[styles.bonusPercent, { fontSize: compact ? 30 : 34 }]} maxFontSizeMultiplier={1.2}>{scene.bonus.percent}</Text>
+                    <View style={styles.rowText}>
+                      <Text style={styles.bonusName} maxFontSizeMultiplier={1.2}>{scene.bonus.name}</Text>
+                      <Text style={styles.rowDetail} maxFontSizeMultiplier={1.2}>{scene.bonus.detail}</Text>
+                    </View>
+                  </View>
+                </Rise>
+
+                {scene.immunity && (
+                  <Rise progress={immunity}>
+                    <RewardRow compact={compact} title={scene.immunity.title} detail={scene.immunity.detail} icon={<Ionicons name="moon" size={20} color={COLORS.white} />} />
+                  </Rise>
+                )}
+                {scene.credits && (
+                  <Rise progress={credits}>
+                    <RewardRow compact={compact} title={scene.credits} titleStyle={styles.creditsText} icon={<Text style={styles.creditsIcon}>{CREDITS_ICON}</Text>} />
+                  </Rise>
+                )}
+                {scene.achievement && (
+                  <Rise progress={award}>
+                    <View
+                      style={[styles.row, styles.achievementRow]}
+                      accessible
+                      accessibilityLabel={[scene.achievement.title, scene.achievement.detail, scene.achievement.more].filter(Boolean).join(", ")}
+                    >
+                      <Animated.View style={{ transform: [{ scale: medallion }] }}>
+                        <AchievementMedallion
+                          achievementKey={scene.achievement.key}
+                          category={scene.achievement.category}
+                          rarity={scene.achievement.rarity}
+                          state="lit"
+                          accentColor={colorFor(scene.achievement.key, themeAccent)}
+                          size={MEDALLION_SIZE}
+                        />
+                      </Animated.View>
+                      <View style={styles.rowText}>
+                        <Text style={styles.rowTitle} maxFontSizeMultiplier={1.2}>{scene.achievement.title}</Text>
+                        <Text style={styles.rowDetail} maxFontSizeMultiplier={1.2}>{scene.achievement.detail}</Text>
+                        {scene.achievement.more && <Text style={styles.rowDetail} maxFontSizeMultiplier={1.2}>{scene.achievement.more}</Text>}
+                      </View>
+                    </View>
+                  </Rise>
+                )}
+
+                <Text style={[styles.wordmark, { opacity: capturing ? 1 : 0 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">Tamiro</Text>
+
+                <Animated.View style={{ width: "100%", opacity: buttons }}>
+                  <View style={[styles.buttonRow, { opacity: buttonRowOpacity }]}>
+                    <TouchableOpacity style={styles.shareButton} onPress={share} accessibilityRole="button" accessibilityLabel="Share your Prestige">
+                      <Text style={styles.shareText} maxFontSizeMultiplier={1.2}>Share</Text>
+                    </TouchableOpacity>
+                    <View style={styles.continueSlot}>
+                      <CelebrationButton label="Continue" color={buttonColor} onPress={onDismiss} />
+                    </View>
+                  </View>
+                </Animated.View>
+              </View>
+            </CelebrationCard>
           </View>
-
-          <View style={styles.skillNameRow}>
-            <SkillIcon skill={skillName} size={18} color={color} />
-            <Text style={[styles.skillName, { color }]}>
-              {skillName?.toUpperCase()}
-            </Text>
-          </View>
-
-          {/* The one sentence on the card that actually talks to the player
-              instead of labeling a stat — everything else here is a HUD
-              readout (eyebrow, numeral, reward rows), which is right for a
-              level-up that happens constantly but says nothing on its own
-              for the rarest thing the app can show someone. Also does real
-              work explaining what just happened: the skill really did reset. */}
-          <Text style={styles.congrats}>Congratulations for Prestiging {skillName}!</Text>
-
-          <View style={styles.divider} />
-
-          {revealed && rows.map((row, index) => (
-            <FadeRow key={row.key} delay={index * ROW_STAGGER_MS}>
-              <Text style={styles.rewardLabel}>{row.label}</Text>
-              <Text style={[styles.rewardValue, { color }]}>{row.value}</Text>
-            </FadeRow>
-          ))}
-          {revealed && (
-            <FadeRow delay={creditsDelay}>
-              <Text style={styles.rewardLabel}>Credits</Text>
-              <CreditCount target={creditReward ?? 0} color={color} delay={creditsDelay} />
-            </FadeRow>
-          )}
-
-          <Text style={[styles.wordmark, { opacity: wordmarkVisible ? 1 : 0 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">TAMIRO</Text>
-        </View>
-
-        <View style={[styles.actionRow, { opacity: revealed ? 1 : 0 }]}>
-          <TouchableOpacity style={[styles.shareBtn, { borderColor: color }]} onPress={handleShare} disabled={!revealed}>
-            <Text style={[styles.shareText, { color }]}>SHARE</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.dismissBtn, { borderColor: color }]} onPress={onDismiss} disabled={!revealed}>
-            <Text style={[styles.dismissText, { color }]}>CONTINUE</Text>
-          </TouchableOpacity>
-        </View>
-      </Animated.View>
+        </Animated.View>
+      </ScrollView>
     </>
   );
 }
 
-export default function PrestigeCinematic({ skillName, prestigeLevel, creditReward, redzoneImmunity, onDismiss }) {
-  if (!skillName) return null;
+// One celebration from opening to closing: its sound, its haptics, what VoiceOver hears,
+// and whether it is still playing.
+function PrestigeShow({ prestige, onDismiss, reduceMotion }) {
+  const { height } = useWindowDimensions();
+  const compact = height < LOOK.compactBelowHeight;
+  const scene = useMemo(() => prestigeSceneFor(prestige), []);
+
+  const [skipped, setSkipped]   = useState(false);
+  const [finished, setFinished] = useState(reduceMotion);
+  const timers = useRef([]);
+  const stopTimers = () => timers.current.forEach(clearTimeout);
+
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(scene.announcement);
+
+    const lead = reduceMotion ? LOOK.reducedHapticLead : 0;
+    timers.current = LOOK.haptics.map(tap => setTimeout(() => playTap(tap.style), tap.at - lead));
+    if (!reduceMotion) timers.current.push(setTimeout(() => setFinished(true), LOOK.finishedAt));
+
+    return stopTimers;
+  }, []);
+
+  const skip = () => {
+    stopTimers();
+    setSkipped(true);
+    setFinished(true);
+  };
 
   return (
-    <Modal transparent animationType="none" visible={!!skillName}>
-      <View style={styles.overlay}>
+    <Modal transparent animationType="none" visible onRequestClose={onDismiss}>
+      <View style={styles.root} onAccessibilityEscape={onDismiss}>
+        <PrestigeSound delayMs={reduceMotion ? 0 : LOOK.soundAt} />
         <PrestigeCard
-          key={`${skillName}-${prestigeLevel}`}
-          skillName={skillName}
-          prestigeLevel={prestigeLevel}
-          creditReward={creditReward}
-          redzoneImmunity={redzoneImmunity}
+          key={skipped ? "skipped" : "playing"}
+          scene={scene}
+          skillName={prestige.skillName}
+          still={reduceMotion || skipped}
+          fadeInMs={reduceMotion ? REDUCED_FADE_MS : 0}
+          compact={compact}
           onDismiss={onDismiss}
         />
+        {/* While it plays, a tap anywhere jumps to the end. It also keeps the buttons that
+            are still invisible from being pressed. */}
+        {!finished && <Pressable style={StyleSheet.absoluteFill} accessible={false} onPress={skip} testID="prestige-skip" />}
       </View>
     </Modal>
   );
 }
 
+/**
+ * The celebration after a skill is prestiged. It says only what the server paid, and
+ * stays until Continue.
+ *
+ * @param {{
+ *   skillName?: string, prestigeLevel?: number, creditReward?: number, redzoneImmunity?: boolean,
+ *   achievements?: { key: string, title: string, category: string, lootRarity?: string | null }[],
+ *   onDismiss: () => void,
+ * }} props
+ */
+export default function PrestigeCinematic({ onDismiss, ...prestige }) {
+  const reduceMotion = useReducedMotionResolved();
+  if (!prestige.skillName || reduceMotion === null) return null;
+
+  // Keyed, so a later Prestige starts fresh instead of where the last one ended.
+  return <PrestigeShow key={`${prestige.skillName}-${prestige.prestigeLevel}`} prestige={prestige} onDismiss={onDismiss} reduceMotion={reduceMotion} />;
+}
+
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(9,12,19,0.92)",
-    alignItems: "center",
+  root:          { flex: 1 },
+  scroll:        { width: "100%" },
+  scrollContent: { flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 16, paddingVertical: 20 },
+  shareArea:     { width: "100%", maxWidth: 360, alignItems: "center" },
+  content:       { width: "100%", alignItems: "center" },
+
+  pill: {
+    position:        "absolute",
+    width:           PILL_WIDTH,
+    height:          PILL_HEIGHT,
+    borderRadius:    PILL_HEIGHT / 2,
+    borderWidth:     1.5,
+    backgroundColor: COLORS.surface,
+    flexDirection:   "row",
+    alignItems:      "center",
+    justifyContent:  "center",
+  },
+  pillLabel: { color: COLORS.textSoft, fontSize: 11, fontFamily: FONTS.mono },
+  numeral:   { color: COLORS.onAccent, fontFamily: FONTS.monoBold, textAlign: "center" },
+  sheenClip: {
+    position:       "absolute",
+    overflow:       "hidden",
+    alignItems:     "center",
     justifyContent: "center",
-    padding: 32,
   },
-  card: {
-    width: "100%",
-    maxWidth: 340,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1.5,
-    borderRadius: 16,
-    padding: 32,
-    alignItems: "center",
-    gap: 12,
-    overflow: "hidden",
-  },
-  glow: { ...StyleSheet.absoluteFill, borderRadius: 16 },
-  // Matches `card`'s own background, since a screenshot of just this view
-  // otherwise loses it and comes out on a plain white canvas.
-  shareableContent: {
-    width: "100%",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: COLORS.surface,
-  },
-  eyebrow: { color: COLORS.textMuted, fontSize: 11, letterSpacing: 3, fontFamily: FONTS.bold },
+  sheenBand: { flex: 1, backgroundColor: "rgba(255,255,255,0.22)" },
 
-  stage: { width: STAGE_SIZE, height: STAGE_SIZE, alignItems: "center", justifyContent: "center" },
-  ring: {
-    position: "absolute",
-    width: RING_SIZE,
-    height: RING_SIZE,
-    marginLeft: -RING_SIZE / 2,
-    marginTop:  -RING_SIZE / 2,
-    top:  "50%",
-    left: "50%",
-    borderRadius: RING_SIZE / 2,
-    borderWidth: 2,
+  mono: {
+    color:      COLORS.textSoft,
+    fontSize:   13,
+    lineHeight: 18,
+    fontFamily: FONTS.mono,
+    textAlign:  "center",
   },
-  romanNumeral: { fontSize: 64, fontFamily: FONTS.bold, letterSpacing: 4 },
-
-  skillNameRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
-  skillName: { fontSize: 16, fontFamily: FONTS.bold, letterSpacing: 3 },
-  congrats: {
-    fontFamily:    FONTS.regular,
-    fontSize:      13,
-    color:         COLORS.textMuted,
-    textAlign:     "center",
-    paddingHorizontal: 12,
+  bonusPanel: {
+    width:             "100%",
+    flexDirection:     "row",
+    alignItems:        "center",
+    gap:               14,
+    borderRadius:      12,
+    borderWidth:       1,
+    borderColor:       "rgba(255,255,255,0.12)",
+    backgroundColor:   "rgba(255,255,255,0.06)",
+    paddingHorizontal: 14,
+    paddingVertical:   6,
   },
-  divider: { width: "60%", height: 1, backgroundColor: COLORS.border, marginVertical: 4 },
-  rewardRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    width: "100%",
-    paddingHorizontal: 8,
+  bonusPercent: { color: COLORS.white, fontFamily: FONTS.monoBold },
+  bonusName:    { color: COLORS.white, fontSize: 15, fontFamily: FONTS.semiBold },
+  row: {
+    width:          "100%",
+    flexDirection:  "row",
+    alignItems:     "center",
+    gap:            12,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.08)",
   },
-  rewardLabel: { color: COLORS.textMuted, fontSize: 13 },
-  rewardValue: { fontSize: 13, fontFamily: FONTS.bold },
-  creditsValue: { fontSize: 16 },
+  achievementRow: { minHeight: 52, gap: 10 },
+  rowIcon:      { width: 24, alignItems: "center" },
+  rowText:      { flex: 1 },
+  rowTitle:     { color: COLORS.white, fontSize: 14, fontFamily: FONTS.semiBold },
+  rowDetail:    { color: COLORS.textSoft, fontSize: 12, fontFamily: FONTS.mono },
+  creditsIcon:  { color: COLORS.gold, fontSize: 18, fontFamily: FONTS.monoBold },
+  creditsText:  { color: COLORS.gold, fontSize: 15, fontFamily: FONTS.monoBold },
   wordmark: {
-    color: "rgba(255,255,255,0.25)",
-    fontSize: 10,
-    fontFamily: FONTS.bold,
-    letterSpacing: 4,
-    marginTop: 4,
+    color:      "rgba(255,255,255,0.6)",
+    fontSize:   12,
+    fontFamily: FONTS.mono,
   },
-  actionRow: {
-    flexDirection: "row",
-    gap: 12,
-    marginTop: 8,
+  // CelebrationButton carries its own top margin, so Share takes the same one.
+  buttonRow:    { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  continueSlot: { flex: 1 },
+  shareButton: {
+    width:          96,
+    height:         52,
+    borderRadius:   12,
+    borderWidth:    1,
+    borderColor:    "rgba(255,255,255,0.5)",
+    alignItems:     "center",
+    justifyContent: "center",
   },
-  shareBtn: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-  },
-  shareText: { fontSize: 12, fontFamily: FONTS.bold, letterSpacing: 2 },
-  dismissBtn: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 32,
-    paddingVertical: 10,
-  },
-  dismissText: { fontSize: 12, fontFamily: FONTS.bold, letterSpacing: 2 },
+  shareText: { color: "rgba(255,255,255,0.9)", fontSize: 14, fontFamily: FONTS.semiBold },
 });

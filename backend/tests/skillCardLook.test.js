@@ -26,37 +26,35 @@ describe("isUntrained", () => {
 });
 
 describe("skillCardLook", () => {
-  it("dims a skill that has never been trained", () => {
+  it("marks a skill that has never been trained with a hollow tile", () => {
     const result = look({ current_level: 1, current_xp: 0, prestige_level: 0 });
 
-    expect(result.isDimmed).toBe(true);
-    expect(result.iconOpacity).toBe(0.4);
+    expect(result.isUntrained).toBe(true);
+    expect(result.tile).toBe("hollow");
   });
 
-  it("does not dim a level 1 skill that has XP", () => {
-    expect(look({ current_level: 1, current_xp: 40, prestige_level: 0 }).isDimmed).toBe(false);
+  it("gives a level 1 skill that has XP a solid tile", () => {
+    expect(look({ current_level: 1, current_xp: 40, prestige_level: 0 }).tile).toBe("solid");
   });
 
-  it("does not dim a prestiged skill that is back at level 1", () => {
+  it("gives a prestiged skill that is back at level 1 a solid tile", () => {
     const result = look({ current_level: 1, current_xp: 0, prestige_level: 2 });
 
-    expect(result.isDimmed).toBe(false);
-    expect(result.iconOpacity).toBe(1);
+    expect(result.isUntrained).toBe(false);
+    expect(result.tile).toBe("solid");
   });
 
-  it("does not dim an untrained skill while a session is adding XP to it", () => {
-    expect(look({ current_level: 1, current_xp: 0, prestige_level: 0 }, { previewXP: 12 }).isDimmed).toBe(false);
+  it("treats an untrained skill as trained while a session is adding XP to it", () => {
+    expect(look({ current_level: 1, current_xp: 0, prestige_level: 0 }, { previewXP: 12 }).tile).toBe("solid");
   });
 
-  it("has no wash of its own color at any level, so every card sits on the same surface", () => {
-    expect(look({ current_level: 60, current_xp: 10, prestige_level: 2 })).not.toHaveProperty("backgroundColor");
+  it("never fades anything", () => {
+    expect(look({ current_level: 1, current_xp: 0 })).not.toHaveProperty("iconOpacity");
   });
 
-  it("uses the same neutral border for every level", () => {
-    const low  = look({ current_level: 3,  current_xp: 10 });
-    const high = look({ current_level: 60, current_xp: 10 });
-
-    expect(low.borderColor).toBe(high.borderColor);
+  it("is ready at level 99", () => {
+    expect(look({ current_level: 99 }).isReady).toBe(true);
+    expect(look({ current_level: 98 }).isReady).toBe(false);
   });
 
   it("uses the fallback color when the skill has no color of its own", () => {

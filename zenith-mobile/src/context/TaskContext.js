@@ -6,6 +6,7 @@ import { scheduleSessionCompleteNotification, cancelSessionCompleteNotification 
 import { recordSessionCompleted, maybeRequestReview } from "../utils/reviewPrompt";
 import { planSessionCelebrations } from "../utils/sessionCelebrationPlan";
 import { useCelebrationQueue } from "../hooks/useCelebrationQueue";
+import { makeToast, withToast, streakLostToast } from "../utils/toasts";
 
 // Rarities worth asking for a review over — matches the escalating-celebration
 // tiers DropReveal already treats as a real moment (see its CELEBRATION_BY_RARITY).
@@ -30,8 +31,6 @@ const REFLECTION_RETRY_MS = 3000;
 // A routine toast ("Could not drop task") clears in 4 seconds. A streak loss
 // is held onscreen longer — it is the single heaviest negative moment in the
 // app, and 4 seconds would read as just as dismissive as any other error.
-const DEFAULT_NOTIFICATION_DURATION_MS = 4000;
-const STREAK_LOST_DURATION_MS = 6500;
 
 export function TaskProvider({ children }) {
   const { user, fetchUser, refreshToken, userId, markAchievementsUnseen } = useUser();
@@ -42,6 +41,17 @@ export function TaskProvider({ children }) {
     current: levelUpData, show: showCelebrations,
     dismiss: dismissLevelUp, afterCelebrations,
   } = useCelebrationQueue();
+  // The skill whose Prestige confirmation sheet is open, or null.
+  const [prestigeSkillName, setPrestigeSkillName] = useState(null);
+  const openPrestige  = useCallback((skillName) => setPrestigeSkillName(skillName), []);
+  const closePrestige = useCallback(() => setPrestigeSkillName(null), []);
+  // True once the player chose "Prestige now", so the review prompt stays out of the way.
+  const prestigeWanted = React.useRef(false);
+  const prestigeFromCelebration = useCallback((skillName) => {
+    prestigeWanted.current = true;
+    afterCelebrations(() => openPrestige(skillName));
+    dismissLevelUp();
+  }, [afterCelebrations, openPrestige, dismissLevelUp]);
   // Celebrations held back until the player leaves the reward screen, by task id.
   const celebrationsRef = React.useRef({});
 
@@ -75,12 +85,15 @@ export function TaskProvider({ children }) {
     setContracts(prev => prev.filter(contract => String(contract.id) !== String(taskId)));
   }, []);
 
-  const addNotification = useCallback((notif) => {
-    const id = Date.now();
-    const duration = notif.type === "streak_lost" ? STREAK_LOST_DURATION_MS : DEFAULT_NOTIFICATION_DURATION_MS;
-    setNotifications(prev => [...prev, { ...notif, id }]);
-    setTimeout(() => setNotifications(prev => prev.filter(notification => notification.id !== id)), duration);
+  const dismissNotification = useCallback((id) => {
+    setNotifications(prev => prev.filter(notification => notification.id !== id));
   }, []);
+
+  const addNotification = useCallback((notif) => {
+    const toast = makeToast(notif);
+    setNotifications(prev => withToast(prev, toast));
+    setTimeout(() => dismissNotification(toast.id), toast.duration);
+  }, [dismissNotification]);
 
   const handleCreateTask = useCallback(async ({ taskName, durationMinutes, skillName, focusSessionId }) => {
     await refreshToken();
@@ -153,6 +166,7 @@ export function TaskProvider({ children }) {
       if ((res.data.achievements_unlocked ?? []).length > 0) markAchievementsUnseen();
 
       const celebrate = () => {
+        prestigeWanted.current = false;
         // Build milestone payload for the modal (used below to sequence it correctly)
         const milestonePayload = milestone ? {
           type:            "milestone",
@@ -171,14 +185,28 @@ export function TaskProvider({ children }) {
           hasOverlap:      overlap_minutes > 0,
         });
 
+        // Finishing a session never changes a skill's prestige count, so the copy already
+        // held is right. Null means the skill isn't loaded, and the card then states no perks.
+        const masteredSkill = user?.mastery?.find(skill => skill.skill_name === res.data.skill_name);
+
         const levelModal = plan.levelModal === "skill99"
-          ? { type: "skill99", skillName: res.data.skill_name || null, level: 99, xpGain: reward, tier: user?.account_tier ?? 0 }
+          ? {
+              type:                "skill99",
+              skillName:           res.data.skill_name || null,
+              previousLevel:       res.data.skill_progress?.level_before ?? 98,
+              rankLevel:           leveledUp ? newLevel : null,
+              prestigeLevelBefore: masteredSkill ? masteredSkill.prestige_level ?? 0 : null,
+            }
           : plan.levelModal === "totalLevelUp"
             ? { type: "totalLevelUp", level: newLevel, previousLevel: levelBefore, xpGain: reward, tier: user?.account_tier ?? 0 }
             : null;
 
-        // The level modal first, then the milestone, so the bigger news comes last.
-        showCelebrations([levelModal, plan.milestone ? milestonePayload : null]);
+        // The bigger news comes last. The level 99 card is also last because it offers the
+        // next step, and nothing may stand between that offer and the Prestige sheet.
+        const shownMilestone = plan.milestone ? milestonePayload : null;
+        showCelebrations(plan.levelModal === "skill99"
+          ? [shownMilestone, levelModal]
+          : [levelModal, shownMilestone]);
 
         if (plan.streakToast) {
           // The +50 credits for the first session of the day now prints in the reward
@@ -197,14 +225,16 @@ export function TaskProvider({ children }) {
           || (focus_milestones ?? []).length > 0
           || REVIEW_WORTHY_RARITIES.has(drop?.rarity?.toLowerCase());
         if (earnedReviewWorthyMoment) {
-          afterCelebrations(() => setTimeout(maybeRequestReview, REVIEW_PROMPT_DELAY_MS));
+          afterCelebrations(() => setTimeout(() => {
+            if (!prestigeWanted.current) maybeRequestReview();
+          }, REVIEW_PROMPT_DELAY_MS));
         }
 
         // Reward was reduced or zeroed because this task's window overlapped
         // another completed one — surfaced so a genuine overlap doesn't look
         // like a shortfall with no explanation.
         if (plan.overlapToast) {
-          afterCelebrations(() => addNotification({ type: "info", message: "Partial credit — overlapped another session" }));
+          afterCelebrations(() => addNotification({ type: "info", message: "Partial credit", detail: "This session overlapped another one" }));
         }
       };
       celebrationsRef.current[taskId] = celebrate;
@@ -215,19 +245,15 @@ export function TaskProvider({ children }) {
 
       return res.data;
     } catch (err) {
-      // Two answers the reward screen already explains on its own, with a message
-      // and a button, so a second toast over it would only be noise: "a moment
-      // early" (it retries by itself) and "already collected".
-      const serverAnswer = err.response?.data?.error;
-      const rewardScreenExplainsIt = serverAnswer === "TASK_NOT_YET_COMPLETE" || serverAnswer === "TASK_ALREADY_COMPLETED";
-      if (!rewardScreenExplainsIt) addNotification({ type: "error", message: "Could not collect reward" });
+      // No notification here: the reward screen explains every failure itself, with a message
+      // and a button.
       // Re-thrown so the caller (RewardCeremony's handleCollect) knows the
       // completion genuinely failed and doesn't fall back to a fake reward
       // preview, then show the full celebration screen for a session the
       // server never actually marked complete.
       throw err;
     }
-  }, [refreshToken, finishCompletion, addNotification, showCelebrations, afterCelebrations, markAchievementsUnseen, user?.streak, user?.level, user?.account_tier]);
+  }, [refreshToken, finishCompletion, addNotification, showCelebrations, afterCelebrations, markAchievementsUnseen, user?.streak, user?.level, user?.account_tier, user?.mastery]);
 
   const handleAbort = useCallback(async (taskId) => {
     try {
@@ -242,10 +268,10 @@ export function TaskProvider({ children }) {
       // the backend's streakReaper push notification for an overnight miss —
       // one event, one voice, regardless of which path caused it.
       if (!res.data.grace_period && oldStreak > 0 && !res.data.streak_shield_used) {
-        addNotification({ type: "streak_lost", message: `${oldStreak} days was solid. Come back whenever you're ready.` });
+        addNotification(streakLostToast(oldStreak));
       }
     } catch {
-      addNotification({ type: "error", message: "Could not drop task" });
+      addNotification({ type: "error", message: "Couldn't drop the task", detail: "Check your connection and try again" });
     }
   }, [refreshToken, loadContracts, fetchUser, addNotification, user?.streak]);
 
@@ -270,7 +296,7 @@ export function TaskProvider({ children }) {
         endSessionActivity();
       }
     } catch {
-      addNotification({ type: "error", message: "Could not pause session" });
+      addNotification({ type: "error", message: "Couldn't pause the session", detail: "Check your connection and try again" });
     }
   }, [refreshToken, addNotification, contracts]);
 
@@ -297,7 +323,7 @@ export function TaskProvider({ children }) {
         beginSessionActivity({ title: featured.title, skillName: featured.skill_name, durationMinutes });
       }
     } catch {
-      addNotification({ type: "error", message: "Could not resume session" });
+      addNotification({ type: "error", message: "Couldn't resume the session", detail: "Check your connection and try again" });
     }
   }, [refreshToken, addNotification, contracts]);
 
@@ -330,9 +356,10 @@ export function TaskProvider({ children }) {
   return (
     <TaskContext.Provider value={{
       contracts, loadContracts, removeContract, finishCompletion,
-      notifications, addNotification,
+      notifications, addNotification, dismissNotification,
       levelUpData, dismissLevelUp,
       prestigeData, setPrestigeData,
+      prestigeSkillName, openPrestige, closePrestige, prestigeFromCelebration,
       handleCreateTask, handleComplete, handleAbort, handlePause, handleResume,
       handleSaveReflection,
     }}>

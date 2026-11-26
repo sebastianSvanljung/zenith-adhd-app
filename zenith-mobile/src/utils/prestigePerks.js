@@ -14,7 +14,10 @@ import { PRESTIGE_CREDIT_REWARD } from "./prestigeReward";
 const XP_BONUS_PER_PRESTIGE = 10;
 
 function titleCase(name) {
-  return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+  return name
+    .split(" ")
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
 }
 
 function formatCredits(amount) {
@@ -25,7 +28,7 @@ function formatCredits(amount) {
  * @param {{ skillName: string, prestigeLevelBefore: number, hasEverPrestiged?: boolean, creditReward?: number }} input
  *   prestigeLevelBefore is the skill's prestige count before this one; hasEverPrestiged is
  *   whether any skill has been prestiged yet (it decides whether Second Ascent is on offer).
- * @returns {{ skill: string, numeral: string, isFirstForSkill: boolean, rows: { key: string, icon: string | null, line: string, detail: string }[], announcement: string }}
+ * @returns {{ skill: string, numeral: string, isFirstForSkill: boolean, bonusBefore: number, bonusAfter: number, rows: { key: string, icon: string | null, line: string, detail: string }[], announcement: string }}
  */
 export function prestigePerks({ skillName, prestigeLevelBefore, hasEverPrestiged = true, creditReward = PRESTIGE_CREDIT_REWARD }) {
   const skill           = titleCase(skillName);
@@ -53,9 +56,9 @@ export function prestigePerks({ skillName, prestigeLevelBefore, hasEverPrestiged
   const announcement = [
     `Prestige ${numeral}`,
     skill,
-    "Back to level 1. Everything you earned stays",
+    "Back to level 1. Everything else you earned stays",
     ...rows.map(row => `${row.line}, ${row.detail}`),
   ].join(". ") + ".";
 
-  return { skill, numeral, isFirstForSkill, rows, announcement };
+  return { skill, numeral, isFirstForSkill, bonusBefore, bonusAfter, rows, announcement };
 }

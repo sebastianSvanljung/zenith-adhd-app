@@ -14,11 +14,6 @@ const onboardingRefs = {
 
   // Shop tab
   shopContent: { current: null },
-
-  // Settings tab (More > Settings)
-  neuralClock:    { current: null },
-  settingsScroll: { current: null }, // Settings ScrollView, so OnboardingModal can scroll to a section before measuring it
-  neuralClockY:   { current: null }, // neuralClock's Y offset within that ScrollView's content, captured via onLayout
 };
 
 export default onboardingRefs;

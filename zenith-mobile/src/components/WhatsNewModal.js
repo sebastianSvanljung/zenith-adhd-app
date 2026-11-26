@@ -1,151 +1,105 @@
-import React, { useState, useRef, useEffect } from "react";
-import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import React, { useEffect, useRef } from "react";
+import { Modal, View, Text, Animated, Easing, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import PopupCard, { popupCardColor } from "./PopupCard";
+import AppButton from "./AppButton";
+import Glyph from "./Glyph";
 import { useTheme } from "../context/ThemeContext";
 import { useReducedMotion } from "../hooks/useReducedMotion";
+import { tintOnto } from "../utils/tintOnto";
+import { GLYPHS } from "../constants/glyphs";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
+import { SURFACE } from "../constants/layout";
 
-const ENTRANCE_MS = 220;
+const FADE_MS = 200;
+const TILE_TINT = 0.14;
 
-// One page's content. It is remounted for every page (the caller keys it by page),
-// so this small entrance plays again each time someone taps Next: the page fades in
-// and the icon settles with a soft spring. Deliberately gentle, since this is an
-// interruption to read, not a reward. Reduce Motion skips it.
-function PageContent({ release, accentColor }) {
-  const reduceMotion = useReducedMotion();
-  const fade = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
-  const pop  = useRef(new Animated.Value(reduceMotion ? 1 : 0.8)).current;
-
-  useEffect(() => {
-    if (reduceMotion) { fade.setValue(1); pop.setValue(1); return; }
-
-    Animated.parallel([
-      Animated.timing(fade, { toValue: 1, duration: ENTRANCE_MS, useNativeDriver: true }),
-      Animated.spring(pop,  { toValue: 1, tension: 120, friction: 8, useNativeDriver: true }),
-    ]).start();
-  }, [reduceMotion, fade, pop]);
-
-  return (
-    <Animated.View style={[styles.page, { opacity: fade }]}>
-      <Animated.View style={{ transform: [{ scale: pop }] }}>
-        <Ionicons name={release.icon} size={36} color={accentColor} />
-      </Animated.View>
-
-      <Text style={styles.title}>{release.title}</Text>
-
-      <View style={styles.points}>
-        {release.points.map((point, index) => (
-          <View key={index} style={styles.pointRow}>
-            <Ionicons name={point.icon} size={18} color={accentColor} style={styles.pointIcon} />
-            <Text style={styles.pointText}>{point.text}</Text>
-          </View>
-        ))}
-      </View>
-    </Animated.View>
-  );
+/** @param {number} count */
+function earlierLine(count) {
+  return count === 1 ? "1 earlier update is in Release Notes" : `${count} earlier updates are in Release Notes`;
 }
 
-// One page per release the person has not seen yet, oldest first. Closes after the last one.
-export default function WhatsNewModal({ visible, releases = [], onClose }) {
+/**
+ * One calm card after an update: the newest release only, with the earlier ones pointed to and
+ * never stacked up as cards to get through. It fades in and that is all: it is a note to read,
+ * not a reward.
+ *
+ * @param {{
+ *   visible: boolean,
+ *   release?: { version: string, title: string, points: { glyph?: string, text: string }[] } | null,
+ *   missedCount?: number,
+ *   onClose: () => void,
+ *   onSeeAll: () => void,
+ * }} props
+ */
+export default function WhatsNewModal({ visible, release = null, missedCount = 0, onClose, onSeeAll }) {
   const { accentColor } = useTheme() || {};
-  const activeAccentColor = accentColor || COLORS.accent;
-  const [pageIndex, setPageIndex] = useState(0);
+  const accent = accentColor || COLORS.accent;
   const reduceMotion = useReducedMotion();
-
-  // The card's own entrance — separate from PageContent's per-page fade+pop,
-  // and only plays once when the modal opens, not on every "Next" tap, which
-  // would feel repetitive. Same spring/timing values as LevelUpModal's card
-  // entrance, so this reads as the same family of motion as the rest of the
-  // app's celebration modals instead of the one that doesn't bounce.
-  const cardScale   = useRef(new Animated.Value(reduceMotion ? 1 : 0.7)).current;
-  const cardOpacity = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const { height: windowHeight } = useWindowDimensions();
+  const fade = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (!visible) return;
-    if (reduceMotion) {
-      Animated.timing(cardOpacity, { toValue: 1, duration: 300, useNativeDriver: true }).start();
-      return;
+    if (!visible) {
+      fade.setValue(0);
+      return undefined;
     }
-    Animated.parallel([
-      Animated.spring(cardScale,   { toValue: 1, tension: 60, friction: 7, useNativeDriver: true }),
-      Animated.timing(cardOpacity, { toValue: 1, duration: 300, useNativeDriver: true }),
-    ]).start();
-  }, [visible, reduceMotion, cardScale, cardOpacity]);
+    if (reduceMotion) {
+      fade.setValue(1);
+      return undefined;
+    }
+    const opening = Animated.timing(fade, { toValue: 1, duration: FADE_MS, easing: Easing.out(Easing.quad), useNativeDriver: true });
+    opening.start();
+    return () => opening.stop();
+  }, [visible, reduceMotion]);
 
-  const release = releases[pageIndex];
   if (!visible || !release) return null;
 
-  const isLastPage = pageIndex >= releases.length - 1;
-  const handleButton = () => {
-    if (isLastPage) { onClose(); return; }
-    setPageIndex(index => index + 1);
-  };
+  const tileColor = tintOnto(popupCardColor(accent), accent, TILE_TINT);
 
   return (
-    <Modal transparent animationType="fade" visible={visible}>
-      <View style={styles.overlay}>
-        <Animated.View style={[styles.card, { opacity: cardOpacity, transform: [{ scale: cardScale }] }]}>
-          {releases.length > 1 && (
-            <Text style={styles.pageCount}>{pageIndex + 1} of {releases.length}</Text>
-          )}
+    <Modal transparent animationType="none" visible onRequestClose={onClose}>
+      <Animated.View style={[styles.root, { opacity: fade, backgroundColor: SURFACE.overlay }]}>
+        <PopupCard accessibilityViewIsModal style={{ maxHeight: windowHeight * 0.85 }}>
+          <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.2}>{release.title}</Text>
 
-          <PageContent key={release.version} release={release} accentColor={activeAccentColor} />
+          <ScrollView style={styles.scroll} contentContainerStyle={styles.points} showsVerticalScrollIndicator={false}>
+            {release.points.map(point => (
+              <View key={point.text} style={styles.point} accessible accessibilityLabel={point.text}>
+                <View style={[styles.tile, { backgroundColor: tileColor }]}>
+                  {point.glyph && GLYPHS[point.glyph]
+                    ? <Glyph name={point.glyph} size={27} color={accent} />
+                    : <View style={[styles.dot, { backgroundColor: accent }]} />}
+                </View>
+                <Text style={styles.pointText} maxFontSizeMultiplier={1.2}>{point.text}</Text>
+              </View>
+            ))}
+          </ScrollView>
 
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: activeAccentColor }]}
-            onPress={handleButton}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.buttonText}>{isLastPage ? "Nice!" : "Next"}</Text>
-          </TouchableOpacity>
-        </Animated.View>
-      </View>
+          <View style={styles.buttons}>
+            <AppButton label="Got it" onPress={onClose} />
+            {missedCount > 0 && <Text style={styles.earlier} maxFontSizeMultiplier={1.2}>{earlierLine(missedCount)}</Text>}
+            <AppButton label="See every change" variant="quiet" onPress={onSeeAll} style={styles.seeAll} />
+          </View>
+        </PopupCard>
+      </Animated.View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex:            1,
-    backgroundColor: "rgba(0,0,0,0.75)",
-    alignItems:      "center",
-    justifyContent:  "center",
-    padding:         24,
-  },
-  card: {
-    width:           "100%",
-    maxWidth:        360,
-    backgroundColor: COLORS.surface,
-    borderWidth:     1,
-    borderColor:     COLORS.border,
-    borderRadius:    18,
-    padding:         28,
-    alignItems:      "center",
-    gap:             12,
-  },
-  pageCount: { color: COLORS.textMuted, fontSize: 11, fontFamily: FONTS.mono, letterSpacing: 1 },
+  root: { flex: 1, alignItems: "center", justifyContent: "center" },
 
-  page:  { alignSelf: "stretch", alignItems: "center", gap: 12 },
-  title: { color: COLORS.text, fontSize: 20, fontFamily: FONTS.bold, textAlign: "center" },
+  title: { color: COLORS.white, fontSize: 22, fontFamily: FONTS.black, textAlign: "center" },
 
-  points:    { alignSelf: "stretch", gap: 14, marginTop: 4 },
-  pointRow:  { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  pointIcon: { width: 22, marginTop: 1 },
-  pointText: { flex: 1, color: COLORS.textMuted, fontSize: 14, lineHeight: 20, fontFamily: FONTS.regular },
+  scroll:    { flexShrink: 1 },
+  points:    { gap: 12, paddingVertical: 4 },
+  point:     { flexDirection: "row", alignItems: "center", gap: 12 },
+  tile:      { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  dot:       { width: 8, height: 8, borderRadius: 4 },
+  pointText: { flex: 1, color: COLORS.textSoft, fontSize: 15, lineHeight: 22, fontFamily: FONTS.regular },
 
-  button: {
-    borderRadius:      10,
-    paddingVertical:   14,
-    paddingHorizontal: 32,
-    marginTop:         8,
-  },
-  buttonText: {
-    color:         "#030712",
-    fontSize:      14,
-    fontFamily:    FONTS.black,
-    fontWeight:    "800",
-    letterSpacing: 1,
-    textTransform: "uppercase",
-  },
+  buttons: { gap: 6, marginTop: 4 },
+  earlier: { color: COLORS.textSoft, fontSize: 13, fontFamily: FONTS.regular, textAlign: "center", marginTop: 4 },
+  seeAll:  { alignSelf: "center" },
 });

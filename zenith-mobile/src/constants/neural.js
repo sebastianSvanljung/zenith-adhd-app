@@ -1,3 +1,5 @@
+import { WINDOW_COLORS } from "./colors";
+
 // Neural Clock windows — mirrors server getNeuralMult() in backend/lib/economy.js.
 // The server decides the multiplier when the session starts and stores it on
 // the task, so the app only turns that number into a label and color. Keyed by
@@ -8,6 +10,13 @@ export const NEURAL_WINDOWS = {
   1.5:  { mult: 1.5,  label: "Hyperfocus", color: "#a78bfa", isRedzone: false },
   1:    { mult: 1.0,  label: "Standard",   color: "rgba(255,255,255,0.6)", isRedzone: false },
 };
+
+// The three windows as Settings and the tour describe them. Hours are in the 24 hour clock.
+export const NEURAL_CLOCK_ROWS = [
+  { time: "12AM to 5AM",  name: "Red Zone",   effect: "Half rewards", color: WINDOW_COLORS.redZone,    fromHour: 0,  toHour: 5  },
+  { time: "8 to 11AM",    name: "Peak",       effect: "1.25x XP",     color: WINDOW_COLORS.peak,       fromHour: 8,  toHour: 11 },
+  { time: "10PM to 12AM", name: "Hyperfocus", effect: "1.5x XP",      color: WINDOW_COLORS.hyperfocus, fromHour: 22, toHour: 24 },
+];
 
 export function getNeuralWindowForMult(mult) {
   return NEURAL_WINDOWS[Number(mult)] ?? NEURAL_WINDOWS[1];

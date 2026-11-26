@@ -21,6 +21,31 @@ const TAG_COLORS = {
 // app.json is bumped to that version.
 const CHANGELOG = [
   {
+    version: "1.8.0",
+    title:   "The redesign continues",
+    entries: [
+      { tag: "NEW", text: "Aurora, a new default theme taken from the app icon: a soft teal on an indigo sky, with aurora bands at night" },
+      { tag: "NEW", text: "A new launch screen, where the T fills with white while the app loads" },
+      { tag: "NEW", text: "Our own icons for all twelve skills, and a Choose a skill grid that shows each one in its colour" },
+      { tag: "NEW", text: "Twelve ranks, each with its own level-up animation" },
+      { tag: "NEW", text: "A new card for a skill that reaches level 99, with a way to Prestige it right there" },
+      { tag: "NEW", text: "Restore purchases in Settings, and a card that shows everything your plan turned on" },
+      { tag: "NEW", text: "Awards turn over to show how to earn them" },
+      { tag: "CHANGE", text: "Redesigned streak milestones, notifications, the first-run tour and the What's New card" },
+      { tag: "CHANGE", text: "New skill cards, each in its skill's own colour with a larger icon, and Prestige now asks you to hold to confirm" },
+      { tag: "CHANGE", text: "A rebuilt Prestige celebration, which now shows the achievement you earn" },
+      { tag: "CHANGE", text: "Prestige no longer gives 24 hours of Double XP. Each Prestige still adds a lasting 10% XP bonus to that skill" },
+      { tag: "CHANGE", text: "Streak milestones pay credits only, without the extra loot drop" },
+      { tag: "CHANGE", text: "Awards are now recognition only, with new names" },
+      { tag: "CHANGE", text: "New sounds for loot, Prestige and notifications, and rewritten notification texts" },
+      { tag: "FIX", text: "A plan you buy now shows at once, and a purchase waiting for approval no longer reads as failed" },
+      { tag: "FIX", text: "A single failed card charge no longer ends your plan before it expires" },
+      { tag: "FIX", text: "A streak milestone is no longer lost when it arrives together with a level up" },
+      { tag: "FIX", text: "Dragging the duration ruler no longer scrolls the page" },
+      { tag: "FIX", text: "The Full Spectrum award can now be earned" },
+    ],
+  },
+  {
     version: "1.7.0",
     title:   "Finishing a session just got way more fun!",
     entries: [

@@ -102,9 +102,9 @@ export function CelebrationCard({
 /**
  * The single solid button at the bottom of a celebration card.
  *
- * @param {{ label: string, color: string, onPress: () => void }} props
+ * @param {{ label: string, color: string, onPress: () => void, hint?: string }} props
  */
-export function CelebrationButton({ label, color, onPress }) {
+export function CelebrationButton({ label, color, onPress, hint = undefined }) {
   return (
     <TouchableOpacity
       style={[styles.button, { backgroundColor: color }]}
@@ -112,6 +112,7 @@ export function CelebrationButton({ label, color, onPress }) {
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint}
     >
       <Text style={styles.buttonText} maxFontSizeMultiplier={1.2}>{label}</Text>
     </TouchableOpacity>

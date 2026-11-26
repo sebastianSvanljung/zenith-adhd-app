@@ -62,8 +62,18 @@ export const LEVEL_UP_PREVIEWS = [
   },
   {
     label:  "Skill at level 99",
-    detail: "Prestige ready",
-    data:   { type: "skill99", level: 99, skillName: "Vitality" },
+    detail: "First prestige of the skill",
+    data:   { type: "skill99", skillName: "Vitality", previousLevel: 98, prestigeLevelBefore: 0 },
+  },
+  {
+    label:  "Skill at level 99, second prestige",
+    detail: "No immunity line the second time",
+    data:   { type: "skill99", skillName: "Logic Flow", previousLevel: 97, prestigeLevelBefore: 1 },
+  },
+  {
+    label:  "Skill at level 99, with rank",
+    detail: "The rank went up in the same session",
+    data:   { type: "skill99", skillName: "Recovery", previousLevel: 98, prestigeLevelBefore: 0, rankLevel: 14 },
   },
 ];
 
@@ -96,12 +106,22 @@ export const PRESTIGE_SHEET_PREVIEWS = [
   { label: "Prestige sheet, later prestige", skill: { skill_name: "Learning", prestige_level: 1 }, hasEverPrestiged: true },
 ];
 
-export const PRESTIGE_PREVIEW = {
-  skillName:       "Vitality",
-  prestigeLevel:   1,
-  creditReward:    1000,
-  redzoneImmunity: true,
-};
+const SECOND_ASCENT = { key: "prestige_1", title: "Second Ascent", category: "Skills", lootRarity: "Epic" };
+
+const prestige = (skillName, prestigeLevel, extra = {}) => ({
+  skillName, prestigeLevel, creditReward: 3500, redzoneImmunity: prestigeLevel === 1, ...extra,
+});
+
+export const PRESTIGE_PREVIEWS = [
+  { label: "Prestige", detail: "The first ever, with Second Ascent", data: prestige("Vitality", 1, { achievements: [SECOND_ASCENT] }) },
+  { label: "Prestige, later", detail: "A second prestige, no achievement", data: prestige("Logic Flow", 2) },
+  { label: "Prestige 38", detail: "Too long for a roman numeral", data: prestige("Environment", 38) },
+  {
+    label:  "Prestige, two achievements",
+    detail: "One row and a plus 1 more line",
+    data:   prestige("Recovery", 1, { achievements: [SECOND_ASCENT, { key: "skill_99", title: "Maxed Out", category: "Skills", lootRarity: "Legendary" }] }),
+  },
+];
 
 export const LEADERBOARD_WIN_PREVIEW = { credits: 500, activeDays: 5 };
 
@@ -194,9 +214,8 @@ export const LOADING_PREVIEWS = [
 ];
 
 export const TOAST_SAMPLES = [
-  { id: "toast-success", type: "success",     message: "Task saved" },
-  { id: "toast-loot",    type: "loot",        message: "You found something", rarity: "Epic" },
-  { id: "toast-level",   type: "level_up",    message: "Vitality reached level 6" },
-  { id: "toast-streak",  type: "streak_lost", message: "Your 12-day streak ended" },
-  { id: "toast-error",   type: "error",       message: "Could not reach the server" },
+  { id: "toast-success", type: "success",     message: "Daily challenge complete", value: "+150 ⊛" },
+  { id: "toast-info",    type: "info",        message: "Already claimed today" },
+  { id: "toast-streak",  type: "streak_lost", message: "Streak ended", detail: "12 days was solid. Come back whenever you're ready" },
+  { id: "toast-error",   type: "error",       message: "Couldn't pause the session", detail: "Check your connection and try again" },
 ];
