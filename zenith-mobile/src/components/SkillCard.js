@@ -5,9 +5,10 @@ import SkillIcon from "./SkillIcon";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
-import { SKILL_CARD } from "../constants/layout";
+import { HOME_SURFACE, SKILL_CARD } from "../constants/layout";
 import { skillCardLook, prestigeButtonColor } from "../utils/skillCardLook";
 import { popupCardColor } from "../utils/popupCardColor";
+import { homeSurface } from "../utils/homeSurface";
 import { tintOnto } from "../utils/tintOnto";
 import { toRoman } from "../utils/toRoman";
 
@@ -41,15 +42,15 @@ function IconTile({ skillName, look, readyFill = null }) {
   }
   const isHollow = look.tile === "hollow";
   return (
-    <View style={[styles.tile, isHollow ? [styles.hollowTile, { borderColor: look.color }] : { backgroundColor: look.color }]}>
+    <View style={[styles.tile, isHollow ? [styles.hollowTile, { borderColor: look.color }] : [styles.solidTile, { backgroundColor: look.color }]]}>
       <SkillIcon skill={skillName} size={isHollow ? GLYPH_SIZE.hollow : GLYPH_SIZE.solid} color={isHollow ? look.color : COLORS.onAccent} />
     </View>
   );
 }
 
 // What the card looks like is decided in utils/skillCardLook.js; this only paints it. Each
-// card is opaque and carries its skill's colour, so twelve cards can be told apart before
-// anything is read and no sky behind them can lower their contrast.
+// card shares Home's see-through surface and carries its skill's colour, so twelve cards can
+// be told apart before anything is read.
 export default function SkillCard({ skill, onPrestige, previewXP = 0, accentColor = COLORS.accent }) {
   const currentLevel  = skill.current_level ?? 0;
   const currentXP     = skill.current_xp ?? 0;
@@ -144,8 +145,8 @@ export default function SkillCard({ skill, onPrestige, previewXP = 0, accentColo
   return (
     <View
       style={[styles.card, {
-        backgroundColor: look.isUntrained ? surface : tintOnto(surface, look.color, SKILL_CARD.skillTint),
-        borderColor:     SKILL_CARD.border,
+        backgroundColor: homeSurface(look.isUntrained ? surface : tintOnto(surface, look.color, HOME_SURFACE.skillTint)),
+        borderColor:     HOME_SURFACE.border,
       }]}
       accessible
       accessibilityLabel={summary}
@@ -157,7 +158,11 @@ export default function SkillCard({ skill, onPrestige, previewXP = 0, accentColo
           <Text style={styles.levelText} numberOfLines={1}>
             LVL <Text style={styles.levelNumber}>{currentLevel}</Text>
           </Text>
-          {mark && <Text style={styles.prestigeMark} numberOfLines={1}>{mark}</Text>}
+          {mark && (
+            <View style={styles.markSeat}>
+              <Text style={styles.prestigeMark} numberOfLines={1}>{mark}</Text>
+            </View>
+          )}
         </View>
         <View style={[styles.progressTrack, look.isUntrained ? styles.emptyTrack : styles.filledTrack]}>
           {projectedPercent > progressPercent && (
@@ -178,7 +183,7 @@ const styles = StyleSheet.create({
     alignItems:    "center",
     gap:           10,
     padding:       10,
-    borderRadius:  SKILL_CARD.radius,
+    borderRadius:  HOME_SURFACE.radius,
     borderWidth:   1,
   },
   tile: {
@@ -188,16 +193,18 @@ const styles = StyleSheet.create({
     alignItems:     "center",
     justifyContent: "center",
   },
-  hollowTile:   { borderWidth: 1.5 },
-  prestigeRing: { borderRadius: 14, borderWidth: 2, borderColor: COLORS.gold },
+  solidTile:    { borderWidth: 1.5, borderColor: COLORS.onAccent },
+  hollowTile:   { borderWidth: 1.5, backgroundColor: HOME_SURFACE.seat },
+  prestigeRing: { borderRadius: 14, borderWidth: 2, borderColor: COLORS.gold, backgroundColor: HOME_SURFACE.seat },
   ringedTile:   { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
 
   textBlock:   { flex: 1, minWidth: 0 },
   skillName:   { fontFamily: FONTS.bold, fontSize: 13, lineHeight: 15 },
   levelRow:    { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 3 },
-  levelText:   { flexShrink: 1, fontFamily: FONTS.mono, fontSize: 12, lineHeight: 15, color: COLORS.textSoft },
+  levelText:   { flexShrink: 1, fontFamily: FONTS.mono, fontSize: 12, lineHeight: 15, color: COLORS.white },
   levelNumber: { fontFamily: FONTS.monoBold, color: COLORS.white },
   // The level number resets on Prestige, this doesn't, so the achievement never reads as erased.
+  markSeat:     { marginLeft: 6, flexShrink: 0, borderRadius: 7, paddingRight: 6, backgroundColor: HOME_SURFACE.seat },
   prestigeMark: { marginLeft: 6, flexShrink: 0, fontFamily: FONTS.monoBold, fontSize: 12, lineHeight: 15, color: COLORS.gold },
   // Gold needs a dark ground, which a filled card is not.
   markChip: { borderRadius: 7, paddingRight: 6, backgroundColor: COLORS.onAccent },
@@ -206,8 +213,8 @@ const styles = StyleSheet.create({
   prestigeLabel: { color: COLORS.onAccent, fontFamily: FONTS.black, fontSize: 14, lineHeight: 18 },
 
   progressTrack:     { height: 6, marginTop: 6, borderRadius: 3, overflow: "hidden" },
-  filledTrack:       { backgroundColor: SKILL_CARD.trackFill },
-  emptyTrack:        { borderWidth: 1, borderColor: SKILL_CARD.emptyTrackLine },
+  filledTrack:       { backgroundColor: HOME_SURFACE.seat },
+  emptyTrack:        { borderWidth: 1, borderColor: SKILL_CARD.emptyTrackLine, backgroundColor: HOME_SURFACE.seat },
   progressFill:      { height: "100%", borderRadius: 3 },
-  progressProjected: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.28)" },
+  progressProjected: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.4)" },
 });

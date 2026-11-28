@@ -9,7 +9,7 @@ describe("planCardContent", () => {
 
     expect(content.title).toBe("You're on PRO");
     expect(names(content)).toEqual([
-      "6 months of history", "Export sessions as CSV", "8 min of pause per session", "5 saved task templates", "Insights, last 90 days",
+      "90 days of history", "Export sessions as CSV", "8 min of pause per session", "5 saved task templates", "Insights, last 30 days",
     ]);
     expect(content.rows[2].detail).toBe("up from 3");
   });
@@ -17,7 +17,8 @@ describe("planCardContent", () => {
   it("lists what ELITE includes, without claiming more history than the server keeps", () => {
     const content = planCardContent({ role: "ELITE" });
 
-    expect(names(content)).toContain("History with no date limit");
+    expect(names(content)).toContain("1 year of history");
+    expect(names(content)).toContain("Insights, last 90 days");
     expect(names(content)).toContain("Instant Streak Shield refill");
     expect(JSON.stringify(content)).not.toMatch(/All-time/);
   });

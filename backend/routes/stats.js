@@ -1,7 +1,9 @@
 const express = require("express");
 const pool = require("../lib/db.js");
 const { requireAuth } = require("../lib/auth.js");
-const { FOCUS_TIME_MILESTONES } = require("../lib/economy.js");
+const {
+  FOCUS_TIME_MILESTONES, TIER_HISTORY_DAYS, TIER_INSIGHTS_DAYS, PATTERN_DAYS, HISTORY_ROW_LIMIT,
+} = require("../lib/economy.js");
 const { buildPatterns } = require("../lib/reflectionPatterns.js");
 const { captureException } = require("../analytics.js");
 
@@ -51,13 +53,8 @@ router.get("/api/stats/summit-history", requireAuth, async (req, res) => {
     );
     const accountTier = tierRes.rows[0]?.account_tier ?? 0;
 
-    // History depth and row cap scale with tier.
-    // FREE: 7 days / 50 rows. PRO: 6 months / 200 rows. ELITE: all time / 500 rows.
-    const intervalClause = accountTier >= 2 ? "" : accountTier >= 1
-      ? "AND tasks.completed_at >= NOW() - INTERVAL '6 months'"
-      : "AND tasks.completed_at >= NOW() - INTERVAL '7 days'";
-    const rowCap = accountTier >= 2 ? 500 : accountTier >= 1 ? 200 : 50;
-    const safeLimit = Math.min(parseInt(limit) || 12, rowCap);
+    const historyDays = TIER_HISTORY_DAYS[Math.min(accountTier, 2)];
+    const safeLimit = Math.min(parseInt(limit) || 12, HISTORY_ROW_LIMIT);
 
     const summitRes = await pool.query(
       `SELECT
@@ -75,11 +72,11 @@ router.get("/api/stats/summit-history", requireAuth, async (req, res) => {
        WHERE users.external_id = $1
          AND tasks.status       = 'SUCCESS'
          AND tasks.completed_at IS NOT NULL
-         ${intervalClause}
+         AND tasks.completed_at >= NOW() - ($3::int * INTERVAL '1 day')
          AND tasks.duration_minutes BETWEEN 1 AND 180
        ORDER BY tasks.completed_at DESC
        LIMIT $2`,
-      [clerk_id, safeLimit],
+      [clerk_id, safeLimit, historyDays],
     );
     res.json(summitRes.rows.reverse());
   } catch (err) {
@@ -131,8 +128,7 @@ router.get("/api/stats/weekly-recap", requireAuth, async (req, res) => {
     );
     const thisWeek = thisWeekRes.rows[0] ?? { session_count: 0, total_minutes: 0, top_skill: null };
 
-    // PRO sees the past month, ELITE a full quarter — same depth-scaling ratio
-    // as History (7d/6mo/all-time) and Insights (locked/90d/365d), applied here.
+    // PRO sees the past month, ELITE a full quarter, in step with the Insights window.
     let trend = null;
     if (accountTier >= 1) {
       const weekCount = accountTier >= 2 ? 12 : 4;
@@ -175,7 +171,8 @@ router.get("/api/stats/export-csv", requireAuth, async (req, res) => {
       "SELECT COALESCE(account_tier, 0) AS account_tier FROM users WHERE external_id = $1",
       [clerk_id],
     );
-    if ((tierRes.rows[0]?.account_tier ?? 0) < 1) {
+    const accountTier = tierRes.rows[0]?.account_tier ?? 0;
+    if (accountTier < 1) {
       return res.status(403).json({ error: "UPGRADE_REQUIRED", message: "CSV export requires PRO." });
     }
 
@@ -192,9 +189,10 @@ router.get("/api/stats/export-csv", requireAuth, async (req, res) => {
        WHERE users.external_id = $1
          AND tasks.status       = 'SUCCESS'
          AND tasks.completed_at IS NOT NULL
+         AND tasks.completed_at >= NOW() - ($2::int * INTERVAL '1 day')
        ORDER BY tasks.completed_at DESC
-       LIMIT 5000`,
-      [clerk_id],
+       LIMIT $3`,
+      [clerk_id, TIER_HISTORY_DAYS[Math.min(accountTier, 2)], HISTORY_ROW_LIMIT],
     );
 
     const header = "date,title,skill,duration_minutes,xp_earned\n";
@@ -212,7 +210,7 @@ router.get("/api/stats/export-csv", requireAuth, async (req, res) => {
   }
 });
 
-// ── Insights — best hour, top skill, 90-day activity heatmap — PRO/ELITE only ──
+// ── Insights — best hour, top skill, activity heatmap — PRO/ELITE only ─────────
 // best_hour is about the user's own pattern, not the shared Neural Clock, so it
 // must be extracted in the user's local time (users.timezone) or the number is
 // meaningless to them — unlike PEAK_HOURS/HYPERFOCUS_HOURS in achievementService.js,
@@ -263,12 +261,8 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
       // daily_stats only gets a row on days with a completed session, so a
       // plain SELECT would leave gaps. generate_series + LEFT JOIN guarantees
       // one row per day for the full window, same fill-the-gaps pattern
-      // /api/stats/elevation already uses for its 7-day window. Window length
-      // is tier-scaled — PRO gets 90 days, ELITE a full rolling year — same
-      // History-depth pattern (Free 7d/PRO 6mo/ELITE all-time) applied to
-      // this specific visualization; a true unbounded "all-time" heatmap
-      // doesn't fit the GitHub-style contribution-graph convention this is
-      // modeled on, which is always a rolling year, not since account creation.
+      // /api/stats/elevation already uses for its 7-day window. The window length
+      // depends on the tier (TIER_INSIGHTS_DAYS) and counts today.
       pool.query(
         `SELECT
            date_series.day::date                      AS date,
@@ -280,7 +274,7 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
          ) AS date_series(day)
          LEFT JOIN daily_stats ON daily_stats.user_id = $1::int AND daily_stats.date = date_series.day::date
          ORDER BY date_series.day ASC`,
-        [userId, isElite ? 364 : 89, timezone],
+        [userId, TIER_INSIGHTS_DAYS[isElite ? 2 : 1] - 1, timezone],
       ),
       isElite
         ? pool.query(
@@ -305,8 +299,7 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
         `SELECT minutes, claimed_at FROM focus_time_milestones WHERE user_id = $1 ORDER BY minutes ASC`,
         [userId],
       ),
-      // The rated sessions behind the pattern cards, same tier window as the
-      // heatmap. The start time is the end time minus the minutes actually credited,
+      // The rated sessions behind the pattern cards, over PATTERN_DAYS on both tiers. The start time is the end time minus the minutes actually credited,
       // read in the user's own timezone. The note column is never selected. This
       // query has its own catch: the cards are a bonus, and if it fails (a database
       // that hasn't had the reflection columns yet, say) Insights must still load.
@@ -323,7 +316,7 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
            AND tasks.credited_minutes > 0
            AND tasks.reflection_rating IS NOT NULL
            AND tasks.completed_at >= NOW() - ($3::int * INTERVAL '1 day')`,
-        [String(userId), timezone, isElite ? 365 : 90],
+        [String(userId), timezone, PATTERN_DAYS],
       ).catch(patternsErr => {
         console.error("REFLECTION_PATTERNS_QUERY_FAILED:", patternsErr.message);
         captureException(patternsErr, clerk_id, { context: "route_stats_insights_reflection_query" });

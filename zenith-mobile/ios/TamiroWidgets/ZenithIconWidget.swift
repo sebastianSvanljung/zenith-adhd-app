@@ -1,21 +1,22 @@
 import WidgetKit
 import SwiftUI
 
-// A separate widget from ZenithStreakWidget — this one carries no data at all,
-// it's just the Tamiro mark sitting on the Lock Screen as a quiet reminder the
-// app exists, the same pattern several other apps use for a plain icon widget.
-// Drawn as a vector glyph rather than the app's raster icon file: that PNG has
-// an opaque background baked in (no alpha channel), and Lock Screen widgets
-// render in a single system-applied tint via widgetAccentable() — an opaque
-// full-color image would just show as a solid tinted square, not a shape. A
-// bold "T" Text view reproduces the app icon's own letterform (its aurora
-// colors are irrelevant here — the monochrome tint strips any color regardless,
-// only the glyph's silhouette needs to read), and tints correctly since Text
-// is a real tintable shape the same way the old bars were.
+// The app icon's T on the Lock Screen, a quiet way back into the app. iOS draws this
+// widget in its own single tint, so only the shape and its size are ours to choose.
 struct TamiroMark: View {
+    private static let widthShare: CGFloat = 0.70
+    private static let aspect: CGFloat = 500.0 / 560.0
+    // Lowers the T a little so it looks centred: its weight sits in the top bar.
+    private static let opticalDrop: CGFloat = 0.051
+
     var body: some View {
-        Text("T")
-            .font(.system(size: 22, weight: .heavy, design: .rounded))
+        GeometryReader { proxy in
+            let width = min(proxy.size.width, proxy.size.height) * Self.widthShare
+            Image("mark-t")
+                .resizable()
+                .frame(width: width, height: width * Self.aspect)
+                .position(x: proxy.size.width / 2, y: proxy.size.height / 2 + width * Self.opticalDrop)
+        }
     }
 }
 
@@ -58,7 +59,7 @@ struct ZenithIconWidget: Widget {
             .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Tamiro")
-        .description("A quick reminder Tamiro is here — tap to jump back in.")
+        .description("Open Tamiro from your Lock Screen")
         .supportedFamilies([.accessoryCircular])
     }
 }

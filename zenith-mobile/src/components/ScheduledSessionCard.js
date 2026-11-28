@@ -6,7 +6,8 @@ import { useScheduledSessions } from "../context/ScheduledSessionContext";
 import SkillIcon from "./SkillIcon";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
-import { RADIUS, SURFACE } from "../constants/layout";
+import { HOME_SURFACE, RADIUS, SURFACE } from "../constants/layout";
+import { useHomeCardStyle } from "../hooks/useHomeCardStyle";
 import { startTimeMs, isStartOpen, canReroll, formatCountdown } from "../utils/scheduledSession";
 
 // Shown on the Dashboard only when a scheduled Focus Together session is almost due
@@ -20,6 +21,7 @@ export default function ScheduledSessionCard() {
     startingId, rerollingId, startSession, rerollSession, skipAutoStart,
   } = useScheduledSessions();
   const { accentColor } = useTheme() || {};
+  const cardStyle = useHomeCardStyle();
 
   if (!session) return null;
 
@@ -33,7 +35,7 @@ export default function ScheduledSessionCard() {
   const showNotNow = !isOpen && startsOnItsOwn;
 
   return (
-    <View style={[styles.card, { borderColor: accent + "55" }]}>
+    <View style={[styles.card, cardStyle, { borderColor: accent + "55" }]}>
       <View style={styles.header}>
         <Text style={styles.eyebrow}>FOCUS TOGETHER</Text>
         <Text style={styles.partner}>with {session.partnerUsername}</Text>
@@ -47,9 +49,9 @@ export default function ScheduledSessionCard() {
             <Text style={styles.heroText}>It's time</Text>
           ) : (
             <>
-              <Text style={[styles.countdown, { color: accent }]}>{formatCountdown(startTimeMs(session) - nowMs)}</Text>
+              <Text style={styles.countdown}>{formatCountdown(startTimeMs(session) - nowMs)}</Text>
               <View style={styles.autoRow}>
-                <Ionicons name={startsOnItsOwn ? "flash-outline" : "flash-off-outline"} size={12} color={COLORS.textMuted} />
+                <Ionicons name={startsOnItsOwn ? "flash-outline" : "flash-off-outline"} size={12} color={COLORS.textSoft} />
                 <Text style={styles.autoText}>{startsOnItsOwn ? "Starts automatically" : "Auto-start off"}</Text>
               </View>
             </>
@@ -59,11 +61,11 @@ export default function ScheduledSessionCard() {
 
       {session.skillName && (
         <View style={styles.assignment}>
-          <View style={[styles.assignmentIcon, { backgroundColor: skillColor + "22" }]}>
+          <View style={styles.assignmentIcon}>
             <SkillIcon skill={session.skillName} size={18} color={skillColor} />
           </View>
           <View style={styles.assignmentText}>
-            <Text style={[styles.skillName, { color: skillColor }]}>{session.skillName.toUpperCase()}</Text>
+            <Text style={styles.skillName}>{session.skillName.toUpperCase()}</Text>
             <Text style={styles.taskTitle} numberOfLines={2}>{session.taskTitle}</Text>
           </View>
           <Text style={styles.duration}>{session.durationMinutes} min</Text>
@@ -102,7 +104,7 @@ export default function ScheduledSessionCard() {
               accessibilityRole="button"
               accessibilityLabel={`Re-roll the focus, ${session.rerollsLeft} left`}
             >
-              {rerolling ? <ActivityIndicator size="small" color={COLORS.textMuted} /> : (
+              {rerolling ? <ActivityIndicator size="small" color={COLORS.textSoft} /> : (
                 <>
                   <Ionicons name="refresh-outline" size={15} color={COLORS.text} />
                   <Text style={styles.actionText}>Re-roll</Text>
@@ -129,9 +131,7 @@ export default function ScheduledSessionCard() {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: SURFACE.card,
     borderWidth:     1,
-    borderRadius:    RADIUS.medium,
     padding:         16,
     gap:             14,
     marginBottom:    16,
@@ -139,20 +139,20 @@ const styles = StyleSheet.create({
 
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   eyebrow: {
-    color:         "rgba(255,255,255,0.55)",
+    color:         COLORS.textSoft,
     fontSize: 11,
     fontFamily:    FONTS.bold,
     letterSpacing: 2.5,
   },
-  partner: { color: COLORS.textMuted, fontSize: 12, fontFamily: FONTS.semiBold },
+  partner: { color: COLORS.textSoft, fontSize: 12, fontFamily: FONTS.semiBold },
 
   // The one thing to look at. Monospaced so the digits don't shift the width each second.
   hero:      { alignItems: "center", gap: 4, paddingVertical: 4 },
-  countdown: { fontSize: 44, fontFamily: FONTS.monoBold, letterSpacing: 1 },
+  countdown: { color: COLORS.white, fontSize: 44, fontFamily: FONTS.monoBold, letterSpacing: 1 },
   heroText:  { color: COLORS.text, fontSize: 30, fontFamily: FONTS.bold },
   autoRow:   { flexDirection: "row", alignItems: "center", gap: 5 },
-  autoText:  { color: COLORS.textMuted, fontSize: 11, fontFamily: FONTS.regular },
-  busy:      { color: "rgba(255,255,255,0.65)", fontSize: 13, fontFamily: FONTS.regular, textAlign: "center" },
+  autoText:  { color: COLORS.textSoft, fontSize: 11, fontFamily: FONTS.regular },
+  busy:      { color: COLORS.textSoft, fontSize: 13, fontFamily: FONTS.regular, textAlign: "center" },
 
   assignment: {
     flexDirection:   "row",
@@ -168,17 +168,20 @@ const styles = StyleSheet.create({
     borderRadius:   19,
     alignItems:     "center",
     justifyContent: "center",
+    backgroundColor: HOME_SURFACE.seat,
   },
   assignmentText: { flex: 1, gap: 2 },
-  skillName:      { fontSize: 11, fontFamily: FONTS.monoBold, letterSpacing: 1.5 },
+  skillName:      { color: COLORS.white, fontSize: 11, fontFamily: FONTS.monoBold, letterSpacing: 1.5 },
   taskTitle:      { color: COLORS.text, fontSize: 15, fontFamily: FONTS.semiBold, lineHeight: 20 },
-  duration:       { color: COLORS.textMuted, fontSize: 12, fontFamily: FONTS.monoBold },
+  duration:       { color: COLORS.textSoft, fontSize: 12, fontFamily: FONTS.monoBold },
 
   partnerIn:     { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   partnerDot:    { width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.green },
-  partnerInText: { color: COLORS.green, fontSize: 12, fontFamily: FONTS.semiBold },
+  partnerInText: { color: COLORS.white, fontSize: 12, fontFamily: FONTS.semiBold },
 
   beginBtn: {
+    borderWidth:     2,
+    borderColor:     COLORS.onAccent,
     borderRadius:    RADIUS.small,
     paddingVertical: 14,
     alignItems:      "center",
@@ -199,6 +202,6 @@ const styles = StyleSheet.create({
     borderRadius:      RADIUS.small,
   },
   actionText:      { color: COLORS.text, fontSize: 13, fontFamily: FONTS.semiBold },
-  actionTextMuted: { color: COLORS.textMuted },
-  actionCount:     { color: COLORS.textMuted, fontSize: 12, fontFamily: FONTS.monoBold },
+  actionTextMuted: { color: COLORS.textSoft },
+  actionCount:     { color: COLORS.textSoft, fontSize: 12, fontFamily: FONTS.monoBold },
 });

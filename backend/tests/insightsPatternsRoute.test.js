@@ -89,10 +89,10 @@ describe("GET /api/stats/insights — reflection patterns", () => {
     expect(patterns).toMatchObject({ rated_sessions: 2, min_needed: 10, ready: false, headline: [], full: null });
   });
 
-  it("reads a year for ELITE and 90 days for PRO, in the user's timezone", async () => {
+  it("reads 90 days for both paid tiers, in the user's timezone", async () => {
     fakeDatabase({ accountTier: 2 });
     await getInsights();
-    expect(findQuery("reflection_rating IS NOT NULL")[1]).toEqual([String(USER_ID), "UTC", 365]);
+    expect(findQuery("reflection_rating IS NOT NULL")[1]).toEqual([String(USER_ID), "UTC", 90]);
 
     pool.query.mockClear();
     fakeDatabase({ accountTier: 1 });

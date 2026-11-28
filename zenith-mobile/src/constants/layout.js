@@ -22,13 +22,19 @@ export const SURFACE = {
   inset:       "rgba(255,255,255,0.04)",
 };
 
-// A skill card on Home is opaque: the app surface, plus a little of its skill's colour once
-// trained. No sky behind it can lower the contrast of anything inside.
+// One surface for every card on Home: the app's card colour, see-through enough for the sky
+// to colour it. Below 0.61 some text stops passing on a pale sky, so keep the margin.
+export const HOME_SURFACE = {
+  strength:  0.64,
+  skillTint: 0.24,
+  // A small dark patch under a coloured mark, so the card around it can stay see-through.
+  seat:      "rgba(3,7,18,0.72)",
+  border:    "rgba(255,255,255,0.14)",
+  radius:    14,
+};
+
 export const SKILL_CARD = {
-  skillTint:      0.18,
-  trackFill:      "rgba(0,0,0,0.45)",
   emptyTrackLine: "rgba(255,255,255,0.4)",
-  border:         "rgba(255,255,255,0.14)",
   readyBorder:    "rgba(255,255,255,0.4)",
   minHeight:      68,
   tile:           44,

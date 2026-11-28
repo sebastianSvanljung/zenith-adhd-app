@@ -3,30 +3,30 @@ import { PLAN_LIMITS } from "../constants/plans";
 // The words on the card shown when a plan is bought or restored. Only things the app really
 // does are listed: nothing hidden, and nothing the server does not enforce.
 
-const { pauseMinutes, templates } = PLAN_LIMITS;
+const { pauseMinutes, templates, historyDays, insightsDays } = PLAN_LIMITS;
 
 const PRO_ROWS = [
-  { glyph: "history",   name: "6 months of history",                     detail: "up from 7 days" },
+  { glyph: "history",   name: `${historyDays.PRO} days of history`,            detail: `up from ${historyDays.FREE} days` },
   { glyph: "export",    name: "Export sessions as CSV",                  detail: "new, from History" },
   { glyph: "pause",     name: `${pauseMinutes.PRO} min of pause per session`, detail: `up from ${pauseMinutes.FREE}` },
   { glyph: "templates", name: `${templates.PRO} saved task templates`,   detail: `up from ${templates.FREE}` },
-  { glyph: "insights",  name: "Insights, last 90 days",                  detail: "best hour, top skill, patterns" },
+  { glyph: "insights",  name: `Insights, last ${insightsDays.PRO} days`,         detail: "best hour, top skill, patterns" },
 ];
 
 const ELITE_ROWS = [
-  { glyph: "history",   name: "History with no date limit",               detail: "and CSV export" },
+  { glyph: "history",   name: "1 year of history",                        detail: "and CSV export" },
   { glyph: "pause",     name: `${pauseMinutes.ELITE} min of pause per session`, detail: `up from ${pauseMinutes.FREE}` },
   { glyph: "templates", name: "Unlimited task templates",                 detail: `up from ${templates.FREE}` },
-  { glyph: "insights",  name: "Insights, a full year",                    detail: "ranked skills, trend, tallies" },
+  { glyph: "insights",  name: `Insights, last ${insightsDays.ELITE} days`,        detail: "ranked skills, trend, tallies" },
   { glyph: "shield",    name: "Instant Streak Shield refill",             detail: "a used shield comes straight back" },
 ];
 
 // From PRO, only what changes is listed, so CSV export is not.
 const UPGRADE_DETAILS = {
-  history:   "was 6 months",
+  history:   `was ${historyDays.PRO} days`,
   pause:     `was ${pauseMinutes.PRO}`,
   templates: `was ${templates.PRO}`,
-  insights:  "adds ranks, trend and tallies",
+  insights:  `was ${insightsDays.PRO} days, adds ranks and tallies`,
   shield:    "new with ELITE",
 };
 

@@ -25,6 +25,8 @@ export const COLORS = {
   // the streak celebrations.
   streak:     "#fb923c",
   shield:     "#3b82f6",
+  // The solid shield badge in the stat bar: dark enough for a white mark on it.
+  shieldBadge: "#2563eb",
 };
 
 // The three Neural Clock windows. One place, so the Dashboard hint line and the

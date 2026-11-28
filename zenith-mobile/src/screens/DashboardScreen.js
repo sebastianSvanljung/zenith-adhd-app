@@ -24,6 +24,8 @@ import SkillCard from "../components/SkillCard";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
+import { HOME_SURFACE } from "../constants/layout";
+import { useHomeCardStyle } from "../hooks/useHomeCardStyle";
 
 // severity drives how loud the badge reads: "alert" for a real active penalty
 // (the only one that pulses — it's reporting a live state, not decorating),
@@ -56,6 +58,7 @@ function getContextHint(user) {
 export default function DashboardScreen() {
   const { user, fetchUser, refreshToken } = useUser();
   const { accentColor } = useTheme();
+  const cardStyle = useHomeCardStyle();
   const [refreshing, setRefreshing] = useState(false);
   // True while a finger is dragging the duration ruler: the page must not scroll
   // with it, even when the swipe drifts a little up or down.
@@ -119,9 +122,14 @@ export default function DashboardScreen() {
       await fetchUser();
     } catch (err) {
       if (err.response?.status === 409) {
-        addNotification({ type: "info", message: "Already claimed today" });
+        addNotification({ type: "info", message: "Challenge already claimed!" });
         fetchUser();
       }
+
+    else {
+      throw (err)
+    }
+       
     }
   };
 
@@ -171,9 +179,11 @@ export default function DashboardScreen() {
         {hint && (
           <View style={[
             styles.hintBadge,
-            hint.severity === "alert" && { borderColor: hint.color + "55", backgroundColor: hint.color + "14" },
-            hint.severity === "boost" && { borderColor: hint.color + "40", backgroundColor: hint.color + "0f" },
+            cardStyle,
+            hint.severity === "alert" && { borderColor: hint.color + "55" },
+            hint.severity === "boost" && { borderColor: hint.color + "40" },
           ]}>
+            <View style={styles.hintSeat}>
             {hint.icon === "hand-right-outline" ? (
               <Animated.View style={{
                 transform: [{
@@ -187,9 +197,9 @@ export default function DashboardScreen() {
             ) : (
               <Ionicons name={hint.icon} size={14} color={hint.color ?? accentColor} />
             )}
+            </View>
             <Text style={[
               styles.hintText,
-              { color: hint.color ?? COLORS.text },
               hint.severity === "alert" && styles.hintTextAlert,
             ]}>{hint.text}</Text>
           </View>
@@ -203,7 +213,9 @@ export default function DashboardScreen() {
             below the daily challenge and streak. */}
         {activeCount > 0 && (
           <View ref={onboardingRefs.contracts} onLayout={event => { onboardingRefs.sectionYs.current.contracts = event.nativeEvent.layout.y; }}>
-            <IconLabel icon="flash-outline" textStyle={styles.sectionLabel}>ACTIVE TASKS</IconLabel>
+            <View style={[cardStyle, styles.labelPill]}>
+              <IconLabel icon="flash-outline" textStyle={styles.sectionLabel}>ACTIVE TASKS</IconLabel>
+            </View>
             {contracts.map(contract => (
               <ContractCard
                 key={contract.id}
@@ -244,7 +256,9 @@ export default function DashboardScreen() {
         {/* Skills grid */}
         {skills.length > 0 && (
           <View ref={onboardingRefs.skills} onLayout={event => { onboardingRefs.sectionYs.current.skills = event.nativeEvent.layout.y; }}>
-            <IconLabel icon="layers-outline" textStyle={styles.sectionLabel}>SKILLS</IconLabel>
+            <View style={[cardStyle, styles.labelPill]}>
+              <IconLabel icon="layers-outline" textStyle={styles.sectionLabel}>SKILLS</IconLabel>
+            </View>
             <View style={styles.skillGrid}>
               {skills.map(skill => (
                 <SkillCard
@@ -264,7 +278,7 @@ export default function DashboardScreen() {
         )}
 
         {activeCount === 0 && skills.length === 0 && (
-          <View style={styles.empty}>
+          <View style={[styles.empty, cardStyle]}>
             <Text style={styles.emptyIcon}>◆</Text>
             <Text style={styles.emptyText}>Start a session to begin building your skills.</Text>
           </View>
@@ -284,23 +298,23 @@ const styles = StyleSheet.create({
     alignItems:        "center",
     justifyContent:    "center",
     gap:               8,
-    paddingVertical:   8,
+    paddingVertical:   6,
     paddingHorizontal: 12,
-    borderRadius:      10,
     borderWidth:       1,
-    borderColor:       "rgba(255,255,255,0.06)",
-    backgroundColor:   "rgba(255,255,255,0.03)",
   },
+  hintSeat:      { width: 24, height: 24, borderRadius: 7, alignItems: "center", justifyContent: "center", backgroundColor: HOME_SURFACE.seat },
   hintDot:       { width: 7, height: 7, borderRadius: 4 },
-  hintText:      { color: COLORS.textMuted, fontSize: 13, fontFamily: FONTS.semiBold, flexShrink: 1, textAlign: "center" },
+  hintText:      { color: COLORS.white, fontSize: 13, fontFamily: FONTS.semiBold, flexShrink: 1, textAlign: "center" },
   hintTextAlert: { fontFamily: FONTS.bold },
 
+  // A pill, because a label floating on the bare sky cannot be read at every hour. It
+  // overrides the card's rounder corners.
+  labelPill: { alignSelf: "flex-start", borderWidth: 1, paddingVertical: 5, paddingHorizontal: 10, marginBottom: 6, borderRadius: 8 },
   sectionLabel: {
-    color:         "rgba(255,255,255,0.55)",
+    color:         COLORS.white,
     fontSize: 11,
     fontFamily:    FONTS.bold,
     letterSpacing: 2.5,
-    marginBottom:  6,
   },
   skillGrid: {
     flexDirection: "row",
@@ -312,7 +326,7 @@ const styles = StyleSheet.create({
     alignItems:    "flex-start",
     gap:           6,
   },
-  empty:     { alignItems: "center", paddingVertical: 32, gap: 8 },
-  emptyIcon: { color: COLORS.border, fontSize: 24 },
-  emptyText: { color: COLORS.textMuted, fontSize: 14, fontFamily: FONTS.regular, textAlign: "center" },
+  empty:     { alignItems: "center", paddingVertical: 32, paddingHorizontal: 16, gap: 8, borderWidth: 1 },
+  emptyIcon: { color: COLORS.textSoft, fontSize: 24 },
+  emptyText: { color: COLORS.textSoft, fontSize: 14, fontFamily: FONTS.regular, textAlign: "center" },
 });

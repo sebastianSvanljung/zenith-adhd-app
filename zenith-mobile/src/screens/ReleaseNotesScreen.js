@@ -22,7 +22,7 @@ const TAG_COLORS = {
 const CHANGELOG = [
   {
     version: "1.8.0",
-    title:   "The redesign continues",
+    title:   "The UI-Polish Continues!",
     entries: [
       { tag: "NEW", text: "Aurora, a new default theme taken from the app icon: a soft teal on an indigo sky, with aurora bands at night" },
       { tag: "NEW", text: "A new launch screen, where the T fills with white while the app loads" },
@@ -34,6 +34,9 @@ const CHANGELOG = [
       { tag: "CHANGE", text: "Redesigned streak milestones, notifications, the first-run tour and the What's New card" },
       { tag: "CHANGE", text: "New skill cards, each in its skill's own colour with a larger icon, and Prestige now asks you to hold to confirm" },
       { tag: "CHANGE", text: "A rebuilt Prestige celebration, which now shows the achievement you earn" },
+      { tag: "CHANGE", text: "A redesigned Live Activity in your skill's colour, with a clear finished screen, and a larger Lock Screen icon" },
+      { tag: "CHANGE", text: "Every card on Home now shares one see-through surface, with easier to read text and a bigger Streak Shield badge" },
+      { tag: "CHANGE", text: "History and CSV export now cover 90 days on PRO and 1 year on ELITE. Insights covers 30 days on PRO and 90 days on ELITE" },
       { tag: "CHANGE", text: "Prestige no longer gives 24 hours of Double XP. Each Prestige still adds a lasting 10% XP bonus to that skill" },
       { tag: "CHANGE", text: "Streak milestones pay credits only, without the extra loot drop" },
       { tag: "CHANGE", text: "Awards are now recognition only, with new names" },
@@ -43,6 +46,8 @@ const CHANGELOG = [
       { tag: "FIX", text: "A streak milestone is no longer lost when it arrives together with a level up" },
       { tag: "FIX", text: "Dragging the duration ruler no longer scrolls the page" },
       { tag: "FIX", text: "The Full Spectrum award can now be earned" },
+      {tag : "FIX", text: "We also noticed that the duration slider responded in a odd way, and is now fixed!"},
+
     ],
   },
   {

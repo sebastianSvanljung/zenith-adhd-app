@@ -12,7 +12,7 @@
     <key>RCTNewArchEnabled</key>
     <true/>
     <key>CFBundleVersion</key>
-    <string>33</string>
+    <string>34</string>
     <key>CFBundleShortVersionString</key>
     <string>1.8.0</string>
   </dict>

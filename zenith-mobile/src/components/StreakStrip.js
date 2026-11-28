@@ -3,18 +3,22 @@ import { View, Text, StyleSheet } from "react-native";
 import { useTheme } from "../context/ThemeContext";
 import { FONTS } from "../constants/fonts";
 import { deviceLocalDate, weekdayLetter } from "../utils/localDay";
+import { useHomeCardStyle } from "../hooks/useHomeCardStyle";
+import { COLORS } from "../constants/colors";
+import { HOME_SURFACE } from "../constants/layout";
 
 // `today` is the player's own date from the server (see utils/localDay.js). It is
 // compared as plain calendar dates, never through a UTC timestamp, so the ring lands
 // on the right dot at every hour of the day.
 export default function StreakStrip({ last7Days = [], today = null }) {
   const { accentColor } = useTheme();
+  const cardStyle = useHomeCardStyle();
   const todayDate = today ?? deviceLocalDate();
 
   if (last7Days.length === 0) return null;
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, cardStyle]}>
       <Text style={styles.eyebrow}>LAST 7 DAYS</Text>
       <View style={styles.row}>
         {last7Days.map(dayEntry => {
@@ -31,7 +35,7 @@ export default function StreakStrip({ last7Days = [], today = null }) {
                   isToday && styles.dotToday,
                 ]}
               />
-              <Text style={[styles.dayLabel, isToday && { color: accentColor }]}>
+              <Text style={[styles.dayLabel, isToday && styles.dayLabelToday]}>
                 {dayLetter}
               </Text>
             </View>
@@ -44,22 +48,23 @@ export default function StreakStrip({ last7Days = [], today = null }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "rgba(0,0,0,0.18)",
-    borderWidth:     1,
-    borderColor:     "rgba(255,255,255,0.07)",
-    borderRadius:    12,
-    padding:         14,
-    gap:             10,
+    borderWidth: 1,
+    padding:     14,
+    gap:         10,
   },
   eyebrow: {
-    color:         "rgba(255,255,255,0.55)",
+    color:         COLORS.textSoft,
     fontSize: 11,
     fontFamily:    FONTS.bold,
     letterSpacing: 2.5,
   },
   row: {
-    flexDirection:  "row",
-    justifyContent: "space-between",
+    flexDirection:     "row",
+    justifyContent:    "space-between",
+    backgroundColor:   HOME_SURFACE.seat,
+    borderRadius:      10,
+    paddingHorizontal: 12,
+    paddingVertical:   8,
   },
   dayColumn: {
     alignItems: "center",
@@ -71,7 +76,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth:  1.5,
     // A missed day is only this ring, so it has to stay visible on a bright sky.
-    borderColor:  "rgba(255,255,255,0.3)",
+    borderColor:  "rgba(255,255,255,0.55)",
   },
   dotMissed: {
     backgroundColor: "transparent",
@@ -80,8 +85,9 @@ const styles = StyleSheet.create({
     borderColor: "#f8fafc",
   },
   dayLabel: {
-    color:      "rgba(255,255,255,0.6)",
+    color:      COLORS.textSoft,
     fontSize: 11,
     fontFamily: FONTS.semiBold,
   },
+  dayLabelToday: { color: COLORS.white, fontFamily: FONTS.bold },
 });

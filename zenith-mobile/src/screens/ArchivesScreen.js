@@ -16,9 +16,18 @@ import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
 import { formatDuration } from "../utils/formatDuration";
 import { fetchSummitHistory, exportSessionsCsv } from "../services/api";
+import { PLAN_LIMITS } from "../constants/plans";
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const ACTIVITY_CHART_DAYS = 7;
+// A year of sessions is too many rows to draw at once, so older days wait for a tap.
+const DAYS_PER_PAGE = 30;
+const PLAN_NAMES = ["FREE", "PRO", "ELITE"];
+const HISTORY_LABELS = {
+  FREE:  `Last ${PLAN_LIMITS.historyDays.FREE} days`,
+  PRO:   `Last ${PLAN_LIMITS.historyDays.PRO} days`,
+  ELITE: "Last 12 months",
+};
 
 function startOfDay(value) {
   const dayStart = new Date(value);
@@ -210,6 +219,7 @@ export default function ArchivesScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [exporting,  setExporting]  = useState(false);
   const [expandedId, setExpandedId] = useState(null);
+  const [shownDays,  setShownDays]  = useState(DAYS_PER_PAGE);
 
   // Keeps the row's rating and note in step with what was just saved, so the list
   // is right immediately instead of waiting for the next refresh.
@@ -225,21 +235,20 @@ export default function ArchivesScreen({ navigation }) {
 
   const accountTier  = user?.account_tier ?? 0;
   const isPro        = accountTier >= 1;
-  const historyLabel = accountTier >= 2 ? "All time" : accountTier >= 1 ? "Last 6 months" : "Last 7 days";
-  const historyLimit = accountTier >= 2 ? 500 : accountTier >= 1 ? 200 : 50;
+  const historyLabel = HISTORY_LABELS[PLAN_NAMES[Math.min(accountTier, 2)]];
 
   const loadSessions = useCallback(
     () =>
       refreshToken()
-        .then(() => fetchSummitHistory(historyLimit))
+        .then(() => fetchSummitHistory(PLAN_LIMITS.historyRows))
         .then(response => setSessions(Array.isArray(response.data) ? response.data : []))
         .catch(() => setSessions([]))
         .finally(() => setLoading(false)),
-    [historyLimit, refreshToken],
+    [refreshToken],
   );
 
   // planPending turns false once the server knows of a plan just bought: load again then.
-  useEffect(() => { loadSessions(); }, [loadSessions, user?.id, planPending]);
+  useEffect(() => { loadSessions(); }, [loadSessions, user?.id, accountTier, planPending]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -359,7 +368,7 @@ export default function ArchivesScreen({ navigation }) {
             </Text>
           </View>
         ) : (
-          sessionGroups.map(group => (
+          sessionGroups.slice(0, shownDays).map(group => (
             <View key={group.key} style={styles.dayGroup}>
               <View style={styles.dayHeader}>
                 <Text style={styles.dayLabel}>{group.label}</Text>
@@ -426,11 +435,22 @@ export default function ArchivesScreen({ navigation }) {
           ))
         )}
 
+        {!loading && sessionGroups.length > shownDays && (
+          <TouchableOpacity
+            style={[styles.olderButton, { borderColor: accentColor + "55" }]}
+            onPress={() => setShownDays(count => count + DAYS_PER_PAGE)}
+            accessibilityRole="button"
+            accessibilityLabel="Show older sessions"
+          >
+            <Text style={[styles.olderButtonText, { color: accentColor }]}>Show older sessions</Text>
+          </TouchableOpacity>
+        )}
+
         {!isPro && (
           <View style={styles.upgradeNotice}>
             <Text style={styles.upgradeNoticeText}>
-              PRO unlocks 6 months of history and CSV export.
-              ELITE unlocks all-time history and an instant streak shield replenish.
+              PRO unlocks {PLAN_LIMITS.historyDays.PRO} days of history and CSV export.
+              ELITE unlocks a full year of history and an instant streak shield replenish.
             </Text>
           </View>
         )}
@@ -594,6 +614,16 @@ const styles = StyleSheet.create({
     textAlign:  "center",
     paddingHorizontal: 24,
   },
+
+  olderButton: {
+    height:         44,
+    alignItems:     "center",
+    justifyContent: "center",
+    borderWidth:    1,
+    borderRadius:   RADIUS.medium,
+    marginTop:      4,
+  },
+  olderButtonText: { fontSize: 13, fontFamily: FONTS.semiBold },
 
   upgradeNotice: {
     backgroundColor: "rgba(255,255,255,0.03)",

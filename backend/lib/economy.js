@@ -99,6 +99,14 @@ const LOOT_DROP_CHANCE = 0.25; // Flat 1-in-4 chance for all tiers
 const TIER_MAX_TEMPLATES = { 0: 1, 1: 5, 2: Infinity };
 const TIER_MAX_PAUSE_SECONDS = { 0: 180, 1: 480, 2: 900 };
 
+// How far back each tier can look, in days. History's window also covers the CSV export.
+const TIER_HISTORY_DAYS  = { 0: 7, 1: 90, 2: 365 };
+const TIER_INSIGHTS_DAYS = { 1: 30, 2: 90 };
+// Pattern cards need at least ten rated sessions, so both paid tiers read the same window.
+const PATTERN_DAYS = 90;
+// A ceiling on how much one request sends. It is high enough that the window is the real limit.
+const HISTORY_ROW_LIMIT = 5000;
+
 
 // Server-side cosmetic prices for purchase validation.
 // null = tier-only (subscription required, not purchaseable with credits).
@@ -257,7 +265,8 @@ module.exports = {
   computeSessionReward,
   STAKE_BY_DURATION, SESSION_CR_BY_DURATION, calculateStake, getNeuralMult, getLocalHour, resolveSessionNeuralMult, skillProgressFraction, applyPrestigeImmunity, applyRankXpMultiplier,
   REENGAGEMENT_THRESHOLD_DAYS, isEligibleForReengagementPush,
-  TIER_MAX_TASKS, TIER_MAX_TEMPLATES, TIER_MAX_PAUSE_SECONDS, LOOT_DROP_CHANCE, COSMETICS_PRICES, CONSUMABLE_PRICES, STREAK_MILESTONES,
+  TIER_MAX_TASKS, TIER_MAX_TEMPLATES, TIER_MAX_PAUSE_SECONDS, LOOT_DROP_CHANCE,
+  TIER_HISTORY_DAYS, TIER_INSIGHTS_DAYS, PATTERN_DAYS, HISTORY_ROW_LIMIT, COSMETICS_PRICES, CONSUMABLE_PRICES, STREAK_MILESTONES,
   xpRequiredForLevel, getEffectiveAccountTier,
   SKILL_LEVEL_MILESTONES, crossedSkillLevelMilestones,
   FOCUS_TIME_MILESTONES, crossedFocusTimeMilestones,

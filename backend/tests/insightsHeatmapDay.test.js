@@ -31,6 +31,6 @@ describe("GET /api/stats/insights — the heatmap's window", () => {
     const [sql, params] = pool.query.mock.calls.find(([text]) => text.includes("generate_series"));
     expect(sql).toContain("(NOW() AT TIME ZONE $3)::date");
     expect(sql).not.toContain("CURRENT_DATE");
-    expect(params).toEqual([7, 364, "Europe/Helsinki"]);
+    expect(params).toEqual([7, 89, "Europe/Helsinki"]);
   });
 });

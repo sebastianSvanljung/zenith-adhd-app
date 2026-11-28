@@ -15,6 +15,8 @@ import { useUser } from "../context/UserContext";
 import { useScheduledSessions } from "../context/ScheduledSessionContext";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { fetchTaskTemplates, createTaskTemplate, deleteTaskTemplate } from "../services/api";
+import { useHomeCardStyle } from "../hooks/useHomeCardStyle";
+import { HOME_SURFACE } from "../constants/layout";
 
 const LAST_DURATION_KEY = "zenith_last_duration";
 const DEFAULT_DURATION  = 30;
@@ -68,6 +70,7 @@ export default function MissionForm({ onStart, accentColor = COLORS.accent, onSc
   const { user, refreshToken } = useUser();
   const { startLock } = useScheduledSessions();
   const accountTier = user?.account_tier ?? 0;
+  const cardStyle = useHomeCardStyle();
 
   const [taskName, setTaskName] = useState("");
   const [duration, setDuration] = useState(DEFAULT_DURATION);
@@ -168,12 +171,12 @@ export default function MissionForm({ onStart, accentColor = COLORS.accent, onSc
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, cardStyle]}>
 
       {/* Saved templates — everyone gets at least one, see TIER_MAX_TEMPLATES */}
       {templates.length > 0 && (
         <>
-          <Text style={[styles.sectionLabel, { color: accentColor, borderColor: accentColor + "55", backgroundColor: accentColor + "14" }]}>QUICK START</Text>
+          <Text style={[styles.sectionLabel, { borderColor: accentColor + "55", backgroundColor: accentColor + "14" }]}>QUICK START</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.skillRow}>
             {templates.map(template => (
               <TemplateChip
@@ -191,7 +194,7 @@ export default function MissionForm({ onStart, accentColor = COLORS.accent, onSc
       <TextInput
         style={[styles.input, { borderColor: skill ? SKILL_COLORS[skill.toUpperCase()] + "55" : "rgba(255,255,255,0.1)" }]}
         placeholder="Today I'll focus on..."
-        placeholderTextColor="rgba(255,255,255,0.45)"
+        placeholderTextColor="rgba(255,255,255,0.65)"
         value={taskName}
         onChangeText={setTaskName}
         maxLength={120}
@@ -199,7 +202,7 @@ export default function MissionForm({ onStart, accentColor = COLORS.accent, onSc
         returnKeyType="done"
       />
 
-      <Text style={[styles.sectionLabel, { color: accentColor, borderColor: accentColor + "55", backgroundColor: accentColor + "14" }]}>SKILL</Text>
+      <Text style={[styles.sectionLabel, { borderColor: accentColor + "55", backgroundColor: accentColor + "14" }]}>SKILL</Text>
       <TouchableOpacity
         style={[styles.skillPickerBtn, { borderColor: SKILL_COLORS[skill.toUpperCase()] + "55" }]}
         onPress={() => setShowSkillPicker(true)}
@@ -207,8 +210,10 @@ export default function MissionForm({ onStart, accentColor = COLORS.accent, onSc
         accessibilityLabel={`Skill: ${skill}. Tap to change.`}
       >
         <View style={styles.skillPickerLeft}>
-          <SkillIcon skill={skill} size={15} color={SKILL_COLORS[skill.toUpperCase()]} />
-          <Text style={[styles.skillPickerText, { color: SKILL_COLORS[skill.toUpperCase()] }]} numberOfLines={1}>
+          <View style={styles.skillPickerSeat}>
+            <SkillIcon skill={skill} size={15} color={SKILL_COLORS[skill.toUpperCase()]} />
+          </View>
+          <Text style={styles.skillPickerText} numberOfLines={1}>
             {skill.toUpperCase()}
           </Text>
         </View>
@@ -228,7 +233,7 @@ export default function MissionForm({ onStart, accentColor = COLORS.accent, onSc
       )}
 
       {/* Duration — tap or drag to set */}
-      <Text style={[styles.sectionLabel, { color: accentColor, borderColor: accentColor + "55", backgroundColor: accentColor + "14" }]}>DURATION</Text>
+      <Text style={[styles.sectionLabel, { borderColor: accentColor + "55", backgroundColor: accentColor + "14" }]}>DURATION</Text>
       <DurationSlider
         stops={DURATIONS}
         value={duration}
@@ -248,7 +253,7 @@ export default function MissionForm({ onStart, accentColor = COLORS.accent, onSc
         >
           {savingTemplate
             ? <ActivityIndicator size="small" color={accentColor} />
-            : <Text style={[styles.saveTemplateText, { color: accentColor }]}>
+            : <Text style={styles.saveTemplateText}>
                 + Save as Template
               </Text>
           }
@@ -264,7 +269,7 @@ export default function MissionForm({ onStart, accentColor = COLORS.accent, onSc
         style={[
           styles.startBtn,
           canStart
-            ? { backgroundColor: accentColor, borderColor: accentColor }
+            ? [styles.startBtnReady, { backgroundColor: accentColor }]
             : { borderColor: buttonColor + "55", backgroundColor: "rgba(255,255,255,0.04)" },
         ]}
         onPress={handleStart}
@@ -276,7 +281,7 @@ export default function MissionForm({ onStart, accentColor = COLORS.accent, onSc
       >
         {busy
           ? <ActivityIndicator color={canStart ? "#030712" : accentColor} />
-          : <Text style={[styles.startText, { color: canStart ? "#030712" : COLORS.textMuted }]}>
+          : <Text style={[styles.startText, { color: canStart ? COLORS.onAccent : COLORS.textSoft }]}>
               {startLock ? "Focus Together starts soon" : canStart ? `Begin ${durationLabel} · ${skill.toUpperCase()} →` : "Type a task above to begin"}
             </Text>
         }
@@ -289,12 +294,9 @@ export default function MissionForm({ onStart, accentColor = COLORS.accent, onSc
 const styles = StyleSheet.create({
 
   container: {
-    backgroundColor: "rgba(0,0,0,0.25)",
-    borderWidth:     1,
-    borderColor:     "rgba(255,255,255,0.08)",
-    borderRadius:    18,
-    padding:         20,
-    gap:             12,
+    borderWidth: 1,
+    padding:     20,
+    gap:         12,
   },
 
   input: {
@@ -309,6 +311,7 @@ const styles = StyleSheet.create({
   },
 
   sectionLabel: {
+    color:             COLORS.white,
     fontFamily:        FONTS.monoBold,
     fontSize:          12,
     letterSpacing:     3,
@@ -341,7 +344,9 @@ const styles = StyleSheet.create({
     alignItems:    "center",
     gap:           10,
   },
+  skillPickerSeat: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: HOME_SURFACE.seat },
   skillPickerText: {
+    color:         COLORS.white,
     fontFamily:    FONTS.bold,
     fontSize:      13,
     fontWeight:    "700",
@@ -349,7 +354,7 @@ const styles = StyleSheet.create({
     textAlign:     "center",
   },
   skillPickerChevron: {
-    color:    "rgba(255,255,255,0.55)",
+    color:    COLORS.textSoft,
     fontSize: 13,
   },
 
@@ -370,7 +375,7 @@ const styles = StyleSheet.create({
   templateChipMeta: {
     fontFamily: FONTS.regular,
     fontSize: 11,
-    color:      "rgba(255,255,255,0.55)",
+    color:      COLORS.textSoft,
     marginTop:  2,
   },
 
@@ -379,13 +384,14 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   saveTemplateText: {
+    color:         COLORS.white,
     fontFamily:    FONTS.bold,
     fontSize:      12,
     letterSpacing: 0.3,
   },
 
   skillHint: {
-    color:             COLORS.textMuted,
+    color:             COLORS.textSoft,
     fontSize:          11,
     fontFamily:        FONTS.regular,
     fontStyle:         "italic",
@@ -401,6 +407,8 @@ const styles = StyleSheet.create({
     alignItems:        "center",
     marginTop:         2,
   },
+  // A dark outline keeps the button's edge clear on a pale sky.
+  startBtnReady: { borderWidth: 2, borderColor: COLORS.onAccent },
   startText: {
     fontFamily:    FONTS.black,
     fontSize:      14,

@@ -13,6 +13,7 @@ import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
 import { formatDuration } from "../utils/formatDuration";
 import { fetchInsights } from "../services/api";
+import { PLAN_LIMITS } from "../constants/plans";
 
 function formatHour(hour) {
   if (hour === null || hour === undefined) return "—";
@@ -21,7 +22,7 @@ function formatHour(hour) {
   return `${displayHour} ${period}`;
 }
 
-// Chunks the 90-day array into 7-day columns (oldest-first), so the grid
+// Chunks the days into 7-day columns (oldest-first), so the grid
 // reads as consecutive weeks ending today — not aligned to calendar Sundays,
 // which would need extra day-of-week bookkeeping this doesn't need to earn.
 function chunkIntoWeeks(days) {
@@ -260,14 +261,13 @@ function HeatmapGrid({ heatmap, accentColor }) {
   const scrollRef = useRef(null);
 
   return (
-    // Starts on the newest week. ELITE's grid is a full year wide, wider than the
-    // screen, and from the left edge it showed only the oldest weeks — empty for
-    // anyone whose account is younger than a year — with every recent day hidden
-    // off to the right.
+    // Starts on the newest week, so recent days are in view even when the grid is wider
+    // than the screen. A grid narrower than the screen sits in the middle.
     <ScrollView
       ref={scrollRef}
       horizontal
       showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.heatmapScroll}
       onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
     >
       <View style={styles.heatmapRow}>
@@ -338,7 +338,7 @@ export default function InsightsScreen({ navigation }) {
         <View style={styles.upgradeState}>
           <Text style={styles.upgradeTitle}>Insights is a PRO+ feature</Text>
           <Text style={styles.upgradeDetail}>
-            See your best focus hour, your top skill this month, a 90-day activity heatmap, and how your sessions tend to feel.
+            See your best focus hour, your top skill this month, a {PLAN_LIMITS.insightsDays.PRO}-day activity heatmap, and how your sessions tend to feel.
           </Text>
           <TouchableOpacity
             style={[styles.upgradeButton, { borderColor: activeAccentColor }]}
@@ -385,7 +385,7 @@ export default function InsightsScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.root}>
-      <ScreenHeader title="Insights" subtitle={isElite ? "Last 365 days" : "Last 90 days"} onBack={() => navigation.goBack()} />
+      <ScreenHeader title="Insights" subtitle={`Last ${isElite ? PLAN_LIMITS.insightsDays.ELITE : PLAN_LIMITS.insightsDays.PRO} days`} onBack={() => navigation.goBack()} />
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={activeAccentColor} />}
@@ -546,6 +546,7 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.regular,
     marginBottom: 14,
   },
+  heatmapScroll: { flexGrow: 1, justifyContent: "center" },
   heatmapRow:    { flexDirection: "row", gap: 4 },
   heatmapColumn: { gap: 4 },
   heatmapCell:   { width: 16, height: 16, borderRadius: 4 },

@@ -4,6 +4,9 @@ import { useTheme } from "../context/ThemeContext";
 import { FONTS } from "../constants/fonts";
 import { CREDITS_ICON } from "../constants/currency";
 import { deviceLocalDate, challengeIndexFor } from "../utils/localDay";
+import { useHomeCardStyle } from "../hooks/useHomeCardStyle";
+import { COLORS } from "../constants/colors";
+import { HOME_SURFACE } from "../constants/layout";
 
 // metric drives which stat is used for progress:
 //   sessions → sessions_today (count of completed sessions, >=15min each)
@@ -42,6 +45,7 @@ export default function DailyChallenge({
   challengeIndex = null, today = null, rewardCredits = null,
 }) {
   const { accentColor } = useTheme();
+  const cardStyle = useHomeCardStyle();
   const [claiming,      setClaiming]      = useState(false);
   const [localClaimed,  setLocalClaimed]  = useState(false);
   const challenge = getTodayChallenge(challengeIndex, today);
@@ -62,21 +66,26 @@ export default function DailyChallenge({
       await onClaim();
       setLocalClaimed(true);
     } catch {
-      setLocalClaimed(true);
     } finally {
       setClaiming(false);
     }
+
   }, [claiming, claimed, complete, onClaim]);
 
+
+
+
   return (
-    <View style={[styles.card, claimed && styles.cardDone]}>
+    <View style={[styles.card, cardStyle, claimed && styles.cardDone]}>
 
       <View style={styles.header}>
         <Text style={styles.eyebrow}>DAILY CHALLENGE</Text>
         {claimed
-          ? <Text style={styles.doneBadge}>✓ CLAIMED</Text>
+          ? <View style={styles.doneChip}><Text style={styles.doneBadge}>✓ CLAIMED</Text></View>
           : rewardCredits != null && (
-              <Text style={styles.reward} accessibilityLabel={`${rewardCredits} Credits`}>{CREDITS_ICON} +{rewardCredits}</Text>
+              <View style={styles.rewardSeat}>
+                <Text style={styles.reward} accessibilityLabel={`${rewardCredits} Credits`}>{CREDITS_ICON} +{rewardCredits}</Text>
+              </View>
             )
         }
       </View>
@@ -89,10 +98,9 @@ export default function DailyChallenge({
 
       <View style={styles.footer}>
         <Text style={styles.progressTxt}>
-          <Text style={[styles.progressVal, { color: accentColor }]}>{progress}</Text>
+          <Text style={styles.progressVal}>{progress}</Text>
           <Text style={styles.progressOf}> / {challenge.target}</Text>
         </Text>
-
         {complete && !claimed && (
           <TouchableOpacity
             style={[styles.claimBtn, { backgroundColor: accentColor }]}
@@ -103,7 +111,8 @@ export default function DailyChallenge({
           >
             {claiming
               ? <ActivityIndicator size="small" color="#030712" />
-              : <Text style={styles.claimTxt}>CLAIM {CREDITS_ICON} +{rewardCredits ?? "…"}</Text>
+              : <Text style={styles.claimTxt}>CLAIM {CREDITS_ICON} +{rewardCredits ?? "…"}
+              </Text>
             }
           </TouchableOpacity>
         )}
@@ -115,17 +124,11 @@ export default function DailyChallenge({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "rgba(0,0,0,0.18)",
-    borderWidth:     1,
-    borderColor:     "rgba(255,255,255,0.07)",
-    borderRadius:    12,
-    padding:         14,
-    gap:             10,
+    borderWidth: 1,
+    padding:     14,
+    gap:         10,
   },
-  cardDone: {
-    borderColor:     "rgba(52,211,153,0.25)",
-    backgroundColor: "rgba(52,211,153,0.04)",
-  },
+  cardDone: { borderColor: "#34d399" },
 
   header: {
     flexDirection:  "row",
@@ -133,19 +136,21 @@ const styles = StyleSheet.create({
     alignItems:     "center",
   },
   eyebrow: {
-    color:         "rgba(255,255,255,0.55)",
+    color:         COLORS.textSoft,
     fontSize: 11,
     fontFamily:    FONTS.bold,
     letterSpacing: 2.5,
   },
+  doneChip:  { borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: "#34d399" },
   doneBadge: {
-    color:         "#34d399",
+    color:         COLORS.onAccent,
     fontSize:      10,
     fontFamily:    FONTS.bold,
     letterSpacing: 1,
   },
+  rewardSeat: { borderRadius: 9, paddingHorizontal: 9, paddingVertical: 2, backgroundColor: HOME_SURFACE.seat },
   reward: {
-    color:      "#fbbf24",
+    color:      COLORS.gold,
     fontSize:   15,
     fontFamily: FONTS.bold,
   },
@@ -159,7 +164,7 @@ const styles = StyleSheet.create({
 
   barTrack: {
     height:          4,
-    backgroundColor: "rgba(255,255,255,0.06)",
+    backgroundColor: HOME_SURFACE.seat,
     borderRadius:    2,
     overflow:        "hidden",
   },
@@ -175,16 +180,19 @@ const styles = StyleSheet.create({
   },
   progressTxt: { flexDirection: "row" },
   progressVal: {
+    color:      COLORS.white,
     fontSize:   14,
     fontFamily: FONTS.bold,
   },
   progressOf: {
-    color:      "rgba(255,255,255,0.55)",
+    color:      COLORS.textSoft,
     fontSize:   14,
     fontFamily: FONTS.regular,
   },
 
   claimBtn: {
+    borderWidth:       2,
+    borderColor:       COLORS.onAccent,
     borderRadius:      6,
     paddingHorizontal: 12,
     paddingVertical:   6,

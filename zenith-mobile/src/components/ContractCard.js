@@ -6,6 +6,8 @@ import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { estimatedXpLabel } from "../utils/estimatedXp";
 import SkillIcon from "./SkillIcon";
+import { useHomeCardStyle } from "../hooks/useHomeCardStyle";
+import { HOME_SURFACE } from "../constants/layout";
 
 function formatTime(totalSeconds) {
   const minutes = Math.floor(totalSeconds / 60);
@@ -20,6 +22,7 @@ function formatTime(totalSeconds) {
 // card simply sits at 0:00 underneath it until Continue removes the contract.
 export default function ContractCard({ contract, onAbort }) {
   const { accentColor } = useTheme() || {};
+  const cardStyle    = useHomeCardStyle();
   const duration     = Number(contract.duration_minutes || 30);
   const totalSeconds = duration * 60;
 
@@ -74,7 +77,7 @@ export default function ContractCard({ contract, onAbort }) {
   }, [onAbort, contract.id]);
 
   return (
-    <View style={[styles.card, { borderColor: isCritical ? "rgba(255,68,68,0.4)" : "rgba(255,255,255,0.08)" }]}>
+    <View style={[styles.card, cardStyle, isCritical && styles.cardCritical]}>
       <View style={[styles.strip, { backgroundColor: skillColor, shadowColor: skillColor }]} />
 
       <View style={styles.main}>
@@ -82,7 +85,7 @@ export default function ContractCard({ contract, onAbort }) {
           <Text style={styles.missionId}>[{contract.id}]</Text>
           <View style={styles.skillTag}>
             <SkillIcon skill={contract.skill_name} size={11} color={skillColor} />
-            <Text style={[styles.skillTagText, { color: skillColor }]}>
+            <Text style={styles.skillTagText}>
               {(contract.skill_name || "GENERAL").toUpperCase()}
             </Text>
           </View>
@@ -93,7 +96,7 @@ export default function ContractCard({ contract, onAbort }) {
         <View style={styles.dataGrid}>
           <View style={styles.dataNode}>
             <Text style={styles.dataLabel}>TIME LEFT</Text>
-            <Text style={[styles.dataValue, isCritical && { color: "#ff4444" }]}>
+            <Text style={[styles.dataValue, isCritical && styles.timeCritical]}>
               {formatTime(timeLeft)}
             </Text>
           </View>
@@ -164,12 +167,11 @@ const styles = StyleSheet.create({
   card: {
     position:        "relative",
     flexDirection:   "row",
-    backgroundColor: "rgba(0,0,0,0.30)",
     borderWidth:     1,
-    borderRadius:    12,
     marginBottom:    12,
     overflow:        "hidden",
   },
+  cardCritical: { borderColor: COLORS.dangerText },
   strip: {
     width:        3,
     shadowOffset: { width: 0, height: 0 },
@@ -194,7 +196,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight:    "700",
     letterSpacing: 1,
-    color:         "rgba(255,255,255,0.55)",
+    color:         COLORS.textSoft,
     flexShrink:    0,
   },
   skillTag: {
@@ -211,6 +213,7 @@ const styles = StyleSheet.create({
     paddingVertical:   2,
   },
   skillTagText: {
+    color:         COLORS.white,
     fontFamily:    FONTS.black,
     fontSize:      10,
     fontWeight:    "800",
@@ -240,7 +243,7 @@ const styles = StyleSheet.create({
     fontFamily:    FONTS.monoBold,
     fontSize: 11,
     fontWeight:    "700",
-    color:         "rgba(255,255,255,0.55)",
+    color:         COLORS.textSoft,
     letterSpacing: 1.5,
     textTransform: "uppercase",
   },
@@ -251,10 +254,12 @@ const styles = StyleSheet.create({
     color:         "#fff",
   },
   rewardValue: { color: "#00ffa3" },
+  // The last minute is a solid badge, since red text alone does not hold on every sky.
+  timeCritical: { color: COLORS.onAccent, backgroundColor: COLORS.dangerText, borderRadius: 6, overflow: "hidden", paddingHorizontal: 6 },
 
   progressBar: {
     height:          4,
-    backgroundColor: "rgba(255,255,255,0.06)",
+    backgroundColor: HOME_SURFACE.seat,
     borderRadius:    4,
     overflow:        "hidden",
     marginTop:       4,
@@ -293,9 +298,14 @@ const styles = StyleSheet.create({
     fontFamily:    FONTS.monoBold,
     fontSize: 11,
     fontWeight:    "900",
-    color:         "rgba(251,113,133,0.7)",
-    letterSpacing: 1,
-    textTransform: "uppercase",
+    color:             COLORS.dangerText,
+    letterSpacing:     1,
+    textTransform:     "uppercase",
+    backgroundColor:   HOME_SURFACE.seat,
+    borderRadius:      6,
+    overflow:          "hidden",
+    paddingHorizontal: 8,
+    paddingVertical:   4,
   },
 
   confirmGroup: {
@@ -305,9 +315,9 @@ const styles = StyleSheet.create({
     gap:            8,
   },
   abortConfirm: {
-    backgroundColor:   "rgba(251,113,133,0.12)",
+    backgroundColor:   HOME_SURFACE.seat,
     borderWidth:       1,
-    borderColor:       "rgba(251,113,133,0.6)",
+    borderColor:       COLORS.dangerText,
     borderRadius:      4,
     paddingHorizontal: 8,
     paddingVertical:   4,
@@ -316,14 +326,14 @@ const styles = StyleSheet.create({
     fontFamily:    FONTS.monoBold,
     fontSize: 11,
     fontWeight:    "900",
-    color:         "#fb7185",
+    color:         COLORS.dangerText,
     letterSpacing: 1,
   },
   cancelText: {
     fontFamily:    FONTS.monoBold,
     fontSize: 11,
     fontWeight:    "700",
-    color:         "rgba(255,255,255,0.55)",
+    color:         COLORS.textSoft,
     letterSpacing: 1,
   },
 });

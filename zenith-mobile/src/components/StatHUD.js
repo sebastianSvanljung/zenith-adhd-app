@@ -7,11 +7,14 @@ import { COLORS } from "../constants/colors";
 import { getRankName } from "../utils/ranks";
 import { CREDITS_ICON } from "../constants/currency";
 import { useReducedMotion } from "../hooks/useReducedMotion";
+import { useHomeCardStyle } from "../hooks/useHomeCardStyle";
+import { HOME_SURFACE } from "../constants/layout";
 
 const FILL_MS = 550;
 
 export default function StatHUD({ user, accentColor = COLORS.accent }) {
   const reduceMotion = useReducedMotion();
+  const cardStyle    = useHomeCardStyle();
   // Starts at 0 so the very first mount (app launch, tab switch) still has a
   // real value to animate from once `user` arrives — see the shown-value guard below.
   const fillAnimation = useRef(new Animated.Value(0)).current;
@@ -63,6 +66,7 @@ export default function StatHUD({ user, accentColor = COLORS.accent }) {
   return (
     <View style={[
       styles.container,
+      cardStyle,
       isElite                   && { borderColor: "rgba(251,191,36,0.26)" },
       !isElite && tierNum === 1 && { borderColor: accentColor + "38" },
       !isElite && tierNum === 0 && { borderColor: accentColor + "22" },
@@ -73,17 +77,12 @@ export default function StatHUD({ user, accentColor = COLORS.accent }) {
         <View style={styles.identityLeft}>
           <Text style={styles.rankName}>{rankName}</Text>
           {tierNum > 0 && (
-            <View style={[
-              styles.tierBadge,
-              tierNum === 1
-                ? { backgroundColor: accentColor + "14", borderColor: accentColor + "47" }
-                : { backgroundColor: "rgba(251,191,36,0.10)", borderColor: "rgba(251,191,36,0.35)" },
-            ]}>
-              <Text style={[styles.tierBadgeText, { color: tierColor }]}>{role}</Text>
+            <View style={[styles.tierBadge, { backgroundColor: tierColor }]}>
+              <Text style={styles.tierBadgeText}>{role}</Text>
             </View>
           )}
         </View>
-        <Text style={[styles.levelTag, { color: accentColor }]}>LVL {level}</Text>
+        <Text style={styles.levelTag}>LVL {level}</Text>
       </View>
 
       {/* ── Zone 2: Progress bar + symmetric XP stats ── */}
@@ -112,22 +111,27 @@ export default function StatHUD({ user, accentColor = COLORS.accent }) {
 
         {streak > 0 && (
           <View
-            style={styles.streakGroup}
+            style={styles.streakSide}
             accessible
             accessibilityLabel={`${streak} day streak${streakInGrace ? ", on hold" : ""}${streakShield ? ", shield active" : ""}`}
           >
-            {/* A vector icon like the rest of the app (Shop, the streak notes). The
-                container's label already says "on hold" out loud, so the icon is hidden. */}
-            <Ionicons
-              name={streakInGrace ? "hourglass-outline" : "flame"}
-              size={17}
-              color="#fb923c"
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            />
-            <Text style={[styles.streakCount, streakInGrace && { color: "#fb923c" }]}>{streak}</Text>
+            <View style={styles.streakGroup}>
+              {/* A vector icon like the rest of the app (Shop, the streak notes). The
+                  container's label already says "on hold" out loud, so the icon is hidden. */}
+              <Ionicons
+                name={streakInGrace ? "hourglass-outline" : "flame"}
+                size={22}
+                color={COLORS.streak}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              />
+              <Text style={[styles.streakCount, streakInGrace && { color: COLORS.streak }]}>{streak}</Text>
+            </View>
+            {/* A solid badge, so the shield is never mistaken for a dot on a bright sky. */}
             {streakShield && (
-              <Ionicons name="shield-checkmark" size={13} color="#3b82f6" style={styles.shieldIcon} />
+              <View style={styles.shieldBadge} testID="shield-badge">
+                <Ionicons name="shield-checkmark" size={18} color={COLORS.white} />
+              </View>
             )}
           </View>
         )}
@@ -139,12 +143,9 @@ export default function StatHUD({ user, accentColor = COLORS.accent }) {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: "rgba(0,0,0,0.22)",
-    borderWidth:     1,
-    borderColor:     "rgba(255,255,255,0.08)",
-    borderRadius:    16,
-    padding:         16,
-    gap:             10,
+    borderWidth: 1,
+    padding:     16,
+    gap:         10,
   },
 
   // ── Zone 1: Identity ──
@@ -165,17 +166,18 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   tierBadge: {
-    borderWidth:       1,
-    borderRadius:      3,
+    borderRadius:      4,
     paddingHorizontal: 6,
     paddingVertical:   2,
   },
   tierBadgeText: {
+    color:         COLORS.onAccent,
     fontFamily:    FONTS.monoBold,
     fontSize:      9,
     letterSpacing: 2,
   },
   levelTag: {
+    color:         COLORS.white,
     fontFamily:    FONTS.bold,
     fontSize:      13,
     letterSpacing: 0.5,
@@ -188,7 +190,7 @@ const styles = StyleSheet.create({
     gap:           8,
   },
   nextLevel: {
-    color:         "rgba(255,255,255,0.55)",
+    color:         COLORS.textSoft,
     fontSize:      10,
     fontFamily:    FONTS.monoBold,
     letterSpacing: 0.5,
@@ -196,7 +198,7 @@ const styles = StyleSheet.create({
   progressTrack: {
     flex:            1,
     height:          6,
-    backgroundColor: "rgba(255,255,255,0.07)",
+    backgroundColor: HOME_SURFACE.seat,
     borderRadius:    50,
     overflow:        "hidden",
   },
@@ -211,9 +213,14 @@ const styles = StyleSheet.create({
     borderTopColor: "rgba(255,255,255,0.05)",
   },
   creditsGroup: {
-    flexDirection: "row",
-    alignItems:    "baseline",
-    gap:           5,
+    flexDirection:     "row",
+    alignItems:        "baseline",
+    gap:               5,
+    backgroundColor:   HOME_SURFACE.seat,
+    borderRadius:      9,
+    paddingHorizontal: 9,
+    paddingVertical:   2,
+    marginVertical:    -2,
   },
   creditsDiamond: {
     color:      "#fbbf24",
@@ -229,19 +236,36 @@ const styles = StyleSheet.create({
   },
 
   // ── Streak ──
-  streakGroup: {
+  streakSide: {
     flexDirection: "row",
     alignItems:    "center",
-    gap:           4,
+    gap:           8,
+  },
+  streakGroup: {
+    flexDirection:     "row",
+    alignItems:        "center",
+    gap:               4,
+    backgroundColor:   HOME_SURFACE.seat,
+    borderRadius:      9,
+    paddingHorizontal: 9,
+    paddingVertical:   2,
+    marginVertical:    -2,
   },
   streakCount: {
-    color:         "#fb923c",
-    fontSize:      18,
+    color:         COLORS.white,
+    fontSize:      20,
     fontFamily:    FONTS.bold,
     letterSpacing: -0.5,
     lineHeight:    22,
   },
-  shieldIcon: {
-    marginLeft: 1,
+  shieldBadge: {
+    width:           28,
+    height:          28,
+    borderRadius:    9,
+    borderWidth:     1.5,
+    borderColor:     COLORS.white,
+    backgroundColor: COLORS.shieldBadge,
+    alignItems:      "center",
+    justifyContent:  "center",
   },
 });

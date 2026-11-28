@@ -1,284 +1,339 @@
 import WidgetKit
 import SwiftUI
 
-// MARK: - Zenith Brand Colors
-private extension Color {
-    static let zenithBackground = Color(red: 0.035, green: 0.047, blue: 0.074) // #090c13
-    static let zenithAccent = Color(red: 0.498, green: 0.824, blue: 0.812)     // #7fd2cf
-    // Matches COLORS.green in the app's own colors.js — same "done" color everywhere.
-    static let zenithComplete = Color(red: 0.204, green: 0.784, blue: 0.510)   // #34d399
+private struct RGB {
+    let red: Double
+    let green: Double
+    let blue: Double
+
+    init(red: Double, green: Double, blue: Double) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+    }
+
+    init(_ hex: UInt32) {
+        red = Double((hex >> 16) & 0xff) / 255
+        green = Double((hex >> 8) & 0xff) / 255
+        blue = Double(hex & 0xff) / 255
+    }
+
+    var color: Color { Color(red: red, green: green, blue: blue) }
+
+    func mixed(with other: RGB, amount: Double) -> RGB {
+        RGB(
+            red: red + (other.red - red) * amount,
+            green: green + (other.green - green) * amount,
+            blue: blue + (other.blue - blue) * amount
+        )
+    }
 }
 
-// Mirrors SKILL_ICONS in src/constants/skills.js one-for-one, translated from
-// Ionicons (the RN app's icon font) to SF Symbols, since the widget process has
-// no access to Ionicons' font asset. Keep this in sync when a skill is added
-// there — unmapped names fall back to a generic bolt rather than crashing.
-private func skillIcon(for skillName: String) -> String {
-    let icons: [String: String] = [
-        "RESOLVE":     "flame.fill",
-        "LOGIC FLOW":  "arrow.triangle.branch",
-        "CREATIVITY":  "paintpalette.fill",
-        "DISCIPLINE":  "alarm.fill",
-        "VITALITY":    "dumbbell.fill",
-        "MOMENTUM":    "gauge.high",
-        "NUTRITION":   "fork.knife",
-        "LOGISTICS":   "briefcase.fill",
-        "PRESENCE":    "leaf.fill",
-        "RECOVERY":    "bed.double.fill",
-        "LEARNING":    "book.fill",
-        "ENVIRONMENT": "trash.fill",
-    ]
-    return icons[skillName.uppercased()] ?? "bolt.fill"
+private enum Palette {
+    // The app's pop-up surface on the Aurora theme, which the Home skill cards are tinted from.
+    static let cardBase = RGB(0x18232e)
+    static let accent = RGB(0x7fd2cf)
+    static let ink = RGB(0x030712).color
+    static let done = RGB(0x22c55e).color
+    static let softText = Color.white.opacity(0.8)
 }
 
-// Mirrors SKILL_COLORS in src/constants/colors.js one-for-one — the app
-// already colors the timer/progress bar per-skill everywhere else
-// (SessionScreen, the completion screen), so a widget that stayed one flat
-// color regardless of which skill was running was the actual inconsistency,
-// not a deviation from it. Falls back to the base accent for anything
-// unmapped, same convention as skillIcon(for:).
-private func skillColor(for skillName: String) -> Color {
-    let colors: [String: Color] = [
-        "RESOLVE":     Color(red: 0.973, green: 0.443, blue: 0.443), // #f87171
-        "LOGIC FLOW":  Color(red: 0.506, green: 0.549, blue: 0.973), // #818cf8
-        "CREATIVITY":  Color(red: 0.957, green: 0.447, blue: 0.714), // #f472b6
-        "DISCIPLINE":  Color(red: 0.984, green: 0.573, blue: 0.235), // #fb923c
-        "VITALITY":    Color(red: 0.290, green: 0.871, blue: 0.502), // #4ade80
-        "MOMENTUM":    Color(red: 0.133, green: 0.827, blue: 0.933), // #22d3ee
-        "NUTRITION":   Color(red: 0.204, green: 0.827, blue: 0.600), // #34d399
-        "LOGISTICS":   Color(red: 0.376, green: 0.647, blue: 0.980), // #60a5fa
-        "PRESENCE":    Color(red: 0.655, green: 0.545, blue: 0.980), // #a78bfa
-        "RECOVERY":    Color(red: 0.980, green: 0.800, blue: 0.082), // #facc15
-        "LEARNING":    Color(red: 0.910, green: 0.475, blue: 0.976), // #e879f9
-        "ENVIRONMENT": Color(red: 0.580, green: 0.639, blue: 0.722), // #94a3b8
-    ]
-    return colors[skillName.uppercased()] ?? .zenithAccent
+// Mirrors SKILL_COLORS in src/constants/colors.js (a test keeps them equal).
+private let skillColors: [String: RGB] = [
+    "RESOLVE": RGB(0xf87171),
+    "LOGIC FLOW": RGB(0x818cf8),
+    "CREATIVITY": RGB(0xf472b6),
+    "DISCIPLINE": RGB(0xfb923c),
+    "VITALITY": RGB(0x4ade80),
+    "MOMENTUM": RGB(0x22d3ee),
+    "NUTRITION": RGB(0x34d399),
+    "LOGISTICS": RGB(0x60a5fa),
+    "PRESENCE": RGB(0xa78bfa),
+    "RECOVERY": RGB(0xfacc15),
+    "LEARNING": RGB(0xe879f9),
+    "ENVIRONMENT": RGB(0x94a3b8),
+]
+
+private let skillCardTint = 0.18
+// The height of an unscaled linear ProgressView.
+private let systemBarHeight: CGFloat = 4
+// The server fails a session that is not collected this long after its end
+// (backend/cron/sessionExpiry.js).
+private let collectWindowMinutes: Double = 30
+
+private typealias SessionContext = ActivityViewContext<ZenithSessionAttributes>
+
+private func skillRGB(_ skillName: String) -> RGB {
+    skillColors[skillName.uppercased()] ?? Palette.accent
 }
 
+private func cardColor(_ skillName: String) -> Color {
+    Palette.cardBase.mixed(with: skillRGB(skillName), amount: skillCardTint).color
+}
+
+// `isStale` turns true at the end time without the app being opened.
+private func isFinished(_ context: SessionContext) -> Bool {
+    context.isStale || Date() >= context.state.endTime
+}
+
+// Never built from the current time: a range that ends before it starts crashes.
+private func sessionRange(_ context: SessionContext) -> ClosedRange<Date> {
+    let start = context.attributes.startTime
+    return start...max(start, context.state.endTime)
+}
+
+private func lastsAnHourOrMore(_ context: SessionContext) -> Bool {
+    context.state.endTime.timeIntervalSince(context.attributes.startTime) >= 3600
+}
+
+private struct SkillTile: View {
+    let skillName: String
+    let size: CGFloat
+    let glyphSize: CGFloat
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+            .fill(skillRGB(skillName).color)
+            .frame(width: size, height: size)
+            .overlay(glyph.foregroundStyle(Palette.ink))
+    }
+
+    @ViewBuilder
+    private var glyph: some View {
+        if skillColors[skillName.uppercased()] != nil {
+            Image("glyph-" + skillName.lowercased().replacingOccurrences(of: " ", with: "-"))
+                .resizable()
+                .scaledToFit()
+                .frame(width: glyphSize, height: glyphSize)
+        } else {
+            Image(systemName: "timer")
+                .font(.system(size: glyphSize * 0.75, weight: .semibold))
+        }
+    }
+}
+
+private struct DoneDisc: View {
+    let size: CGFloat
+
+    var body: some View {
+        Circle()
+            .fill(Palette.done)
+            .frame(width: size, height: size)
+            .overlay(
+                Image(systemName: "checkmark")
+                    .font(.system(size: size * 0.5, weight: .heavy))
+                    .foregroundStyle(Palette.ink)
+            )
+            .accessibilityLabel("Complete")
+    }
+}
+
+// A system timer bar, so it fills by itself while the app is closed.
+private struct SessionBar: View {
+    let context: SessionContext
+    let height: CGFloat
+
+    var body: some View {
+        ProgressView(
+            timerInterval: sessionRange(context),
+            countsDown: false,
+            label: { EmptyView() },
+            currentValueLabel: { EmptyView() }
+        )
+        .progressViewStyle(.linear)
+        .tint(skillRGB(context.attributes.skillName).color)
+        .scaleEffect(x: 1, y: height / systemBarHeight, anchor: .center)
+        .frame(height: height)
+        .background(Color.black.opacity(0.45))
+        .clipShape(Capsule())
+        .accessibilityHidden(true)
+    }
+}
+
+private struct SessionNames: View {
+    let context: SessionContext
+    let titleSize: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(context.attributes.sessionName)
+                .font(.system(size: titleSize, weight: .semibold))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+            Text(context.attributes.skillName)
+                .font(.system(size: 13))
+                .foregroundStyle(Palette.softText)
+                .lineLimit(1)
+        }
+    }
+}
+
+private struct Countdown: View {
+    let context: SessionContext
+    let size: CGFloat
+    let alignment: TextAlignment
+
+    var body: some View {
+        Text(timerInterval: sessionRange(context), countsDown: true)
+            .font(.system(size: size, weight: .bold))
+            .monospacedDigit()
+            .foregroundStyle(.white)
+            .multilineTextAlignment(alignment)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+    }
+}
+
+private struct EndsAt: View {
+    let context: SessionContext
+    let size: CGFloat
+
+    var body: some View {
+        Text("Ends \(context.state.endTime, style: .time)")
+            .font(.system(size: size, weight: .semibold))
+            .foregroundStyle(Palette.softText)
+            .lineLimit(1)
+    }
+}
+
+private struct RunningCard: View {
+    let context: SessionContext
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                SkillTile(skillName: context.attributes.skillName, size: 52, glyphSize: 34)
+                SessionNames(context: context, titleSize: 16)
+                Spacer(minLength: 0)
+            }
+            HStack(alignment: .lastTextBaseline, spacing: 8) {
+                Countdown(context: context, size: 44, alignment: .leading)
+                EndsAt(context: context, size: 14).fixedSize()
+            }
+            .padding(.top, 6)
+            .padding(.bottom, 8)
+            SessionBar(context: context, height: 10)
+        }
+    }
+}
+
+private struct FinishedPanel: View {
+    let context: SessionContext
+
+    private var collectBy: Date {
+        context.state.endTime.addingTimeInterval(collectWindowMinutes * 60)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 7) {
+                DoneDisc(size: 20)
+                Text("Session complete")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+            Text("Collect by")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.softText)
+                .padding(.top, 8)
+            Text(collectBy, style: .time)
+                .font(.system(size: 50, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// Pausing a session ends this activity and starts a new one on resume (TaskContext's
+// handlePause and handleResume), because a Live Activity cannot freeze time.
 struct ZenithSessionLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ZenithSessionAttributes.self) { context in
             lockScreenView(context: context)
         } dynamicIsland: { context in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    skillBadge(skillName: context.attributes.skillName)
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    expandedTrailing(context: context)
-                }
                 DynamicIslandExpandedRegion(.bottom) {
-                    expandedBottom(context: context)
+                    expandedView(context: context)
                 }
             } compactLeading: {
-                statusIcon(context: context)
+                compactLeadingView(context: context)
             } compactTrailing: {
-                compactTrailingContent(context: context)
+                compactTrailingView(context: context)
             } minimal: {
-                statusIcon(context: context)
+                minimalView(context: context)
             }
         }
     }
 
-    // MARK: - Lock Screen
-
-    // Deadline passing is detected entirely here, client-side, once a second —
-    // not by waiting for the app to call endActivity(). That call only ever
-    // fires when someone actually opens the app and collects the session, so
-    // relying on it left the widget frozen on a stale countdown (and iOS's own
-    // degraded "stale content" treatment) for however long the app stayed
-    // closed after time ran out.
-    //
-    // Pausing a session ends this Activity entirely and starts a fresh one on
-    // resume (see TaskContext's handlePause/handleResume) rather than trying to
-    // make this view show a "Paused" state — a Live Activity has no way to
-    // freeze wall-clock time, so anything short of ending it would eventually
-    // show a stale "Session Completed!" for a session that's actually just on
-    // hold.
-    @ViewBuilder
     private func lockScreenView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
-        TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            if timeline.date >= context.state.endTime {
-                completedLockScreenView(context: context)
+        Group {
+            if isFinished(context) {
+                FinishedPanel(context: context)
             } else {
-                inProgressLockScreenView(context: context)
+                RunningCard(context: context)
             }
         }
-    }
-
-    // Hierarchy is deliberate here: the countdown is the one thing this widget
-    // exists to answer at a glance, so it's the largest, most saturated thing
-    // on the card — everything else (skill row, title) is intentionally
-    // quieter/neutral so the eye has one obvious place to land, instead of
-    // several same-weight elements competing for attention.
-    @ViewBuilder
-    private func inProgressLockScreenView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 4) {
-                Image(systemName: skillIcon(for: context.attributes.skillName))
-                    .font(.caption2)
-                    .foregroundStyle(.white.opacity(0.55))
-                Text(context.attributes.skillName)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.55))
-                    .lineLimit(1)
-            }
-
-            Text(context.attributes.sessionName)
-                .font(.headline)
-                .foregroundStyle(.white)
-                .lineLimit(1)
-
-            // ProgressView(timerInterval:) bundles its own countdown label with
-            // the bar, but iOS renders that specific view specially on the Lock
-            // Screen — font/color modifiers reach the label, but size and
-            // position don't, so it always stays small and glued to the bar no
-            // matter what's set here. Rendering the digits as a plain
-            // Text(timerInterval:) instead — which self-updates on its own,
-            // no TimelineView needed — gives real control: it can be sized,
-            // centered, and placed above the bar, which is now driven manually
-            // (ProgressView(value:) inside its own tick) instead of the
-            // timerInterval variant.
-            VStack(spacing: 2) {
-                Text("TIME REMAINING")
-                    .font(.system(size: 10, weight: .bold))
-                    .tracking(1.4)
-                    .foregroundStyle(.white.opacity(0.4))
-
-                Text(timerInterval: context.attributes.startTime...context.state.endTime, countsDown: true)
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(skillColor(for: context.attributes.skillName))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-            }
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.vertical, 2)
-
-            TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                let total = context.state.endTime.timeIntervalSince(context.attributes.startTime)
-                let elapsed = timeline.date.timeIntervalSince(context.attributes.startTime)
-                let fraction = total > 0 ? min(max(elapsed / total, 0), 1) : 1
-                ProgressView(value: fraction)
-                    .tint(skillColor(for: context.attributes.skillName).opacity(0.65))
-            }
-        }
-        .padding(16)
-        .activityBackgroundTint(Color.zenithBackground)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .activityBackgroundTint(cardColor(context.attributes.skillName))
         .activitySystemActionForegroundColor(.white)
     }
 
     @ViewBuilder
-    private func completedLockScreenView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
-        HStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(Color.zenithComplete.opacity(0.18))
-                    .frame(width: 44, height: 44)
-                Image(systemName: "checkmark")
-                    .font(.title3.bold())
-                    .foregroundStyle(Color.zenithComplete)
-            }
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(context.attributes.sessionName)
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                Text("Session Completed!")
-                    .font(.caption)
-                    .foregroundStyle(Color.zenithComplete)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(16)
-        .activityBackgroundTint(Color.zenithBackground)
-        .activitySystemActionForegroundColor(.white)
-    }
-
-    // MARK: - Dynamic Island
-
-    @ViewBuilder
-    private func expandedTrailing(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
-        TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            if timeline.date >= context.state.endTime {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(Color.zenithComplete)
-                    .frame(width: 70, alignment: .center)
-            } else {
-                countdownText(endTime: context.state.endTime, font: .title3.bold(), color: skillColor(for: context.attributes.skillName))
-                    .frame(width: 70, alignment: .center)
+    private func expandedView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
+        if isFinished(context) {
+            FinishedPanel(context: context)
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    SkillTile(skillName: context.attributes.skillName, size: 48, glyphSize: 32)
+                    SessionNames(context: context, titleSize: 15)
+                    Spacer(minLength: 0)
+                    Countdown(context: context, size: 32, alignment: .trailing)
+                        .frame(width: lastsAnHourOrMore(context) ? 130 : 96)
+                }
+                SessionBar(context: context, height: 8)
+                EndsAt(context: context, size: 13)
             }
         }
     }
 
     @ViewBuilder
-    private func expandedBottom(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
-        TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            if timeline.date >= context.state.endTime {
-                Text("Session Completed!")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(Color.zenithComplete)
-                    .lineLimit(1)
-            } else {
-                Text(context.attributes.sessionName)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-            }
+    private func compactLeadingView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
+        if isFinished(context) {
+            DoneDisc(size: 24)
+        } else {
+            SkillTile(skillName: context.attributes.skillName, size: 25, glyphSize: 18)
         }
     }
 
     @ViewBuilder
-    private func compactTrailingContent(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
-        TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            if timeline.date < context.state.endTime {
-                countdownText(endTime: context.state.endTime, font: .caption.bold(), color: skillColor(for: context.attributes.skillName))
-                    .frame(width: 50, alignment: .center)
-            }
-        }
-    }
-
-    // MARK: - Shared pieces
-
-    private func countdownText(endTime: Date, font: Font, color: Color) -> some View {
-        Text(timerInterval: Date()...endTime, countsDown: true)
-            .font(font)
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.65)
-            .multilineTextAlignment(.center)
-            .foregroundStyle(color)
-    }
-
-    // Compact-leading and minimal Dynamic Island slots — the running skill's own
-    // icon, checkmark once the deadline passes, same self-checking pattern as
-    // the lock screen and expanded regions.
-    private func statusIcon(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
-        TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            if timeline.date >= context.state.endTime {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Color.zenithComplete)
-            } else {
-                Image(systemName: skillIcon(for: context.attributes.skillName))
-                    .foregroundStyle(skillColor(for: context.attributes.skillName))
-            }
-        }
-    }
-
-    private func skillBadge(skillName: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: skillIcon(for: skillName))
-                .font(.caption)
-                .foregroundStyle(skillColor(for: skillName))
-            Text(skillName)
-                .font(.caption.weight(.semibold))
+    private func compactTrailingView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
+        if isFinished(context) {
+            Text("Done")
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+        } else {
+            Countdown(context: context, size: 14, alignment: .trailing)
+                .frame(width: lastsAnHourOrMore(context) ? 56 : 44)
+        }
+    }
+
+    @ViewBuilder
+    private func minimalView(context: ActivityViewContext<ZenithSessionAttributes>) -> some View {
+        if isFinished(context) {
+            DoneDisc(size: 27)
+        } else {
+            VStack(spacing: 3) {
+                SkillTile(skillName: context.attributes.skillName, size: 21, glyphSize: 16)
+                SessionBar(context: context, height: 4)
+                    .frame(width: 22)
+            }
         }
     }
 }

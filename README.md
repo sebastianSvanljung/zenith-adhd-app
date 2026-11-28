@@ -40,8 +40,6 @@ The economy is deliberately server-authoritative. XP, credits, loot rolls and st
 
 The TypeScript compiler also checks the app's JavaScript (`checkJs`), and CI fails on any type error. The mobile app has its own Jest suite (`jest-expo` and React Native Testing Library, in `zenith-mobile/__tests__`) for components and gestures. Pure helper functions are written as plain CommonJS so the backend's Jest can test them too, and CI runs both suites.
 
-Development builds have a Debug screen (More, then Developer) that opens every celebration, popup and hidden screen on demand with sample data: the level-up card for every rank, loot drops by rarity, the reward screen in seven situations, Prestige, onboarding and the loading states. Nothing it shows is sent to the server, and release builds never include it.
-
 ---
 
 ## Security design
@@ -86,7 +84,7 @@ Consecutive days of completed sessions build a streak, which pays a flat credit 
 
 ### Daily challenge
 
-One rotating goal per day — sessions completed, minutes focused, or distinct skills trained — pays 150 credits. The claim re-derives the requirement from completed sessions on the server, so calling the endpoint directly cannot skip it.
+One rotating goal per day — sessions completed, minutes focused, or distinct skills trained — pays 25 to 150 credits depending on how hard it is. The claim re-derives the requirement from completed sessions on the server, so calling the endpoint directly cannot skip it.
 
 ### Loot and shop
 
@@ -100,7 +98,7 @@ Loot is revealed on the same session-complete screen as the XP count-up and the 
 
 The overall level has 12 ranks, from Drifter (level 1) to Tamiro (level 100). Every level-up plays one sequence: a ring fills round the disc while the level closes, then the disc snaps with a pop, a ring flying outward, sparks, a glow and the number rolling from the old level to the new, with haptics on those beats. A level inside a rank is a lively but contained step; reaching a new rank is clearly bigger (more rings, sparks and haptic taps, the rank name rising letter by letter, and a pip lighting on a row of 12). Each rank has its own look, defined in one table (`constants/rankLook.js`) with one new piece of art per rank, and gold appears only from Ascendant (level 90). A session that jumps several levels shows one card, from the level it started at, and counts as a new rank if it crossed a boundary.
 
-Level-ups and streak milestones go through one queue (`useCelebrationQueue`), so closing one can never cancel the next. Prestige has its own sound and is the only celebration with a full-screen flash. Every animation has a Reduce Motion version that fades instead, and the haptics and sound still run.
+A skill reaching level 99 gets its own card, in that skill's colour, that offers the Prestige confirmation without pushing it. Level-ups, the level 99 card and streak milestones go through one queue (`useCelebrationQueue`), so closing one can never cancel the next. Prestige has its own sound and is the only celebration with a full-screen flash. Every animation has a Reduce Motion version that fades instead, and the haptics and sound still run.
 
 ### Sound
 
@@ -144,9 +142,9 @@ Scheduling is a small state machine on the server: an invite is proposed, accept
 
 ### Insights
 
-PRO+ users get their best focus hour, top skill this month and a 90-day activity heatmap. ELITE gets 365 days and a full ranked breakdown of every skill. Everything is bucketed in the player's local time.
+PRO+ users get their best focus hour, top skill this month and an activity heatmap: 30 days on PRO, 90 on ELITE, which also gets a full ranked breakdown of every skill. Everything is bucketed in the player's local time.
 
-Once 10 sessions are rated, Insights starts spotting patterns in how sessions feel — PRO sees a headline pattern (e.g. "your Locked in sessions tended to start in the mornings") once one clearly stands apart from the rest; ELITE also sees the raw per-bucket tallies for time of day, skill and session length. Before 10 ratings, or when nothing stands out yet, it says so plainly rather than forcing a claim.
+Once 10 sessions from the last 90 days are rated, Insights starts spotting patterns in how sessions feel — PRO sees a headline pattern (e.g. "your Locked in sessions tended to start in the mornings") once one clearly stands apart from the rest; ELITE also sees the raw per-bucket tallies for time of day, skill and session length. Before 10 ratings, or when nothing stands out yet, it says so plainly rather than forcing a claim.
 
 ### Invite path
 
@@ -169,13 +167,13 @@ Onboarding completion is stored on the account as well as the device, so it does
 
 ### iOS widgets
 
-Home Screen and Lock Screen widgets built with WidgetKit, plus an ActivityKit Live Activity that tracks a running session from the Dynamic Island. Written in Swift as native extensions rather than through a bridge.
+A Lock Screen widget built with WidgetKit, and an ActivityKit Live Activity that tracks a running session on the Lock Screen and in the Dynamic Island, in the colour of the skill being trained. When the time is up it shows when the reward has to be collected by. Written in Swift as native extensions. The widget's skill icons are generated from the same glyph list the app draws from, and tests keep its colours and collection window equal to the app's and the server's.
 
 ### Solar backdrop
 
 The background renders a live sky that transitions through dawn, day, golden hour, dusk and night against the device clock. Animation is restricted to `transform` and `opacity` — no filters, no canvas — to hold 60fps on low-end devices.
 
-Because the sky changes colour through the day and with every theme, text has to be proven readable against it, not judged by eye. The standard is a calculated contrast of 4.5:1 across all 12 themes, the full day and every vertical position, including a bright sun disc directly behind the text. Text with nothing behind it sits on a soft glow (`SoftGlow` for short labels, `SoftScrim` for long lines), cards use `SURFACE.readable`, and buttons pair a solid accent fill with `COLORS.onAccent`. Accent-coloured text is not used on dark surfaces, since it fails on the darker themes. This is applied to the Shop and More screens so far.
+Because the sky changes colour through the day and with every theme, text has to be proven readable against it, not judged by eye. The standard is a calculated contrast of 4.5:1 across all 12 themes, the full day and every vertical position, including a bright sun disc directly behind the text. Text with nothing behind it sits on a soft glow (`SoftGlow` for short labels, `SoftScrim` for long lines), cards use `SURFACE.readable`, and buttons pair a solid accent fill with `COLORS.onAccent`. Accent-coloured text is not used on dark surfaces, since it fails on the darker themes. Every card on Home shares one see-through surface (`HOME_SURFACE`), with a small dark patch under coloured marks, and a test lays it over every theme's skies. This is applied to Home, the Shop and More so far.
 
 ---
 
@@ -184,10 +182,10 @@ Because the sky changes colour through the day and with every theme, text has to
 | Tier  | Price     | History depth | Prestige | Streak shield | CSV export | Insights              | Saved templates | Pause per session |
 |-------|-----------|---------------|----------|----------------|------------|------------------------|-----------------|-------------------|
 | FREE  | —         | 7 days        | Yes      | Yes            | —          | —                      | 1               | 3 min             |
-| PRO   | €4.99/mo  | 6 months      | Yes      | Yes            | Yes        | Yes                    | 5               | 8 min             |
-| ELITE | €9.99/mo  | All time      | Yes      | Yes, instant   | Yes        | Yes, full skill breakdown | Unlimited    | 15 min            |
+| PRO   | €4.99/mo  | 90 days       | Yes      | Yes            | Yes        | Yes, 30 days           | 5               | 8 min             |
+| ELITE | €9.99/mo  | 1 year        | Yes      | Yes, instant   | Yes        | Yes, 90 days and full skill breakdown | Unlimited | 15 min |
 
-Paying buys capacity and depth, never an outcome. Loot drop odds, rarity weights, cosmetics and Prestige are identical across every tier — a free account and an Elite account roll from the same table and hit the same ceiling. Prestige was PRO-gated at launch; it was reopened to every tier because gating a mastery reward behind a paywall put exactly the most engaged users — the ones who'd earned it — in front of a paywall at the worst possible moment to show them one.
+CSV export covers the same period as History. Paying buys capacity and depth, never an outcome. Loot drop odds, rarity weights, cosmetics and Prestige are identical across every tier — a free account and an Elite account roll from the same table and hit the same ceiling. Prestige was PRO-gated at launch; it was reopened to every tier because gating a mastery reward behind a paywall put exactly the most engaged users — the ones who'd earned it — in front of a paywall at the worst possible moment to show them one.
 
 The Streak Shield works the same way: every tier earns one identically, at a 30-day streak (`STREAK_MILESTONES[30].shieldUnlock` in `backend/lib/economy.js`, with no tier check in the grant itself), and it protects exactly one missed day before it needs to come back. The tier difference is only in how it comes back — Free and PRO re-earn it by reaching another 30-day streak, ELITE's replenishes the instant it's used. That re-grant used to be a real bug: the shield unlock rode on the same one-time-per-account record as the 30-day milestone's credits and loot, so Free/PRO could only ever get it once, period — fixed by checking the streak length directly instead of whether that milestone number had ever been claimed before.
 

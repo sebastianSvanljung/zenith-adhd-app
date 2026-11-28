@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { useReducedMotion } from "../hooks/useReducedMotion";
+import { HOME_SURFACE } from "../constants/layout";
 
 const TRACK_HEIGHT    = 40;
 const ICON_RESERVED   = 26; // left margin reserved for the timer glyph
@@ -170,7 +171,7 @@ export default function DurationSlider({ stops, value, onChange, color, onDragSt
 
   return (
     <View style={styles.wrap}>
-      <Animated.Text style={[styles.valueLabel, { color, transform: [{ scale: labelScale }] }]}>
+      <Animated.Text style={[styles.valueLabel, { transform: [{ scale: labelScale }] }]}>
         {activeStop.label}
       </Animated.Text>
 
@@ -188,7 +189,7 @@ export default function DurationSlider({ stops, value, onChange, color, onDragSt
           if (evt.nativeEvent.actionName === "decrement") commitIndex(previewIndexRef.current - 1);
         }}
       >
-        <Ionicons name="timer-outline" size={16} color={COLORS.textMuted} style={styles.icon} pointerEvents="none" />
+        <Ionicons name="timer-outline" size={16} color={COLORS.textSoft} style={styles.icon} pointerEvents="none" />
 
         <View style={styles.trackLine} pointerEvents="none" />
         <Animated.View
@@ -220,6 +221,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   valueLabel: {
+    color:         COLORS.white,
     fontFamily:    FONTS.monoBold,
     fontSize:      20,
     fontWeight:    "700",
@@ -241,14 +243,13 @@ const styles = StyleSheet.create({
     height:          LINE_HEIGHT,
     marginLeft:      ICON_RESERVED,
     borderRadius:    LINE_HEIGHT / 2,
-    backgroundColor: "rgba(255,255,255,0.1)",
+    backgroundColor: HOME_SURFACE.seat,
   },
   trackFill: {
     position:     "absolute",
     height:       LINE_HEIGHT,
     top:          (TRACK_HEIGHT - LINE_HEIGHT) / 2,
     borderRadius: LINE_HEIGHT / 2,
-    opacity:      0.55,
   },
   tick: {
     position:        "absolute",
@@ -256,7 +257,7 @@ const styles = StyleSheet.create({
     width:            TICK_WIDTH,
     height:           TICK_HEIGHT,
     borderRadius:     TICK_WIDTH / 2,
-    backgroundColor:  "rgba(255,255,255,0.25)",
+    backgroundColor:  "rgba(255,255,255,0.55)",
   },
   indicator: {
     position:        "absolute",
