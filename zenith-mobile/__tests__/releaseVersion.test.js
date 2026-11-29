@@ -25,8 +25,9 @@ describe("the release version", () => {
     marketingVersions.forEach(match => expect(match[1]).toBe(version));
   });
 
-  it("has release notes in the app and a What's New card", () => {
+  it("has release notes in the app and on the website, and a What's New card", () => {
     expect(read("src", "screens", "ReleaseNotesScreen.js")).toContain(`version: "${version}"`);
+    expect(read("..", "website-react", "src", "data", "changelog.js")).toContain(`version: "${version}"`);
     expect(LATEST_WHATS_NEW_VERSION).toBe(version);
   });
 });

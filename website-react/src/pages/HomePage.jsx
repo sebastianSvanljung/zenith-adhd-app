@@ -45,8 +45,8 @@ const TIERS = [
     period:  '/mo',
     perks: [
       'Everything in Free',
-      '6 months of history · 8 min pause allowance',
-      'Insights — best focus hour, top skill, and a 90-day heatmap',
+      '90 days of history · 8 min pause allowance',
+      'Insights — best focus hour, top skill, and a 30-day heatmap',
       'See the patterns in how your sessions feel',
       'CSV export · 5 saved task templates',
     ],
@@ -60,8 +60,8 @@ const TIERS = [
     period:  '/mo',
     perks: [
       'Everything in PRO',
-      'Full history, forever · 15 min pause allowance',
-      'Insights, deepened — a full year, plus a ranked skill breakdown',
+      '1 year of history · 15 min pause allowance',
+      'Insights, deepened — 90 days, plus a ranked skill breakdown',
       'Deeper pattern tallies, not just the headline',
       'Streak Shield replenishes instantly after use — never earn it twice',
       'Unlimited saved task templates',
