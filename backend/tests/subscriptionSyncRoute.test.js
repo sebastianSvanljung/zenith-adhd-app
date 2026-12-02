@@ -12,6 +12,7 @@ jest.mock("../achievementService.js", () => ({ evaluateAchievements: jest.fn().m
 process.env.REVENUECAT_SECRET_KEY = "test-secret";
 
 const pool = require("../lib/db.js");
+const { track } = require("../analytics.js");
 const router = require("../routes/subscription.js");
 const { startRouteServer } = require("./helpers/startRouteServer.js");
 
@@ -70,5 +71,42 @@ describe("POST /subscription/sync", () => {
 
     expect(await sync()).toEqual({ role: "ELITE", account_tier: 2 });
     expect(updates()).toHaveLength(0);
+  });
+});
+
+describe("POST /subscription/sync — the plan_changed analytics event", () => {
+  beforeEach(() => { track.mockClear(); });
+
+  it("records an upgrade from the free plan", async () => {
+    arrange({ entitlements: { pro: { expires_date: NEXT_MONTH } } });
+
+    await sync();
+
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("user_test", "plan_changed", { to: "PRO", cause: "subscribed" });
+  });
+
+  it("records a move from PRO to ELITE as a switch", async () => {
+    arrange({ currentRole: "PRO", currentTier: 1, entitlements: { elite: { expires_date: NEXT_MONTH } } });
+
+    await sync();
+
+    expect(track).toHaveBeenCalledWith("user_test", "plan_changed", { to: "ELITE", cause: "switched" });
+  });
+
+  it("records nothing when the plan is already right, as after a second tap on Restore", async () => {
+    arrange({ currentRole: "PRO", currentTier: 1, entitlements: { pro: { expires_date: NEXT_MONTH } } });
+
+    await sync();
+
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("records nothing when nobody has a plan to raise", async () => {
+    arrange({ entitlements: {} });
+
+    await sync();
+
+    expect(track).not.toHaveBeenCalled();
   });
 });

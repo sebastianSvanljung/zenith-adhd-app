@@ -8,6 +8,7 @@ const { CREDIT_BY_RARITY } = require("../LootData.js");
 const { xpRequiredForLevel } = require("../lib/economy.js");
 const { evaluateAchievements } = require("../achievementService.js");
 const { track: trackEvent, captureException } = require("../analytics.js");
+const { trackPlanChange } = require("../lib/planChange.js");
 
 const router = express.Router();
 
@@ -83,6 +84,7 @@ router.post("/subscription/sync", requireAuth, syncLimiter, async (req, res) => 
       [resolved.role, resolved.accountTier, clerkUserId],
     );
     console.log(`[SUBSCRIPTION_SYNC] ${clerkUserId} → ${resolved.role}`);
+    trackPlanChange(clerkUserId, currentRole, resolved.role);
 
     res.json({ role: resolved.role, account_tier: resolved.accountTier });
   } catch (err) {

@@ -9,7 +9,7 @@ const { isReservedUsername } = require("../lib/validation.js");
 const { LOCAL_TODAY, LOCAL_COMPLETED_DAY, LOCAL_TODAY_TEXT } = require("../lib/localDay.js");
 const { challengeIndexFor, CHALLENGES } = require("../lib/dailyChallenge.js");
 const { xpRequiredForLevel } = require("../lib/economy.js");
-const { captureException } = require("../analytics.js");
+const { track: trackEvent, captureException } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -73,6 +73,7 @@ router.post("/user", requireAuth, async (req, res) => {
     newUser.mastery = postUserMasteryRes.rows;
 
     await creationClient.query("COMMIT");
+    trackEvent(clerkId, "account_created");
     res.status(201).json(newUser);
   } catch (err) {
     await creationClient.query("ROLLBACK");
@@ -170,11 +171,17 @@ router.get("/user/:externalId", requireAuth, async (req, res) => {
 router.post("/api/onboarding/complete", requireAuth, mutationLimiter, async (req, res) => {
   const externalId = req.auth.userId;
   try {
-    const updateRes = await pool.query(
-      "UPDATE users SET has_seen_onboarding = true WHERE external_id = $1 RETURNING id",
+    const firstTimeRes = await pool.query(
+      "UPDATE users SET has_seen_onboarding = true WHERE external_id = $1 AND has_seen_onboarding IS NOT TRUE RETURNING id",
       [externalId],
     );
-    if (updateRes.rows.length === 0) return res.status(404).json({ error: "USER_NOT_FOUND" });
+    if (firstTimeRes.rows.length > 0) {
+      trackEvent(externalId, "onboarding_completed");
+      return res.json({ success: true });
+    }
+
+    const existingRes = await pool.query("SELECT id FROM users WHERE external_id = $1", [externalId]);
+    if (existingRes.rows.length === 0) return res.status(404).json({ error: "USER_NOT_FOUND" });
     res.json({ success: true });
   } catch (err) {
     console.error("ONBOARDING_COMPLETE_ERROR:", err.message);

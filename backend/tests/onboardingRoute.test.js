@@ -7,15 +7,20 @@ jest.mock("../lib/auth.js", () => ({
 }));
 jest.mock("../lib/clients.js", () => ({ clerkClient: {} }));
 jest.mock("../lib/realtime.js", () => ({ pushUserPatch: jest.fn().mockResolvedValue(undefined) }));
+jest.mock("../analytics.js", () => ({ track: jest.fn(), captureException: jest.fn(), identify: jest.fn() }));
 
 const pool = require("../lib/db.js");
+const { track } = require("../analytics.js");
 const router = require("../routes/users.js");
 const { startRouteServer } = require("./helpers/startRouteServer.js");
 
 let server;
 beforeAll(async () => { server = await startRouteServer(router); });
 afterAll(async () => { await server.close(); });
-beforeEach(() => { pool.query.mockReset(); });
+beforeEach(() => {
+  pool.query.mockReset();
+  track.mockClear();
+});
 
 function completeOnboarding() {
   return fetch(`${server.baseUrl}/api/onboarding/complete`, { method: "POST" });
@@ -53,5 +58,35 @@ describe("POST /api/onboarding/complete", () => {
     expect(response.status).toBe(500);
     expect((await response.json()).error).toBe("DATABASE_ERROR");
     consoleError.mockRestore();
+  });
+});
+
+describe("the onboarding_completed analytics event", () => {
+  it("is recorded the first time an account finishes onboarding, with no other properties", async () => {
+    pool.query.mockResolvedValue({ rows: [{ id: 7 }] });
+
+    await completeOnboarding();
+
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("user_test", "onboarding_completed");
+  });
+
+  it("is not recorded again for an account that already finished", async () => {
+    pool.query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: 7 }] });
+
+    const response = await completeOnboarding();
+
+    expect(response.status).toBe(200);
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("is not recorded when there is no such account", async () => {
+    pool.query.mockResolvedValue({ rows: [] });
+
+    await completeOnboarding();
+
+    expect(track).not.toHaveBeenCalled();
   });
 });

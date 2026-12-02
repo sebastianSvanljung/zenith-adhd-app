@@ -14,6 +14,7 @@ jest.mock("../lib/clients.js", () => ({ clerkClient: { users: { getUser: jest.fn
 jest.mock("../lib/realtime.js", () => ({ pushUserPatch: jest.fn().mockResolvedValue(undefined) }));
 
 const pool = require("../lib/db.js");
+const { track } = require("../analytics.js");
 const { clerkClient } = require("../lib/clients.js");
 const { xpRequiredForLevel } = require("../lib/economy.js");
 const router = require("../routes/users.js");
@@ -26,6 +27,7 @@ let client;
 beforeAll(async () => { server = await startRouteServer(router); });
 afterAll(async () => { await server.close(); });
 beforeEach(() => {
+  track.mockClear();
   client = { query: jest.fn(), release: jest.fn() };
   pool.connect.mockReset();
   pool.connect.mockResolvedValue(client);
@@ -88,5 +90,36 @@ describe("POST /user — the skills a new account starts with", () => {
     expect(res.status).toBe(500);
     expect(client.query).toHaveBeenCalledWith("ROLLBACK");
     expect(client.query).not.toHaveBeenCalledWith("COMMIT");
+  });
+});
+
+describe("POST /user — the account_created analytics event", () => {
+  it("records the new account once, with the account ID and no other properties", async () => {
+    await createAccount();
+
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("user_test", "account_created");
+  });
+
+  it("records it only after the account is committed", async () => {
+    await createAccount();
+
+    const commitOrder = client.query.mock.invocationCallOrder[
+      client.query.mock.calls.findIndex(([sql]) => sql === "COMMIT")
+    ];
+    const trackOrder = track.mock.invocationCallOrder[0];
+    expect(trackOrder).toBeGreaterThan(commitOrder);
+  });
+
+  it("records nothing when the sign-up is rolled back", async () => {
+    client.query.mockImplementation(async (sql) => {
+      if (sql.includes("INSERT INTO users")) return { rows: [{ id: NEW_USER_ID }] };
+      if (sql.includes("INSERT INTO user_skills")) throw new Error("database failure");
+      return { rows: [] };
+    });
+
+    await createAccount();
+
+    expect(track).not.toHaveBeenCalled();
   });
 });

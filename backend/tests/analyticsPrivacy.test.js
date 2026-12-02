@@ -22,6 +22,10 @@ describe("analytics privacy guard", () => {
       ).not.toThrow();
     });
 
+    it("accepts the real plan_changed payload", () => {
+      expect(() => assertNoUserContent({ to: "ELITE", cause: "subscribed" })).not.toThrow();
+    });
+
     it("accepts the real achievement_unlocked payload", () => {
       expect(() =>
         assertNoUserContent({ key: "skills_all_10", category: "Skills", rarity: "Epic" }),
