@@ -20,7 +20,7 @@ Live at [tamiroapp.org](https://tamiroapp.org) · Mobile on the App Store (Live 
 | Analytics   | PostHog (EU region), server-side events only                 |
 | Email       | Resend                                                       |
 | Hosting     | Railway (API + DB) + Vercel (web)                            |
-| CI          | GitHub Actions — backend and mobile Jest, website build and lint, mobile typecheck |
+| CI          | GitHub Actions: backend and mobile Jest, backend database tests on PostgreSQL 18, website build and lint, mobile typecheck |
 
 ---
 
@@ -34,11 +34,13 @@ website-react/        Marketing/Main landing page.
 backend/              Express REST API, PostgreSQL, and the scheduled jobs
 ```
 
-The backend is a single Express service in front of PostgreSQL. All writes go through parameterised queries — no ORM, no query builder, full control over the SQL surface. Mobile and web clients talk to the same API; auth flows through Clerk JWTs validated server-side on every protected route. Live presence and per-user state updates reach the app over Server-Sent Events.
+The backend is a single Express service in front of PostgreSQL. All writes go through parameterised queries — no ORM, no query builder, full control over the SQL surface. Mobile and web clients talk to the same API; auth flows through Clerk JWTs validated server-side on every protected route. The backend also offers a Server-Sent Events stream for live presence and per-user updates, which neither client subscribes to today.
 
 The economy is deliberately server-authoritative. XP, credits, loot rolls and streak state are all computed on the backend — the client submits a request to complete a session and receives the result. A modified client cannot alter a balance, because it never calculates one.
 
 The TypeScript compiler also checks the app's JavaScript (`checkJs`), and CI fails on any type error. The mobile app has its own Jest suite (`jest-expo` and React Native Testing Library, in `zenith-mobile/__tests__`) for components and gestures. Pure helper functions are written as plain CommonJS so the backend's Jest can test them too, and CI runs both suites.
+
+The backend has two kinds of tests. `npm test` replaces the database with a stand-in, so it is fast and runs offline. `npm run test:db` runs the flows where a mistake costs the most (account creation, onboarding, plan changes, session payout and the weekly recap) against a real PostgreSQL. CI starts a throwaway PostgreSQL 18 for it on every push. To run it yourself, set `TEST_DATABASE_URL` to a local database: the tests delete everything in it, and they refuse any address that is not on your own machine.
 
 ---
 
@@ -57,7 +59,7 @@ The TypeScript compiler also checks the app's JavaScript (`checkJs`), and CI fai
 - **Secrets**: no keys, tokens or database credentials are stored in the repository.
 - **Webhooks**: the RevenueCat webhook checks a bearer secret before any payload is trusted.
 - **Headers**: Helmet on the API; HSTS, nosniff, frame-deny, Referrer-Policy and Permissions-Policy on the web front end.
-- **Analytics privacy**: events are emitted server-side and carry only numbers and short enums — duration, skill, rarity, tier. A guard rejects any property whose name suggests user-authored content, recurses into nested objects, and refuses strings over 64 characters on the assumption that free text is not an identifier. Task titles are the user's own words and never leave the server. Covered by tests.
+- **Analytics privacy**: events are emitted server-side, covering sign-up, finished onboarding, sessions, achievements and plan changes, and carry only numbers and short enums — duration, skill, rarity, tier. A guard rejects any property whose name suggests user-authored content, recurses into nested objects, and refuses strings over 64 characters on the assumption that free text is not an identifier. Task titles are the user's own words and never leave the server. Covered by tests.
 - **Error tracking**: routed through PostHog. Backend failures are captured server-side via `captureException`; mobile and web report client-side errors to `/api/client-error`, which validates and truncates the message/stack before forwarding — the client never talks to PostHog directly.
 
 ---
