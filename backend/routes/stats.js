@@ -123,7 +123,8 @@ router.get("/api/stats/weekly-recap", requireAuth, async (req, res) => {
        ) top_skill ON true
        WHERE tasks.user_id = $1::text
          AND (tasks.completed_at AT TIME ZONE $2) >= (NOW() AT TIME ZONE $2) - INTERVAL '7 days'
-         AND tasks.status = 'SUCCESS'`,
+         AND tasks.status = 'SUCCESS'
+       GROUP BY top_skill.name`,
       [String(userId), timezone],
     );
     const thisWeek = thisWeekRes.rows[0] ?? { session_count: 0, total_minutes: 0, top_skill: null };
