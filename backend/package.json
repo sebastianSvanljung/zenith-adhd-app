@@ -5,6 +5,7 @@
   "main": "seed.js",
   "scripts": {
     "test": "jest",
+    "test:db": "jest --config jest.db.config.js --runInBand",
     "start": "node server.js"
   },
   "keywords": [],
