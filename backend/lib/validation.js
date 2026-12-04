@@ -1,6 +1,4 @@
-// Terms that impersonate Tamiro (or its former name, Zenith) staff or the brand.
-// Checked case-insensitively as substrings after stripping separators.
-// Unicode homoglyph normalization handles lookalike characters (ᴢenith, z̷ēnith etc.)
+
 const RESERVED_USERNAME_PATTERNS = [
 
   "tamiro",

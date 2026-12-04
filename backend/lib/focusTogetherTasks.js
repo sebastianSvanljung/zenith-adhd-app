@@ -1,11 +1,4 @@
-// What a scheduled Focus Together session gets assigned: one skill and one task
-// that fits it, the same for both people. The app can't check what anyone actually
-// does, so this is a suggestion that gives the session a shared point, not a rule.
-//
-// Edit freely. Keys are skill names as they appear in the skills table (matched
-// ignoring case). Keep each task short: it shows in capitals on the session screen,
-// the reward card and the Live Activity, and it should stretch from a 5 minute
-// session to a 2 hour one ("as far as you get").
+
 const FOCUS_TASKS = {
   "Resolve": [
     "The task you've been putting off",
@@ -81,9 +74,7 @@ const FOCUS_TASKS = {
   ],
 };
 
-// Picks a skill at random (each equally likely), then one of its tasks. A re-roll
-// passes the current skill so the result is always a visibly different session.
-// `random` is a parameter only so tests can steer the pick.
+
 function pickFocusTask(excludeSkillName = null, random = Math.random) {
   const skillNames = Object.keys(FOCUS_TASKS).filter((name) => name !== excludeSkillName);
   const skillName = skillNames[Math.floor(random() * skillNames.length)];

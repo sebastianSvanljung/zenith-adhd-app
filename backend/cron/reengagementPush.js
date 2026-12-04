@@ -5,10 +5,7 @@ const { isEligibleForReengagementPush } = require("../lib/economy.js");
 const { reengagementCopy } = require("../lib/notificationCopy.js");
 const { captureException } = require("../analytics.js");
 
-// Users with no streak left get nothing from the streak-reaper or streak-at-risk
-// jobs, so someone who's fully lapsed currently hears nothing at all.
-// reengagement_push_sent gates this to once per absence — it resets to false the
-// moment they complete another session (see the session-completion UPDATE).
+
 function registerReengagementPush() {
 cron.schedule("0 * * * *", async () => {
   try {

@@ -1,8 +1,5 @@
 const { track: trackEvent } = require("../analytics.js");
 
-// The app's own sync and RevenueCat's webhook both write a person's plan, and either can
-// arrive first or arrive twice. Reporting only when the stored plan really differs counts
-// each change once, whichever of them made it.
 function trackPlanChange(externalId, roleBefore, roleAfter) {
   if (!roleBefore || roleBefore === roleAfter) return;
 

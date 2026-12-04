@@ -64,10 +64,7 @@ pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS timezone TEXT DEFAULT 'UT
 pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS timezone_changed_at TIMESTAMPTZ`).catch(() => {});
 pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS invite_code TEXT UNIQUE`).catch(() => {});
 
-// Click count only, not attribution — the public /invite/:code landing page
-// increments this on each load. Measures whether the link gets opened at
-// all; whether an open becomes an install is a separate, harder question
-// (deferred deep-linking) deliberately left for a later pass.
+
 pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS invite_link_clicks INTEGER NOT NULL DEFAULT 0`).catch(() => {});
 
 
@@ -94,28 +91,13 @@ pool.query(`
 
 pool.query(`ALTER TABLE tasks ADD COLUMN IF NOT EXISTS halfway_ping_sent BOOLEAN DEFAULT false`).catch(() => {});
 
-// credited_minutes: how many of a completed task's minutes actually earned
-// reward, after deduplicating overlap with the user's other completed tasks'
-// windows (see computeCreditableMinutes in lib/economy.js). Backfilling
-// existing history as fully creditable — there's no way to retroactively
-// determine real overlap for old data, and clawing back XP/credits/
-// achievements people already legitimately have would be unfair. Only
-// completions from here forward get the real deduplicated computation.
+
 pool.query(`ALTER TABLE tasks ADD COLUMN IF NOT EXISTS credited_minutes INTEGER`).catch(() => {});
 pool.query(`UPDATE tasks SET credited_minutes = duration_minutes WHERE status = 'SUCCESS' AND credited_minutes IS NULL`).catch(() => {});
 
 pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS reengagement_push_sent BOOLEAN DEFAULT false`).catch(() => {});
 
-// users.username already existed (Clerk-derived fallback: username, then
-// full name, then email prefix, then raw Clerk ID — set at account creation,
-// see routes/webhooks.js), but was never user-editable, never shown to other
-// users, and had no uniqueness constraint. has_set_username is an explicit
-// flag rather than inferring "did they choose this" from the value's shape,
-// since an auto-derived name and a real chosen handle aren't reliably
-// distinguishable after the fact. The unique index is best-effort like every
-// other migration here — if legacy auto-derived rows already collide it
-// simply won't apply, which is fine: the leaderboard only ever surfaces
-// users who've gone through the explicit-set flow, and that endpoint
+
 // enforces uniqueness itself as the real guarantee, not this index.
 pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS has_set_username BOOLEAN DEFAULT false`).catch(() => {});
 pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_unique ON users (LOWER(username))`).catch(() => {});

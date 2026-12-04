@@ -23,7 +23,7 @@ async function sendPushToUser(userId, payload) {
   await Promise.allSettled(sends);
 }
 
-// Sends a push notification to all Expo push tokens registered for a user
+
 async function sendExpoPushToUser(userId, payload) {
   const tokenRes = await pool.query(
     "SELECT token FROM expo_push_tokens WHERE user_id = $1",

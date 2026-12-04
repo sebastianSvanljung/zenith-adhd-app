@@ -1,13 +1,8 @@
-// Stake amounts per duration — mirrors client getMissionStakes but is authoritative.
-// Red Zone (0–4am in the player's local time) halves the stake so the server, not the client, decides.
+
 const STAKE_BY_DURATION      = { 5: 250, 10: 650, 15: 1200, 20: 2000, 30: 4000, 45: 6800, 60: 10000, 90: 15800, 120: 30000 };
 const SESSION_CR_BY_DURATION = { 5:  25, 10:  45, 15:   60, 20:   80, 30:  120, 45:  170, 60:   220, 90: 320, 120:   420 };
 
-// The hour of day (0-23) it is right now for a player in the given IANA timezone
-// (e.g. "Europe/Helsinki"). The Red Zone and Neural Clock windows are described to
-// players in their own local time, so this is what decides which window applies —
-// not the server's clock, which is UTC. A missing or invalid timezone falls back
-// to UTC, so a bad stored value can never stop a session from starting.
+
 function getLocalHour(timezone, now = new Date()) {
   try {
     const hour = new Intl.DateTimeFormat("en-US", {
@@ -21,9 +16,7 @@ function getLocalHour(timezone, now = new Date()) {
   }
 }
 
-// Both functions take the hour as a parameter so a caller can ask them about
-// the same moment: session creation reads the clock once and passes that hour
-// to both, so the stake and the multiplier can never come from different windows.
+
 function calculateStake(durationMinutes, hour = new Date().getHours()) {
   const base = STAKE_BY_DURATION[durationMinutes] ?? Math.floor(Number(durationMinutes) * 10);
   return (hour >= 0 && hour < 5) ? Math.floor(base / 2) : base;

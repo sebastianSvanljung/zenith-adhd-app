@@ -6,18 +6,8 @@ const { captureException } = require("../analytics.js");
 
 const WEEKLY_REWARD_CREDITS = 250;
 
-// The leaderboard itself (routes/social.js) ranks each user against their own
-// friends, not one global list, so "the winner" is a different set of people
-// per user — there's no single query for "who's #1" the way a global
-// leaderboard would have. Instead this ranks everyone against their own
-// circle in one pass: `circles` builds, for every user, the list of people
-// (themselves included) visible on their leaderboard, then RANK() computes
-// each circle's placing at once rather than looping per user.
-//
-// Fires once, right after the week rolls over — matching the same
-// `date_trunc('week', NOW())` boundary the leaderboard query itself uses, so
-// "last week" here means exactly the period that just stopped being shown as
-// "this week" in the app.
+
+
 function registerLeaderboardReward() {
 cron.schedule("5 0 * * 1", async () => {
   try {
@@ -73,7 +63,7 @@ cron.schedule("5 0 * * 1", async () => {
          RETURNING id`,
         [winner.id, weekStart, WEEKLY_REWARD_CREDITS, winner.active_days],
       );
-      if (insertRes.rowCount === 0) continue; // already paid — cron re-run
+      if (insertRes.rowCount === 0) continue; 
 
       await pool.query(
         `UPDATE users SET system_credits = COALESCE(system_credits, 0) + $1 WHERE id = $2`,

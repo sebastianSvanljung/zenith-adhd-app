@@ -1,13 +1,3 @@
-// Turns a user's rated sessions into the few patterns Insights can honestly show.
-//
-// Ratings are personal and the samples are tiny, so this is deliberately cautious:
-// nothing shows until there are enough ratings, a bucket has to be big enough to
-// mean something, and it has to stand clearly apart from everything else before a
-// pattern is claimed. All the thresholds live here as constants — they are educated
-// guesses until real ratings exist, and tuning one should mean changing one line.
-//
-// Only ratings and session facts go in. The note a user can attach to a session is
-// personal text and is never read here.
 
 const MIN_RATED_SESSIONS  = 10;   // rated sessions overall before anything shows
 const MIN_BUCKET_SESSIONS = 5;    // sessions a bucket needs before it can be compared
@@ -16,11 +6,9 @@ const MIN_LIFT            = 0.20; // how far above the rest its Locked-in rate m
 
 const LOCKED_IN = 1; // the rating value for "Locked in"
 
-// Rates are compared as fractions, so this only absorbs floating-point noise
-// (0.6 - 0.4 is 0.19999999999999996, which is exactly 20 points).
+
 const FLOAT_TOLERANCE = 1e-9;
 
-// Hours are in the user's own timezone and are when the session STARTED.
 function timeOfDayLabel(hour) {
   if (!Number.isInteger(hour)) return null;
   if (hour >= 5  && hour < 11) return "Mornings";
@@ -29,7 +17,6 @@ function timeOfDayLabel(hour) {
   return "Late nights";
 }
 
-// Planned length (the choices are 5, 15, 30, 60, 90 and 120 minutes).
 function durationLabel(minutes) {
   if (!Number.isFinite(minutes)) return null;
   if (minutes <= 15) return "Short (5-15 min)";

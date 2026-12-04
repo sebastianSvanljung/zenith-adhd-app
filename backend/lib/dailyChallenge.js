@@ -32,8 +32,7 @@ const CHALLENGES = [
   { text: "Train 4 different skills",   target: 4,   metric: "skills",   reward: 160 },
 ];
 
-// How many days into the year a calendar date is (January 1 is 1). Worked out from the
-// date's own year, month and day, so the time of day and daylight saving can't move it.
+
 function dayOfYear(dateString) {
   const [year, month, day] = dateString.split("-").map(Number);
   return Math.floor((Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 0)) / 86_400_000);
@@ -43,8 +42,7 @@ function challengeIndexFor(dateString) {
   return dayOfYear(dateString) % CHALLENGES.length;
 }
 
-// localDate is the player's own "YYYY-MM-DD". Without one it is today in UTC, which
-// is what this used to be for everyone.
+
 function getTodayChallenge(localDate = new Date().toISOString().slice(0, 10)) {
   return CHALLENGES[challengeIndexFor(localDate)];
 }

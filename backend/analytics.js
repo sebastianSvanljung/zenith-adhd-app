@@ -1,18 +1,6 @@
 const { PostHog } = require("posthog-node");
 
-/**
- * Product analytics, server-side.
- *
- * Events fire from the backend rather than the app for two reasons: the values
- * being measured (XP, credits, drop rarity, tier) are calculated here and would
- * have to be trusted from the client otherwise, and changing what we measure is
- * then a backend deploy instead of an App Store review cycle.
- *
- * Everything here is fire-and-forget. Analytics must never fail a user request,
- * so every call swallows its own errors, and the whole module no-ops when
- * POSTHOG_API_KEY is unset — which keeps local development and CI clean without
- * needing a key or a network connection.
- */
+
 
 const POSTHOG_API_KEY = process.env.POSTHOG_API_KEY;
 const POSTHOG_HOST    = process.env.POSTHOG_HOST || "https://eu.i.posthog.com";
@@ -21,30 +9,15 @@ const client = POSTHOG_API_KEY
   ? new PostHog(POSTHOG_API_KEY, { host: POSTHOG_HOST, flushAt: 20, flushInterval: 10000 })
   : null;
 
-// Free-text the user wrote is never sent. Task titles in particular are private
-// content for this audience ("call doctor about meds") and would turn an analytics
-// vendor into a processor of health-adjacent personal data.
-//
-// Matched as case-insensitive substrings rather than exact keys, so `taskTitle`,
-// `session_title` and `Note` are all caught rather than only the literal spellings
-// someone thought to list.
+
 const BANNED_KEY_FRAGMENTS = [
   "title", "name", "email", "note", "description", "content",
   "message", "body", "text", "label", "comment",
 ];
 
-// Every legitimate property here is short and enum-like — a skill ("Environment"),
-// a rarity ("Legendary"), an achievement key ("skills_all_10"). Free text is long.
-// This is the backstop that catches user content hiding under a key nobody thought
-// to ban, which is the failure mode a name-based list can't cover on its own.
+
 const MAX_STRING_LENGTH = 64;
 
-// "context" is our own fixed convention (e.g. "route_stats_weekly_recap"),
-// never user input, but it coincidentally contains "text" ("con-text"), which
-// otherwise trips the substring match below and silently killed every
-// captureException call across the backend that used it — nearly all of
-// them. Narrow, named exception rather than loosening the substring match
-// itself, which stays strict for every other key.
 const ALLOWED_KEYS = new Set(["context"]);
 
 function assertNoUserContent(properties, path = "") {
@@ -67,10 +40,6 @@ function assertNoUserContent(properties, path = "") {
   }
 }
 
-/**
- * @param {string} externalId  Clerk user ID — pseudonymous, already the identifier
- *                             used everywhere else, and not an email or a name.
- */
 function track(externalId, event, properties = {}) {
   if (!client || !externalId) return;
   try {
@@ -81,10 +50,6 @@ function track(externalId, event, properties = {}) {
   }
 }
 
-/**
- * Attaches non-identifying traits to a user so events can be segmented by them
- * later — tier, level, streak length. No names, no emails.
- */
 function identify(externalId, traits = {}) {
   if (!client || !externalId) return;
   try {
