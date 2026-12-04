@@ -87,12 +87,7 @@ router.get("/api/stats/summit-history", requireAuth, async (req, res) => {
 });
 
 // ── Weekly Recap — this week's sessions/minutes/top skill, PRO+ gets a trend ──
-// "This week" is a rolling 7-day window ending on the player's own local day,
-// not a Monday-Sunday calendar week — same convention as /api/stats/elevation.
-// The Sunday push notification (backend/cron/weeklySummary.js) reports the
-// same shape of numbers but isn't timezone-corrected to the same precision;
-// keep both in sync if either changes, but that's a separate, pre-existing
-// gap this route doesn't need to fix.
+
 router.get("/api/stats/weekly-recap", requireAuth, async (req, res) => {
   const clerk_id = req.auth.userId;
   try {

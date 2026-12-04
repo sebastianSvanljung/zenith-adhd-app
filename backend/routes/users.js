@@ -16,10 +16,7 @@ const router = express.Router();
 router.post("/user", requireAuth, async (req, res) => {
   const clerkId = req.auth.userId;
 
-  // Identity is read from Clerk rather than the request body. The client can claim
-  // any username/email it likes, and the mobile app historically sent the Clerk ID
-  // as the username with an empty email — which left every row unidentifiable in
-  // the admin panel. req.auth.userId is already verified, so Clerk is authoritative.
+  
   let username = null;
   let email    = null;
   try {
@@ -39,9 +36,7 @@ router.post("/user", requireAuth, async (req, res) => {
     username = clerkId;
   }
 
-  // Derived names aren't user-chosen, so a reserved match falls back instead of
-  // rejecting — otherwise someone whose email happens to start with "admin"
-  // could never create an account.
+
   if (isReservedUsername(username)) username = clerkId;
 
   const creationClient = await pool.connect();
@@ -165,9 +160,7 @@ router.get("/user/:externalId", requireAuth, async (req, res) => {
   }
 });
 
-// Onboarding used to be remembered only on the phone, so a reinstall or a new
-// device replayed it. This records it on the account too, and the app checks
-// both. Idempotent: calling it again for someone who already finished is fine.
+
 router.post("/api/onboarding/complete", requireAuth, mutationLimiter, async (req, res) => {
   const externalId = req.auth.userId;
   try {
@@ -199,8 +192,7 @@ async function removeClerkLogin(clerkId) {
   }
 }
 
-// A banned account can still delete its own data: that is theirs to take back, and a
-// ban is not a reason to keep it.
+
 router.delete("/user/account", allowBannedAccounts, requireAuth, mutationLimiter, async (req, res) => {
   const clerkId = req.auth.userId;
   const client = await pool.connect();

@@ -36,7 +36,7 @@ router.post("/api/push/subscribe", requireAuth, async (req, res) => {
 router.delete("/api/push/unsubscribe", requireAuth, async (req, res) => {
   const { endpoint } = req.body;
   if (!endpoint) return res.status(400).json({ error: "Missing endpoint" });
-  // Scope delete to the authenticated user — prevents one user from removing another's subscription
+  
   await pool.query(
     `DELETE FROM push_subscriptions
      WHERE endpoint = $1
@@ -46,17 +46,14 @@ router.delete("/api/push/unsubscribe", requireAuth, async (req, res) => {
   res.json({ ok: true });
 });
 
-// Stores the Expo push token and device timezone so the server can send
-// personalised mobile push at the right local time for each user.
+
 router.post("/api/push/register-token", requireAuth, async (req, res) => {
   const { token, timezone } = req.body;
   if (typeof token !== "string" || !token.startsWith("ExponentPushToken[")) {
     return res.status(400).json({ error: "Invalid Expo push token" });
   }
 
-  // A real timezone name, or null. A missing or made-up one leaves the stored
-  // timezone alone; it used to overwrite it with UTC, which quietly moved the
-  // person's Neural Clock windows.
+ 
   const deviceTimezone = canonicalTimezone(timezone);
 
   const tokenClient = await pool.connect();
@@ -81,13 +78,7 @@ router.post("/api/push/register-token", requireAuth, async (req, res) => {
       [userId, token],
     );
 
-    // Keeps the timezone up to date when the device really moves, but only once per
-    // cooldown. The timezone decides which Neural Clock window a session starts in
-    // (x1.5 late evening, halved after midnight), so a phone that could report a
-    // different one before every session could always pick the best window.
-    // Every rule is in the WHERE: unchanged values don't restart the cooldown, and a
-    // name the database can't use in its own AT TIME ZONE queries is refused.
-    // Refused changes are silent: the token above is still saved.
+    
     if (deviceTimezone) {
       await tokenClient.query(
         `UPDATE users SET timezone = $1, timezone_changed_at = NOW()

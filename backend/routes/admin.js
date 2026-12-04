@@ -8,10 +8,6 @@ const { captureException } = require("../analytics.js");
 const router = express.Router();
 
 // ── Admin: manually grant tier by username ────────────────────────────────────
-// Used for gifting PRO/ELITE to promoters, testers, etc.
-// Body: { username: string, tier: "FREE" | "PRO" | "ELITE" }
-// Targets external_id rather than username: usernames are derived from Clerk and
-// are not unique, so matching on them could update several accounts at once.
 router.post("/admin/grant-tier", requireAuth, requireAdmin, adminLimiter, async (req, res) => {
   const { externalId, tier } = req.body;
 

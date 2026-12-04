@@ -55,9 +55,8 @@ router.post("/api/task-templates", requireAuth, mutationLimiter, async (req, res
     }
     const { id: internalUserId, account_tier: cTier, role: cRole } = userRes.rows[0];
 
-    // Templates are the one thing that stays tier-gated on purpose — unlike
-    // Prestige, this never touches XP, loot, or progression, it's pure
-    // convenience, same category as task slots and history depth.
+    
+   
     const templateMaxLimit = cRole === "ADMIN" ? Infinity : (TIER_MAX_TEMPLATES[cTier] ?? 0);
     if (templateMaxLimit <= 0) {
       await client.query("ROLLBACK");

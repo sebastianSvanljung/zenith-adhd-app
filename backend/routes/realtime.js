@@ -10,15 +10,7 @@ const { captureException } = require("../analytics.js");
 const router = express.Router();
 
 // ── Daily challenge reward ─────────────────────────────────────────────────────
-// Awards a reward that scales with the active challenge's real difficulty (see
-// lib/dailyChallenge.js), once per calendar day, the player's own (see lib/localDay.js).
-// Re-derives which challenge is active today and checks the matching stat — computed from real completed
-// tasks, same as /user/:externalId — before paying out, so this can't be
-// claimed by calling the endpoint directly without meeting the requirement.
-// sessions_today/skills_today only count tasks with credited_minutes >= 15 — without
-// that floor, a run of trivial 5-minute sessions could complete a "sessions" or
-// "skills" challenge for a fraction of the real time intended, stacking the challenge
-// bonus on top of cheap base session credits.
+
 router.post("/api/daily-challenge/claim", requireAuth, bonusLimiter, async (req, res) => {
   const clerkId = req.auth.userId;
   try {
@@ -75,14 +67,13 @@ router.post("/api/daily-challenge/claim", requireAuth, bonusLimiter, async (req,
   }
 });
 
-// Issues a one-time UUID that the client exchanges for an SSE connection.
-// Keeps the Clerk JWT out of URLs (and therefore out of nginx/proxy access logs).
+
 router.post("/api/stream-token", requireAuth, (req, res) => {
   const { randomUUID } = require("crypto");
   const token = randomUUID();
-  const expiresAt = Date.now() + 30_000; // valid for 30 seconds
+  const expiresAt = Date.now() + 30_000; 
   sseTokens.set(token, { userId: req.auth.userId, expiresAt });
-  setTimeout(() => sseTokens.delete(token), 30_000); // guaranteed cleanup
+  setTimeout(() => sseTokens.delete(token), 30_000); 
   res.json({ token });
 });
 
@@ -118,7 +109,6 @@ router.get("/api/stream/:externalId", async (req, res) => {
   req.on("close", () => {
     clearInterval(ping);
     sseClients.delete(externalId);
-    // Guard: remove presence if the tab closed mid-session (complete/fail normally handles this)
     if (presenceMap.has(externalId)) {
       presenceMap.delete(externalId);
       broadcastPresence();

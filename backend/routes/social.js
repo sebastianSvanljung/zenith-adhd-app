@@ -8,13 +8,8 @@ const { captureException } = require("../analytics.js");
 
 const router = express.Router();
 
-// Uniform across every tier: an anti-spam cap, not a monetization lever.
 const MAX_PENDING_REQUESTS = 50;
 
-// Friendships are stored one row per direction that was ever requested, so
-// "are they friends" has to look at both orderings of the pair. Without this,
-// redeeming the code of someone who had already accepted *your* request would
-// slip past the reverse-pending check and create a second, parallel row.
 async function areAlreadyFriends(userA, userB) {
   const result = await pool.query(
     `SELECT 1 FROM friendships
@@ -165,10 +160,6 @@ router.post("/api/friends/request", requireAuth, mutationLimiter, async (req, re
 });
 
 // ── Invite codes — an alternative to username search for adding a friend ──
-// A short per-user code, generated once and reused after that (not
-// regenerated on every request), meant to be shared outside the app — a
-// text message, any share sheet — and redeemed by whoever receives it, so
-// neither side has to know or correctly recall the other's exact username.
 router.get("/api/friends/invite-code", requireAuth, async (req, res) => {
   const externalId = req.auth.userId;
   try {
@@ -181,17 +172,14 @@ router.get("/api/friends/invite-code", requireAuth, async (req, res) => {
 
     if (existingCode) return res.json({ code: existingCode });
 
-    // Codes are unique (invite_code has a UNIQUE constraint), so a collision
-    // is possible but rare — retry with a fresh code rather than trusting
-    // randomness alone, same defensive pattern as any generated-id scheme.
+    
     for (let attempt = 0; attempt < 5; attempt++) {
       const candidate = generateInviteCode();
       try {
         await pool.query("UPDATE users SET invite_code = $1 WHERE id = $2", [candidate, userId]);
         return res.json({ code: candidate });
       } catch (err) {
-        if (err.code !== "23505") throw err; // not a unique-violation — a real error, don't swallow it
-        // collision on this candidate — loop and try another
+        if (err.code !== "23505") throw err; 
       }
     }
     throw new Error("Could not generate a unique invite code after 5 attempts");
@@ -230,9 +218,7 @@ router.post("/api/friends/redeem-invite", requireAuth, mutationLimiter, async (r
       return res.status(409).json({ error: "ALREADY_FRIENDS" });
     }
 
-    // Same reverse-pending auto-accept as /api/friends/request — if the
-    // code's owner already sent *you* a pending request, redeeming their
-    // code completes it instead of creating a second parallel row.
+  
     const reverseRes = await pool.query(
       `UPDATE friendships SET status = 'ACCEPTED'
        WHERE requester_id = $1 AND addressee_id = $2 AND status = 'PENDING'
@@ -272,14 +258,6 @@ router.post("/api/friends/redeem-invite", requireAuth, mutationLimiter, async (r
   }
 });
 
-// Public, no auth — this is the acquisition invite link (tamiroapp.org/invite/:code),
-// meant for someone who doesn't have the app yet and can't sign in to redeem
-// anything. Separate purpose from redeem-invite above even though it reads the
-// same invite_code column: that route connects two existing users as friends,
-// this one just tells the website landing page whether a code is real and
-// counts the open. No payout, no reward — see project decision: a reward-
-// motivated invite reads as an affiliate link to a cold recipient, which hurts
-// the exact organic/credibility-based channel this app relies on pre-traction.
 router.get("/api/invite/:code", searchLimiter, async (req, res) => {
   const { code } = req.params;
   if (!code || typeof code !== "string") {
@@ -459,8 +437,6 @@ router.get("/api/leaderboard/weekly", requireAuth, async (req, res) => {
 });
 
 // Marks every unacknowledged win as seen in one call, not just the latest —
-// if someone wins two weeks running without opening the app, they get one
-// celebration for the most recent win, not a backlog of stacked modals.
 router.post("/api/leaderboard/acknowledge-win", requireAuth, mutationLimiter, async (req, res) => {
   const externalId = req.auth.userId;
 

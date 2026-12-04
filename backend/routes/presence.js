@@ -7,16 +7,6 @@ const { captureException } = require("../analytics.js");
 const router = express.Router();
 
 // ── Focus Together ────────────────────────────────────────────────────────────
-// presenceMap (lib/realtime.js) is an in-memory snapshot of who currently has
-// an active, unpaused session running — reading it here is a synchronous Map
-// lookup, no database round trip needed.
-//
-// Free for every tier — seeing whether a friend you already know is currently
-// focusing is baseline social functionality, not an outcome advantage. There is
-// deliberately no anonymous/global version of this: a live "N strangers focusing
-// right now" counter reads as "this app has no users" the moment it's 0, which
-// is exactly the wrong first impression for a smaller app. Friends-only sidesteps
-// that entirely, since a quiet friend circle is a normal, unremarkable state.
 router.get("/api/presence/friends", requireAuth, async (req, res) => {
   const externalId = req.auth.userId;
   try {
@@ -38,10 +28,7 @@ router.get("/api/presence/friends", requireAuth, async (req, res) => {
 
     const usernameByExternalId = new Map(friendsRes.rows.map(row => [row.external_id, row.username]));
 
-    // Skill/duration/tier are included for everyone here and left to the
-    // client to decide how much to render (PRO+ shows the full detail, Free
-    // shows just the name) — same tier-in-the-UI convention already used for
-    // ArchivesScreen's history depth, rather than branching this query on tier.
+    
     const sessions = [...presenceMap.entries()]
       .filter(([friendExternalId, entry]) => !entry.paused && usernameByExternalId.has(friendExternalId))
       .map(([friendExternalId, entry]) => ({

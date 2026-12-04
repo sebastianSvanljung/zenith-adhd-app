@@ -13,11 +13,7 @@ const { trackPlanChange } = require("../lib/planChange.js");
 const router = express.Router();
 
 // ── Subscription sync ────────────────────────────────────────────────────────
-// Restore Purchases confirms Apple's truth locally via the SDK, but has no way to
-// write it back to our database — only the webhook does that, and webhooks can be
-// missed or misconfigured. This endpoint asks RevenueCat directly for the real
-// entitlement state and makes it authoritative, so Restore can actually repair a
-// role that's drifted out of sync instead of just re-reading the same stale row.
+
 const REVENUECAT_SECRET_KEY = process.env.REVENUECAT_SECRET_KEY;
 const ENTITLEMENT_ROLES = {
   PRO:   { role: "PRO",   accountTier: 1 },
@@ -55,9 +51,8 @@ router.post("/subscription/sync", requireAuth, syncLimiter, async (req, res) => 
     const entitlements = subscriber?.entitlements ?? {};
     const now = new Date();
 
-    // ELITE is checked last so it wins if both were somehow active at once — the
-    // higher tier should never be shadowed by a stale lower grant.
-    // Names are compared without regard to case: RevenueCat has them as "pro" and "elite".
+    // ELITE is checked last so it wins if both were somehow active at once!
+   
     const activeNames = new Set(
       Object.entries(entitlements)
         .filter(([, entitlement]) => !entitlement.expires_date || new Date(entitlement.expires_date) > now)
@@ -68,13 +63,7 @@ router.post("/subscription/sync", requireAuth, syncLimiter, async (req, res) => 
       if (activeNames.has(entitlementName)) resolved = mapping;
     }
 
-    // This endpoint only ever moves a subscriber up, or leaves them unchanged.
-    // A false negative here — a RevenueCat hiccup, an entitlement identifier
-    // that doesn't quite match what's configured on their side — must never cost
-    // someone their paid access with no way to appeal it, since this runs off a
-    // single ambiguous read triggered by a Restore tap. Real expiry is handled by
-    // the webhook's EXPIRATION/BILLING_ISSUE events instead, which are explicit,
-    // intentional signals from Apple rather than a guess.
+  
     if (resolved.accountTier < currentTier) {
       return res.json({ role: currentRole, account_tier: currentTier });
     }
@@ -105,10 +94,7 @@ router.post("/skills/prestige", requireAuth, mutationLimiter, async (req, res) =
   try {
     await client.query("BEGIN");
 
-    // Open to every tier — Prestige is a mastery reward (level 99 in a skill),
-    // not a paid perk. Gating it behind PRO put a paywall in front of exactly
-    // the most engaged users at their proudest moment, which cuts against the
-    // "paying buys capacity, never an outcome" principle everywhere else.
+
     const prestigeUserRes = await client.query(
       "SELECT id FROM users WHERE external_id = $1 FOR UPDATE",
       [externalId],
@@ -138,9 +124,7 @@ router.post("/skills/prestige", requireAuth, mutationLimiter, async (req, res) =
       return res.status(400).json({ error: "REQUIREMENTS_NOT_MET" });
     }
 
-    // Flat, not scaling with prestige level — credits are a nice-to-have here,
-    // not the point. The real reward is the perk: Red Zone immunity unlocks on
-    // the first Prestige and lasts forever after, on that skill specifically.
+    
     const newPrestigeLevel = skillRes.rows[0].prestige_level;
     const prestigeReward   = CREDIT_BY_RARITY["Mythic"];
     const creditRes = await client.query(
@@ -151,11 +135,7 @@ router.post("/skills/prestige", requireAuth, mutationLimiter, async (req, res) =
       [prestigeReward, userId],
     );
 
-    // Prestige-gated achievements (e.g. "Second Ascent") were only ever being
-    // checked from the session-complete route, so a player could prestige
-    // several skills back-to-back without a fresh session in between and
-    // never actually trip the check. Same SAVEPOINT guard as tasks.js: a
-    // failure here must never cost someone the Prestige they just earned.
+   
     let unlockedAchievements = [];
     await client.query("SAVEPOINT achievements");
     try {

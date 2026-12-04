@@ -10,8 +10,6 @@ const router = express.Router();
 
 // ── Perk Shop ─────────────────────────────────────────────────────────────────
 
-// Returns the user's credit balance, tier, and owned cosmetic IDs.
-// The catalog itself is defined in frontend constants — no need to serve it.
 router.get("/api/shop/catalog", requireAuth, async (req, res) => {
   const externalId = req.auth.userId;
   try {
@@ -88,8 +86,7 @@ router.post("/api/shop/cosmetic-purchase", requireAuth, shopLimiter, async (req,
 });
 
 // ── Consumable purchase ───────────────────────────────────────────────────────
-// Deducts credits and applies the effect immediately.
-// streak_rescue: sets streak to 1 if currently 0 (restores a broken streak).
+
 router.post("/api/shop/consumable-purchase", requireAuth, shopLimiter, async (req, res) => {
   const { consumableId } = req.body;
   const externalId       = req.auth.userId;

@@ -8,8 +8,6 @@ const { captureException } = require("../analytics.js");
 const router = express.Router();
 
 // Returns every achievement definition with the caller's unlock state attached.
-// Definitions are served rather than duplicated in the app so there is one source
-// of truth, and so adding an achievement needs no new mobile build.
 router.get("/achievements", requireAuth, async (req, res) => {
   try {
     const userRes = await pool.query("SELECT id FROM users WHERE external_id = $1", [req.auth.userId]);

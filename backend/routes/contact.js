@@ -26,14 +26,7 @@ router.post("/contact", rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }), async (
       to:   "contact@tamiroapp.org",
       replyTo: email,
       subject: `[Tamiro Contact] ${safeTopic}`,
-      // Inline styles and a table for the From/Topic rows on purpose — email
-      // clients don't load stylesheets, and Outlook's desktop renderer (Word's
-      // engine) ignores flexbox and grid entirely, so a table is still the one
-      // layout that reliably lines up across every real client. A light body on
-      // a dark header (not the app's all-dark theme) is deliberate too: this is
-      // an internal notification read mostly in Gmail, and a wall of dark
-      // background behind body copy is the one thing email dark-mode handling
-      // across clients is genuinely inconsistent about.
+    
       html: `
         <div style="background-color:#f4f5f7;padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
           <div style="max-width:520px;margin:0 auto;background-color:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">

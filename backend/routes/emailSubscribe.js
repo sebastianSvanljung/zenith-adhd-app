@@ -7,8 +7,6 @@ const { captureException } = require("../analytics.js");
 const router = express.Router();
 
 // ── Email subscribe (homepage) ────────────────────────────────────────────────
-// Adds an email to the "General" Resend segment. Separate from contact.js —
-// contact.js sends a one-off message, this grows a mailing list.
 
 const GENERAL_SEGMENT_ID = "15a15b5c-0f15-4724-954a-cae1e3f64c72";
 
