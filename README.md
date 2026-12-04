@@ -42,6 +42,8 @@ The TypeScript compiler also checks the app's JavaScript (`checkJs`), and CI fai
 
 The backend has two kinds of tests. `npm test` replaces the database with a stand-in, so it is fast and runs offline. `npm run test:db` runs the flows where a mistake costs the most (account creation, onboarding, plan changes, session payout and the weekly recap) against a real PostgreSQL. CI starts a throwaway PostgreSQL 18 for it on every push. To run it yourself, set `TEST_DATABASE_URL` to a local database: the tests delete everything in it, and they refuse any address that is not on your own machine.
 
+`GET /health` answers 200 when the server and database respond and 503 when the database does not. Railway calls it before switching to a new version, so a version that cannot answer never replaces the running one.
+
 ---
 
 ## Security design

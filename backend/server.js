@@ -77,6 +77,7 @@ if (require.main === module) {
 
 
 
+app.use(require("./routes/health.js"));
 app.use(require("./routes/users.js"));
 app.use(require("./routes/tasks.js"));
 app.use(require("./routes/taskTemplates.js"));
