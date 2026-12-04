@@ -62,7 +62,8 @@ The backend has two kinds of tests. `npm test` replaces the database with a stan
 - **Webhooks**: the RevenueCat webhook checks a bearer secret before any payload is trusted.
 - **Headers**: Helmet on the API; HSTS, nosniff, frame-deny, Referrer-Policy and Permissions-Policy on the web front end.
 - **Analytics privacy**: events are emitted server-side, covering sign-up, finished onboarding, sessions, achievements and plan changes, and carry only numbers and short enums — duration, skill, rarity, tier. A guard rejects any property whose name suggests user-authored content, recurses into nested objects, and refuses strings over 64 characters on the assumption that free text is not an identifier. Task titles are the user's own words and never leave the server. Covered by tests.
-- **Error tracking**: routed through PostHog. Backend failures are captured server-side via `captureException`; mobile and web report client-side errors to `/api/client-error`, which validates and truncates the message/stack before forwarding — the client never talks to PostHog directly.
+- **Error tracking**: routed through PostHog. Backend failures are captured server-side via `captureException`; mobile and web report client-side errors to `/api/client-error`, which validates and truncates the message/stack before forwarding — the client never talks to PostHog directly. New and spiking errors raise alerts.
+- **Deleting an account**: the database rows and the sign-in are removed, and the server then asks PostHog to delete that person's events. This needs `POSTHOG_PERSONAL_API_KEY` (limited to writing persons) and `POSTHOG_PROJECT_ID` on the server; without them the events are kept and a warning is logged. A PostHog failure never blocks the deletion: it is reported as an error so the data can be removed by hand.
 
 ---
 
