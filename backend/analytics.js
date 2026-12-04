@@ -5,6 +5,12 @@ const { PostHog } = require("posthog-node");
 const POSTHOG_API_KEY = process.env.POSTHOG_API_KEY;
 const POSTHOG_HOST    = process.env.POSTHOG_HOST || "https://eu.i.posthog.com";
 
+// Deleting needs its own key: the one that sends events cannot delete anything.
+const POSTHOG_PERSONAL_API_KEY = process.env.POSTHOG_PERSONAL_API_KEY;
+const POSTHOG_PROJECT_ID       = process.env.POSTHOG_PROJECT_ID;
+const POSTHOG_API_HOST         = process.env.POSTHOG_API_HOST || "https://eu.posthog.com";
+const DELETION_TIMEOUT_MS      = 5000;
+
 const client = POSTHOG_API_KEY
   ? new PostHog(POSTHOG_API_KEY, { host: POSTHOG_HOST, flushAt: 20, flushInterval: 10000 })
   : null;
@@ -87,6 +93,33 @@ function captureException(error, externalId, properties = {}) {
   }
 }
 
+// Asks PostHog to remove a person and their events. It never throws, so a PostHog
+// outage cannot stop someone from deleting their account.
+async function deletePerson(externalId) {
+  if (!POSTHOG_PERSONAL_API_KEY || !POSTHOG_PROJECT_ID) {
+    console.warn("[analytics] deletion is not configured, so the events were kept");
+    return;
+  }
+
+  try {
+    // Events still waiting to be sent must arrive before the request to delete them.
+    if (client) await client.flush();
+
+    const response = await fetch(`${POSTHOG_API_HOST}/api/projects/${POSTHOG_PROJECT_ID}/persons/bulk_delete/`, {
+      method:  "POST",
+      headers: { Authorization: `Bearer ${POSTHOG_PERSONAL_API_KEY}`, "Content-Type": "application/json" },
+      body:    JSON.stringify({ distinct_ids: [externalId], delete_events: true }),
+      signal:  AbortSignal.timeout(DELETION_TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`PostHog answered ${response.status}`);
+  } catch (err) {
+    // The log has the ID so it can be deleted by hand. The error report leaves it
+    // out, because sending it would create the person again.
+    console.error(`[analytics] could not delete the events of ${externalId}:`, err.message);
+    captureException(err, undefined, { context: "analytics_person_delete" });
+  }
+}
+
 async function shutdownAnalytics() {
   if (!client) return;
   try {
@@ -98,6 +131,7 @@ module.exports = {
   track,
   identify,
   captureException,
+  deletePerson,
   shutdownAnalytics,
   analyticsEnabled: Boolean(client),
   // Exported for tests: this guard is the only thing standing between a future

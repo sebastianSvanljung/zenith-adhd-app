@@ -9,7 +9,7 @@ const { isReservedUsername } = require("../lib/validation.js");
 const { LOCAL_TODAY, LOCAL_COMPLETED_DAY, LOCAL_TODAY_TEXT } = require("../lib/localDay.js");
 const { challengeIndexFor, CHALLENGES } = require("../lib/dailyChallenge.js");
 const { xpRequiredForLevel } = require("../lib/economy.js");
-const { track: trackEvent, captureException } = require("../analytics.js");
+const { track: trackEvent, captureException, deletePerson } = require("../analytics.js");
 
 const router = express.Router();
 
@@ -232,6 +232,7 @@ router.delete("/user/account", allowBannedAccounts, requireAuth, mutationLimiter
     loginRemoved = true;
 
     await client.query("COMMIT");
+    await deletePerson(clerkId);
     res.json({ success: true });
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});

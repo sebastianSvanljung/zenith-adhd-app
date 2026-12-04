@@ -9,12 +9,14 @@ jest.mock("../analytics.js", () => ({
   track: jest.fn(),
   captureException: jest.fn(),
   identify: jest.fn(),
+  deletePerson: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock("../lib/clients.js", () => ({ clerkClient: { users: { deleteUser: jest.fn() } } }));
 jest.mock("../lib/realtime.js", () => ({ pushUserPatch: jest.fn().mockResolvedValue(undefined) }));
 
 const pool = require("../lib/db.js");
 const { clerkClient } = require("../lib/clients.js");
+const { deletePerson } = require("../analytics.js");
 const router = require("../routes/users.js");
 const { startRouteServer } = require("./helpers/startRouteServer.js");
 
@@ -43,6 +45,7 @@ beforeEach(() => {
   pool.connect.mockResolvedValue(client);
   clerkClient.users.deleteUser.mockReset();
   clerkClient.users.deleteUser.mockResolvedValue({});
+  deletePerson.mockClear();
 });
 
 function fakeDatabase({ hasAccount = true, legacyTable = null, failOn = null, failCommit = false } = {}) {
@@ -163,5 +166,36 @@ describe("DELETE /user/account", () => {
 
     expect(response.status).toBe(200);
     expect(statementsRun().some((sql) => sql.startsWith("DELETE FROM system_modules"))).toBe(false);
+  });
+});
+
+describe("DELETE /user/account — the person's analytics", () => {
+  it("asks for them to be deleted, once the account is gone", async () => {
+    fakeDatabase();
+
+    const response = await deleteAccount();
+
+    expect(response.status).toBe(200);
+    expect(deletePerson).toHaveBeenCalledTimes(1);
+    expect(deletePerson).toHaveBeenCalledWith("user_test");
+    expect(deletePerson.mock.invocationCallOrder[0]).toBeGreaterThan(callOrderOfStatement((sql) => sql === "COMMIT"));
+  });
+
+  it("keeps them when the account could not be deleted", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    fakeDatabase({ failOn: "DELETE FROM tasks" });
+
+    await deleteAccount();
+
+    expect(deletePerson).not.toHaveBeenCalled();
+  });
+
+  it("keeps them when the deletion could not be saved", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    fakeDatabase({ failCommit: true });
+
+    await deleteAccount();
+
+    expect(deletePerson).not.toHaveBeenCalled();
   });
 });

@@ -8,7 +8,7 @@ export default function PrivacyScreen({ navigation }) {
     <SafeAreaView style={styles.root}>
       <ScreenHeader title="Privacy Policy" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.effective}>Effective November 2026</Text>
+        <Text style={styles.effective}>Effective December 2026</Text>
 
         <Section title="What we collect">
           <Item label="Account info." text="Your email address and username, provided when you sign up." />
@@ -33,7 +33,7 @@ export default function PrivacyScreen({ navigation }) {
           <Item label="Railway." text="Backend and database hosting on EU-compliant servers." />
           <Item label="Vercel." text="The frontend is served through Vercel." />
           <Item label="RevenueCat." text="Processes subscription purchases and receipts. Receives your account ID and purchase history, never your payment card details — those stay with Apple." />
-          <Item label="PostHog." text="Product analytics, hosted in the EU. Receives your account ID together with events like session length, skill, and subscription tier. Task names and other text you write are never sent as analytics events. PostHog is also used for error tracking: when something goes wrong, the error message and a code-level stack trace are sent, which are technical by nature and not filtered the way analytics events are." />
+          <Item label="PostHog." text="Product analytics, hosted in the EU. Receives your account ID together with events like creating your account, finishing the introduction tour, session length, skill, achievements, and changes to your subscription plan. Task names and other text you write are never sent as analytics events. PostHog is also used for error tracking: when something goes wrong, the error message and a code-level stack trace are sent, which are technical by nature and not filtered the way analytics events are." />
           <Item label="Expo." text="Delivers push notifications. Receives your device's push token and the notification text, which can include the name of a task you're running, your streak count, or a friend's username." />
           <Text style={styles.body}>Each provider operates under its own privacy policy and processes data only on our instructions.</Text>
         </Section>
