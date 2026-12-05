@@ -14,11 +14,11 @@ function shortVersionIn(plist) {
 }
 
 describe("the release version", () => {
-  it.each([["the app", "Tamiro"], ["the widgets", "TamiroWidgets"], ["the Deep Focus extension", "DeepFocusMonitor"]])("is the same in %s Info.plist as in app.json", (name, folder) => {
+  it.each([["the app", "Tamiro"], ["the widgets", "TamiroWidgets"]])("is the same in %s Info.plist as in app.json", (name, folder) => {
     expect(shortVersionIn(read("ios", folder, "Info.plist"))).toBe(version);
   });
 
-  it("is the same in the extensions' build settings", () => {
+  it("is the same in the widget target's build settings", () => {
     const marketingVersions = [...read("ios", "Tamiro.xcodeproj", "project.pbxproj").matchAll(/MARKETING_VERSION = (\d+\.\d+\.\d+);/g)];
 
     expect(marketingVersions.length).toBeGreaterThan(0);

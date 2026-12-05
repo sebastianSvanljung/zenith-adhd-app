@@ -12,8 +12,8 @@
     <key>RCTNewArchEnabled</key>
     <true/>
     <key>CFBundleVersion</key>
-    <string>36</string>
+    <string>34</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.9.0</string>
+    <string>1.8.0</string>
   </dict>
 </plist>
