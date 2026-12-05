@@ -6,6 +6,7 @@ import Purchases from "react-native-purchases";
 import * as SplashScreen from "expo-splash-screen";
 import { requestNotificationPermissions, scheduleNotifications } from "./src/services/notifications";
 import { reportClientError } from "./src/services/api";
+import { watchForExpiredBlocks } from "./src/services/deepFocus";
 import { ClerkProvider } from "@clerk/clerk-expo";
 import * as SecureStore from "expo-secure-store";
 import { StatusBar } from "expo-status-bar";
@@ -99,6 +100,8 @@ export default function App() {
     JetBrainsMono_400Regular,
     JetBrainsMono_700Bold,
   });
+
+  useEffect(() => watchForExpiredBlocks(), []);
 
   useEffect(() => {
     if (REVENUECAT_KEY) {

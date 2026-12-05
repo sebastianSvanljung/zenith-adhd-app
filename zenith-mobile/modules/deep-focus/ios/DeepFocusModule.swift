@@ -10,6 +10,7 @@ private let appGroupIdentifier = "group.org.zenithapp.mobile"
 private let selectionKey = "deepFocusSelection"
 // DeepFocusMonitorExtension.swift reads this one.
 private let unblockAtKey = "deepFocusUnblockAt"
+private let logKey = "deepFocusLog"
 private let sessionActivity = DeviceActivityName("deepFocusSession")
 // iOS refuses schedules shorter than 15 minutes.
 private let scheduleWindowSeconds: TimeInterval = 16 * 60
@@ -79,21 +80,50 @@ public class DeepFocusModule: Module {
       settingsStore.shield.webDomains = selection.webDomainTokens
       settingsStore.shield.applicationCategories = .specific(selection.categoryTokens)
       settingsStore.shield.webDomainCategories = .specific(selection.categoryTokens)
+      writeLog("Blocked")
       return true
     }
 
     Function("unblockApps") { () -> Void in
-      settingsStore.clearAllSettings()
-      UserDefaults(suiteName: appGroupIdentifier)?.removeObject(forKey: unblockAtKey)
-      DeviceActivityCenter().stopMonitoring([sessionActivity])
+      writeLog("Unblocked by Tamiro")
+      liftBlock()
+    }
+
+    // The safety net for when iOS did not wake the extension. With no stored time this
+    // reads 0, so a block nobody can account for is lifted too.
+    Function("unblockIfExpired") { () -> Bool in
+      let unblockAt = UserDefaults(suiteName: appGroupIdentifier)?.double(forKey: unblockAtKey) ?? 0
+      if !isShielding() || Date().timeIntervalSince1970 < unblockAt {
+        return false
+      }
+
+      writeLog("Tamiro opened and found an overdue block")
+      liftBlock()
+      return true
     }
 
     Function("isBlocking") { () -> Bool in
-      let shield = settingsStore.shield
-      return !(shield.applications?.isEmpty ?? true)
-        || !(shield.webDomains?.isEmpty ?? true)
-        || shield.applicationCategories != nil
+      isShielding()
     }
+
+    Function("monitorLog") { () -> [[String: Any]] in
+      UserDefaults(suiteName: appGroupIdentifier)?.array(forKey: logKey) as? [[String: Any]] ?? []
+    }
+  }
+
+  private func isShielding() -> Bool {
+    let shield = settingsStore.shield
+    return !(shield.applications?.isEmpty ?? true)
+      || !(shield.webDomains?.isEmpty ?? true)
+      || shield.applicationCategories != nil
+  }
+
+  // The stored time is removed before the schedule is stopped, because stopping it can
+  // wake the extension.
+  private func liftBlock() {
+    settingsStore.clearAllSettings()
+    UserDefaults(suiteName: appGroupIdentifier)?.removeObject(forKey: unblockAtKey)
+    DeviceActivityCenter().stopMonitoring([sessionActivity])
   }
 }
 
@@ -112,6 +142,14 @@ private func scheduleUnblock(at unblockDate: Date) throws {
 // The date is included so a window that crosses midnight is not read as the wrong day.
 private func dateParts(_ date: Date) -> DateComponents {
   return Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+}
+
+// Temporary, goes with the trial card: a short history of what happened and when.
+private func writeLog(_ event: String) {
+  let sharedDefaults = UserDefaults(suiteName: appGroupIdentifier)
+  let entry: [String: Any] = ["at": Date().timeIntervalSince1970 * 1000, "event": event]
+  let entries = (sharedDefaults?.array(forKey: logKey) as? [[String: Any]] ?? []) + [entry]
+  sharedDefaults?.set(Array(entries.suffix(12)), forKey: logKey)
 }
 
 private func authorizationStatusName() -> String {

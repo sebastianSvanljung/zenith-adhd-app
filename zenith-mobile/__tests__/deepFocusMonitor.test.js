@@ -12,7 +12,7 @@ const extension = read("ios", "DeepFocusMonitor", "DeepFocusMonitorExtension.swi
 const stringConstant = (source, name) => source.match(new RegExp(`let ${name} = "([^"]+)"`))?.[1];
 
 describe("the Deep Focus monitor extension", () => {
-  it.each(["appGroupIdentifier", "unblockAtKey"])("uses the same %s as the app", name => {
+  it.each(["appGroupIdentifier", "unblockAtKey", "logKey"])("uses the same %s as the app", name => {
     expect(stringConstant(extension, name)).toBeDefined();
     expect(stringConstant(extension, name)).toBe(stringConstant(appModule, name));
   });

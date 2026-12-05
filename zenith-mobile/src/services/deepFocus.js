@@ -1,3 +1,4 @@
+import { AppState } from "react-native";
 import { requireOptionalNativeModule } from "expo";
 
 // The native module only exists in an iOS build, so it is null on Android and in tests.
@@ -49,6 +50,25 @@ export function unblockApps() {
 
 export function isBlocking() {
   return nativeDeepFocus?.isBlocking() ?? false;
+}
+
+/**
+ * iOS does not always wake the monitor extension (seen after a phone restart), so an overdue block
+ * is also lifted when Tamiro starts and each time it comes back to the front. Returns a stop function.
+ */
+export function watchForExpiredBlocks() {
+  if (!nativeDeepFocus) return () => {};
+
+  nativeDeepFocus.unblockIfExpired();
+  const subscription = AppState.addEventListener("change", appState => {
+    if (appState === "active") nativeDeepFocus.unblockIfExpired();
+  });
+  return () => subscription.remove();
+}
+
+/** Temporary, for the trial card. Oldest first: [{ at: milliseconds, event: string }] */
+export function getMonitorLog() {
+  return nativeDeepFocus?.monitorLog() ?? [];
 }
 
 /** "3 apps, 1 category". Kinds with nothing chosen are left out. */

@@ -1,6 +1,9 @@
 const mockRequireOptionalNativeModule = jest.fn();
 
+const mockAddEventListener = jest.fn();
+
 jest.mock("expo", () => ({ requireOptionalNativeModule: mockRequireOptionalNativeModule }));
+jest.mock("react-native", () => ({ AppState: { addEventListener: mockAddEventListener } }));
 
 function loadService(nativeModule) {
   mockRequireOptionalNativeModule.mockReturnValue(nativeModule);
@@ -45,6 +48,35 @@ describe("deepFocus with the native module", () => {
     expect(nativeModule.blockChosenApps).toHaveBeenCalledWith(1796475600000);
     service.unblockApps();
     expect(nativeModule.unblockApps).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("watchForExpiredBlocks", () => {
+  beforeEach(() => mockAddEventListener.mockReset());
+
+  it("checks on start and each time Tamiro comes back to the front", () => {
+    const remove = jest.fn();
+    mockAddEventListener.mockReturnValue({ remove });
+    const nativeModule = { unblockIfExpired: jest.fn() };
+
+    const stop = loadService(nativeModule).watchForExpiredBlocks();
+    expect(nativeModule.unblockIfExpired).toHaveBeenCalledTimes(1);
+
+    const [[, onAppStateChange]] = mockAddEventListener.mock.calls;
+    onAppStateChange("background");
+    expect(nativeModule.unblockIfExpired).toHaveBeenCalledTimes(1);
+    onAppStateChange("active");
+    expect(nativeModule.unblockIfExpired).toHaveBeenCalledTimes(2);
+
+    stop();
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing without the native module", () => {
+    const stop = loadService(null).watchForExpiredBlocks();
+
+    expect(mockAddEventListener).not.toHaveBeenCalled();
+    expect(() => stop()).not.toThrow();
   });
 });
 
