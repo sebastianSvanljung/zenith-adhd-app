@@ -1,3 +1,4 @@
+import DeviceActivity
 import ExpoModulesCore
 import FamilyControls
 import ManagedSettings
@@ -7,6 +8,11 @@ import SwiftUI
 // program, can read it too.
 private let appGroupIdentifier = "group.org.zenithapp.mobile"
 private let selectionKey = "deepFocusSelection"
+// DeepFocusMonitorExtension.swift reads this one.
+private let unblockAtKey = "deepFocusUnblockAt"
+private let sessionActivity = DeviceActivityName("deepFocusSession")
+// iOS refuses schedules shorter than 15 minutes.
+private let scheduleWindowSeconds: TimeInterval = 16 * 60
 
 public class DeepFocusModule: Module {
   private let settingsStore = ManagedSettingsStore()
@@ -58,12 +64,16 @@ public class DeepFocusModule: Module {
       selectionCounts(loadSelection())
     }
 
-    Function("blockChosenApps") { () -> Bool in
+    Function("blockChosenApps") { (unblockAtMilliseconds: Double) throws -> Bool in
+      let unblockDate = Date(timeIntervalSince1970: unblockAtMilliseconds / 1000)
       let selection = loadSelection()
       let nothingChosen = selectionCounts(selection).values.allSatisfy { $0 == 0 }
-      if authorizationStatusName() != "approved" || nothingChosen {
+      if authorizationStatusName() != "approved" || nothingChosen || unblockDate <= Date() {
         return false
       }
+
+      // Scheduled before blocking, so a refused schedule can never leave apps stuck.
+      try scheduleUnblock(at: unblockDate)
 
       settingsStore.shield.applications = selection.applicationTokens
       settingsStore.shield.webDomains = selection.webDomainTokens
@@ -74,6 +84,8 @@ public class DeepFocusModule: Module {
 
     Function("unblockApps") { () -> Void in
       settingsStore.clearAllSettings()
+      UserDefaults(suiteName: appGroupIdentifier)?.removeObject(forKey: unblockAtKey)
+      DeviceActivityCenter().stopMonitoring([sessionActivity])
     }
 
     Function("isBlocking") { () -> Bool in
@@ -83,6 +95,23 @@ public class DeepFocusModule: Module {
         || shield.applicationCategories != nil
     }
   }
+}
+
+private func scheduleUnblock(at unblockDate: Date) throws {
+  UserDefaults(suiteName: appGroupIdentifier)?.set(unblockDate.timeIntervalSince1970, forKey: unblockAtKey)
+
+  // The window ends at the unblock time. For short sessions its start is already in the past.
+  let schedule = DeviceActivitySchedule(
+    intervalStart: dateParts(unblockDate.addingTimeInterval(-scheduleWindowSeconds)),
+    intervalEnd: dateParts(unblockDate),
+    repeats: false
+  )
+  try DeviceActivityCenter().startMonitoring(sessionActivity, during: schedule)
+}
+
+// The date is included so a window that crosses midnight is not read as the wrong day.
+private func dateParts(_ date: Date) -> DateComponents {
+  return Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
 }
 
 private func authorizationStatusName() -> String {

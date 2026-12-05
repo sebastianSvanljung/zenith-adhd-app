@@ -34,9 +34,13 @@ export function getSelectionCounts() {
   return nativeDeepFocus?.selectionCounts() ?? NOTHING_CHOSEN;
 }
 
-/** Returns false when nothing was blocked: no permission, nothing chosen, or no native module. */
-export function blockChosenApps() {
-  return nativeDeepFocus?.blockChosenApps() ?? false;
+/**
+ * Blocks the chosen apps until unblockAt (milliseconds since 1970). iOS unblocks them even if
+ * Tamiro is closed. Returns false when nothing was blocked: no permission, nothing chosen, a time
+ * in the past, or no native module. Throws if iOS refuses the schedule.
+ */
+export function blockChosenApps(unblockAt) {
+  return nativeDeepFocus?.blockChosenApps(unblockAt) ?? false;
 }
 
 export function unblockApps() {

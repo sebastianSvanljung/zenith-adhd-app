@@ -9,6 +9,8 @@ import {
   blockChosenApps, unblockApps, isBlocking, describeSelection,
 } from "../services/deepFocus";
 
+const TRIAL_BLOCK_MS = 5 * 60 * 1000;
+
 // Temporary: proves blocking works on a real phone. Delete before Deep Focus is merged.
 export default function DeepFocusTrialCard() {
   const [lastResult, setLastResult] = useState("");
@@ -35,7 +37,7 @@ export default function DeepFocusTrialCard() {
 
       <AppButton label="1. Ask permission" variant="quiet" onPress={() => run("Permission", requestPermission)} />
       <AppButton label="2. Choose apps" variant="quiet" onPress={() => run("Picker", chooseApps)} />
-      <AppButton label="3. Block" variant="quiet" onPress={() => run("Block", blockChosenApps)} />
+      <AppButton label="3. Block for 5 minutes" variant="quiet" onPress={() => run("Block", () => blockChosenApps(Date.now() + TRIAL_BLOCK_MS))} />
       <AppButton label="4. Unblock" variant="quiet" onPress={() => run("Unblock", unblockApps)} />
     </View>
   );

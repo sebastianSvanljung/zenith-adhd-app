@@ -18,7 +18,7 @@ describe("deepFocus without the native module", () => {
     expect(service.isDeepFocusAvailable()).toBe(false);
     expect(service.getPermissionStatus()).toBe("unavailable");
     expect(await service.requestPermission()).toBe("unavailable");
-    expect(service.blockChosenApps()).toBe(false);
+    expect(service.blockChosenApps(Date.now() + 60000)).toBe(false);
     expect(service.isBlocking()).toBe(false);
     expect(await service.chooseApps()).toEqual({ apps: 0, categories: 0, websites: 0 });
     expect(() => service.unblockApps()).not.toThrow();
@@ -41,7 +41,8 @@ describe("deepFocus with the native module", () => {
     const nativeModule = { blockChosenApps: jest.fn(() => true), unblockApps: jest.fn() };
     const service = loadService(nativeModule);
 
-    expect(service.blockChosenApps()).toBe(true);
+    expect(service.blockChosenApps(1796475600000)).toBe(true);
+    expect(nativeModule.blockChosenApps).toHaveBeenCalledWith(1796475600000);
     service.unblockApps();
     expect(nativeModule.unblockApps).toHaveBeenCalledTimes(1);
   });
