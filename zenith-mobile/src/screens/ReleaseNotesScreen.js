@@ -21,6 +21,15 @@ const TAG_COLORS = {
 // app.json is bumped to that version.
 const CHANGELOG = [
   {
+    version: "1.9.0",
+    title:   "Deep Focus Mode",
+    entries: [
+      { tag: "NEW", text: "Deep Focus Mode closes the apps you choose while you focus" },
+      { tag: "NEW", text: "Turn it off any time during a session, with no penalty" },
+      { tag: "NEW", text: "Free for everyone" },
+    ],
+  },
+  {
     version: "1.8.0",
     title:   "The UI-Polish Continues!",
     entries: [

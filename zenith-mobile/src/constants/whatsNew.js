@@ -23,6 +23,15 @@ export const WHATS_NEW_RELEASES = [
       { glyph: "reward",     text: "Rank-ups and streaks, rebuilt too" },
     ],
   },
+  {
+    version: "1.9.0",
+    title:   "Deep Focus Mode",
+    points: [
+      { glyph: "sky",   text: "Close chosen apps while you focus" },
+      { glyph: "task",  text: "Pick the apps yourself" },
+      { glyph: "pause", text: "Turn it off any time, no penalty" },
+    ],
+  },
 ];
 
 export const LATEST_WHATS_NEW_VERSION = WHATS_NEW_RELEASES[WHATS_NEW_RELEASES.length - 1].version;

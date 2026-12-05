@@ -5,6 +5,16 @@
 
 export const CHANGELOG = [
   {
+    version: "1.9.0",
+    date: "2026-12-05",
+    title: "Deep Focus Mode",
+    entries: [
+      { type: "new", text: "Deep Focus Mode closes the apps you choose while you focus" },
+      { type: "new", text: "Turn it off any time during a session, with no penalty" },
+      { type: "new", text: "Free for everyone" },
+    ],
+  },
+  {
     version: "1.8.0",
     date: "2026-11-29",
     title: "The redesign continues",
