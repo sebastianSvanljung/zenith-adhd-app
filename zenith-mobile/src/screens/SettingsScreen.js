@@ -16,7 +16,6 @@ import { FONTS } from "../constants/fonts";
 import { RADIUS, SPACING, SURFACE } from "../constants/layout";
 import { deleteAccount, syncSubscription } from "../services/api";
 import AppButton from "../components/AppButton";
-import DeepFocusTrialCard from "../components/DeepFocusTrialCard";
 import { planFromCustomerInfo, planPeriod, describePurchaseError, confirmPlanWithServer } from "../utils/subscription";
 import { PLAN_SUMMARY } from "../constants/plans";
 import Purchases from "react-native-purchases";
@@ -235,8 +234,6 @@ export default function SettingsScreen({ navigation }) {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={accentColor} />}
       >
-        <DeepFocusTrialCard />
-
         {/* Account */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Account</Text>
