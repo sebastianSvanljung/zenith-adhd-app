@@ -1,0 +1,55 @@
+import React, { useState } from "react";
+import { View, Text, StyleSheet } from "react-native";
+import AppButton from "./AppButton";
+import { COLORS } from "../constants/colors";
+import { FONTS } from "../constants/fonts";
+import { RADIUS, SURFACE } from "../constants/layout";
+import {
+  isDeepFocusAvailable, getPermissionStatus, requestPermission, chooseApps, getSelectionCounts,
+  blockChosenApps, unblockApps, isBlocking, describeSelection,
+} from "../services/deepFocus";
+
+// Temporary: proves blocking works on a real phone. Delete before Deep Focus is merged.
+export default function DeepFocusTrialCard() {
+  const [lastResult, setLastResult] = useState("");
+
+  if (!isDeepFocusAvailable()) return null;
+
+  // Setting the result also redraws the card, which re-reads the status lines.
+  const run = async (label, action) => {
+    try {
+      const result = await action();
+      setLastResult(`${label}: ${JSON.stringify(result) ?? "done"}`);
+    } catch (actionError) {
+      setLastResult(`${label} failed: ${actionError?.message}`);
+    }
+  };
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>Deep Focus trial</Text>
+      <Text style={styles.line}>Permission: {getPermissionStatus()}</Text>
+      <Text style={styles.line}>Chosen: {describeSelection(getSelectionCounts())}</Text>
+      <Text style={styles.line}>Blocking now: {isBlocking() ? "yes" : "no"}</Text>
+      {lastResult !== "" && <Text style={styles.line}>{lastResult}</Text>}
+
+      <AppButton label="1. Ask permission" variant="quiet" onPress={() => run("Permission", requestPermission)} />
+      <AppButton label="2. Choose apps" variant="quiet" onPress={() => run("Picker", chooseApps)} />
+      <AppButton label="3. Block" variant="quiet" onPress={() => run("Block", blockChosenApps)} />
+      <AppButton label="4. Unblock" variant="quiet" onPress={() => run("Unblock", unblockApps)} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: SURFACE.readable,
+    borderWidth:     1,
+    borderColor:     SURFACE.cardBorder,
+    borderRadius:    RADIUS.large,
+    padding:         18,
+    gap:             8,
+  },
+  title: { color: COLORS.text, fontSize: 13, fontFamily: FONTS.bold },
+  line:  { color: COLORS.textSoft, fontSize: 12, fontFamily: FONTS.regular },
+});

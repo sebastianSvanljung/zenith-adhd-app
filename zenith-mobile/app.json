@@ -2,7 +2,7 @@
   "expo": {
     "name": "Tamiro",
     "slug": "zenith-mobile",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "orientation": "portrait",
     "icon": "./assets/tamiro-icon-1024.png",
     "userInterfaceStyle": "dark",
