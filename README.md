@@ -6,6 +6,19 @@ Live at [tamiroapp.org](https://tamiroapp.org) · Mobile on the App Store (Live 
 
 ---
 
+## Deep Focus
+
+**Added for v1.9.0.** Deep Focus closes the apps you choose while a focus session runs, using Apple's Screen Time API. It is for people who sit down to do something and find themselves in another app a few minutes later. It is free on every tier.
+
+- You choose which apps to close, and switch Deep Focus on when you start a session.
+- They stay closed until you finish or the time is up, even if Tamiro itself is closed.
+- Pausing opens them for as long as your pause time lasts, then closes them again.
+- You can turn it off at any time, with no penalty.
+- Tamiro never sees which apps you chose: iOS gives it only anonymous tokens.
+- After a phone restart, the apps can stay closed until you open Tamiro.
+
+---
+
 ## Stack
 
 | Layer       | Technology                                                   |
@@ -15,7 +28,7 @@ Live at [tamiroapp.org](https://tamiroapp.org) · Mobile on the App Store (Live 
 | Backend     | Node.js 22 + Express 5 + PostgreSQL 18                       |
 | Auth        | Clerk (JWT, verified server-side on every protected route)   |
 | Payments    | Apple IAP via RevenueCat only — no web/Stripe billing          |
-| Native iOS  | Swift — WidgetKit widgets, ActivityKit Live Activities       |
+| Native iOS  | Swift — WidgetKit widgets, ActivityKit Live Activities, Screen Time API (app blocking) |
 | Push        | Expo push notifications (mobile) · Web Push (VAPID)          |
 | Analytics   | PostHog (EU region), server-side events only                 |
 | Email       | Resend                                                       |
