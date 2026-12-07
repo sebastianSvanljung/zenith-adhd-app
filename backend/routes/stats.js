@@ -2,7 +2,7 @@ const express = require("express");
 const pool = require("../lib/db.js");
 const { requireAuth } = require("../lib/auth.js");
 const {
-  FOCUS_TIME_MILESTONES, TIER_HISTORY_DAYS, TIER_INSIGHTS_DAYS, PATTERN_DAYS, HISTORY_ROW_LIMIT,
+  FOCUS_TIME_MILESTONES, TIER_HISTORY_DAYS, TIER_INSIGHTS_DAYS, PATTERN_DAYS, USUAL_START_MIN_SESSIONS, HISTORY_ROW_LIMIT,
 } = require("../lib/economy.js");
 const { buildPatterns } = require("../lib/reflectionPatterns.js");
 const { captureException } = require("../analytics.js");
@@ -241,6 +241,16 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
               GROUP BY hour
               ORDER BY COUNT(*) DESC
               LIMIT 1)                                   AS best_hour,
+           (SELECT EXTRACT(HOUR FROM (completed_at - make_interval(mins => credited_minutes::int)) AT TIME ZONE $2)::int AS hour
+              FROM tasks
+              WHERE user_id::text = $1::text AND status = 'SUCCESS' AND credited_minutes > 0 AND completed_at IS NOT NULL
+              GROUP BY hour
+              ORDER BY COUNT(*) DESC, hour
+              LIMIT 1)                                   AS usual_start_hour,
+           (SELECT COUNT(*)::int
+              FROM tasks
+              WHERE user_id::text = $1::text AND status = 'SUCCESS' AND credited_minutes > 0 AND completed_at IS NOT NULL)
+                                                         AS timed_sessions,
            (SELECT skills.name
               FROM tasks
               JOIN skills ON skills.id = tasks.skill_id
@@ -261,7 +271,7 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
       // depends on the tier (TIER_INSIGHTS_DAYS) and counts today.
       pool.query(
         `SELECT
-           date_series.day::date                      AS date,
+           to_char(date_series.day, 'YYYY-MM-DD')      AS date,
            COALESCE(daily_stats.focus_minutes, 0)::int AS focus_minutes
          FROM generate_series(
            (NOW() AT TIME ZONE $3)::date - ($2::int * INTERVAL '1 day'),
@@ -340,6 +350,9 @@ router.get("/api/stats/insights", requireAuth, async (req, res) => {
 
     res.json({
       best_hour:            summaryRes.rows[0]?.best_hour ?? null,
+      usual_start_hour:     (summaryRes.rows[0]?.timed_sessions ?? 0) >= USUAL_START_MIN_SESSIONS
+        ? summaryRes.rows[0].usual_start_hour
+        : null,
       top_skill_this_month: summaryRes.rows[0]?.top_skill_this_month ?? null,
       heatmap:              heatmapRes.rows,
       skill_breakdown:      isElite ? skillBreakdownRes.rows : null,

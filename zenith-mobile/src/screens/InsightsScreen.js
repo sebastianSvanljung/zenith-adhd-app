@@ -1,17 +1,18 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView,
   StyleSheet, ActivityIndicator, SafeAreaView, RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import ScreenHeader from "../components/ScreenHeader";
-import IconLabel from "../components/IconLabel";
+import SectionCard from "../components/SectionCard";
+import ActivityCard from "../components/ActivityCard";
+import MilestoneTrack from "../components/MilestoneTrack";
 import { useUser } from "../context/UserContext";
 import { useTheme } from "../context/ThemeContext";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
-import { RADIUS, SPACING, SURFACE } from "../constants/layout";
-import { formatDuration } from "../utils/formatDuration";
+import { RADIUS, SPACING } from "../constants/layout";
 import { fetchInsights } from "../services/api";
 import { PLAN_LIMITS } from "../constants/plans";
 
@@ -20,27 +21,6 @@ function formatHour(hour) {
   const period = hour < 12 ? "AM" : "PM";
   const displayHour = hour % 12 === 0 ? 12 : hour % 12;
   return `${displayHour} ${period}`;
-}
-
-// Chunks the days into 7-day columns (oldest-first), so the grid
-// reads as consecutive weeks ending today — not aligned to calendar Sundays,
-// which would need extra day-of-week bookkeeping this doesn't need to earn.
-function chunkIntoWeeks(days) {
-  const weeks = [];
-  for (let index = 0; index < days.length; index += 7) {
-    weeks.push(days.slice(index, index + 7));
-  }
-  return weeks;
-}
-
-// For a day with focus in it. Days without any get their own flat style, so an
-// empty day is still a visible square on any theme instead of a faint accent tint.
-function cellOpacity(minutes) {
-  return Math.min(1, 0.35 + minutes / 120);
-}
-
-function formatMilestoneHours(minutes) {
-  return `${Math.round(minutes / 60)}h`;
 }
 
 // This week vs last week, computed entirely from the heatmap array already
@@ -61,64 +41,6 @@ function computeWeekTrend(heatmap) {
 
   const percentChange = Math.round(((thisWeek - lastWeek) / lastWeek) * 100);
   return { thisWeek, lastWeek, percentChange, isNew: false };
-}
-
-// Visibility into the focus-time milestones system (backend/lib/economy.js),
-// not the reward itself — the credits/loot are granted for free on every
-// tier when a session crosses a threshold. This is just a record of when,
-// same "deeper visibility into your own data" category as everything else
-// on this PRO+ screen.
-function FocusMilestones({ thresholds, claimed, totalFocusMinutes, accentColor }) {
-  const claimedByMinutes = new Map(claimed.map(milestone => [milestone.minutes, milestone]));
-  const sortedThresholds = Object.keys(thresholds).map(Number).sort((thresholdA, thresholdB) => thresholdA - thresholdB);
-
-  return (
-    <View style={styles.milestoneList}>
-      {sortedThresholds.map(threshold => {
-        const claimedRow = claimedByMinutes.get(threshold);
-        const progress   = Math.min(100, (totalFocusMinutes / threshold) * 100);
-
-        return (
-          <View key={threshold} style={styles.milestoneRow}>
-            <View style={styles.milestoneHeader}>
-              <Text style={[styles.milestoneLabel, claimedRow && { color: accentColor }]}>
-                {formatMilestoneHours(threshold)} focused
-              </Text>
-              <Text style={[styles.milestoneStatus, claimedRow && { color: accentColor }]}>
-                {claimedRow ? "Earned" : `${formatMilestoneHours(Math.max(0, threshold - totalFocusMinutes))} to go`}
-              </Text>
-            </View>
-            <View style={styles.milestoneTrack}>
-              <View style={[styles.milestoneFill, { backgroundColor: accentColor, width: `${progress}%` }]} />
-            </View>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-// The first stat on this screen that's a comparison rather than a snapshot
-// or a list — everything else here (best hour, top skill, the heatmap
-// itself) shows what happened, not whether it's trending up or down.
-function WeekTrend({ trend, accentColor }) {
-  if (!trend) return null;
-
-  return (
-    <View style={styles.trendRow}>
-      <IconLabel icon="trending-up-outline" textStyle={styles.trendLabel}>THIS WEEK</IconLabel>
-      <View style={styles.trendValueRow}>
-        <Text style={[styles.trendValue, { color: accentColor }]}>{formatDuration(trend.thisWeek)}</Text>
-        {trend.isNew ? (
-          <Text style={styles.trendChangeNew}>New this week!</Text>
-        ) : (
-          <Text style={[styles.trendChange, trend.percentChange >= 0 ? styles.trendUp : styles.trendDown]}>
-            {trend.percentChange >= 0 ? "▲" : "▼"} {Math.abs(trend.percentChange)}% vs last week
-          </Text>
-        )}
-      </View>
-    </View>
-  );
 }
 
 // ELITE-only — the full ranked breakdown behind the PRO-visible "TOP SKILL"
@@ -171,7 +93,7 @@ function PatternTallies({ full, minBucket, accentColor }) {
     <View style={styles.tallyList}>
       {TALLY_GROUPS.map(group => full[group.key]?.length > 0 && (
         <View key={group.key} style={styles.tallyGroup}>
-          <Text style={styles.tileLabel}>{group.title}</Text>
+          <Text style={styles.tallyTitle}>{group.title}</Text>
           {full[group.key].map(bucket => (
             <View key={bucket.label} style={styles.breakdownRow}>
               <View style={styles.breakdownHeader}>
@@ -201,7 +123,8 @@ function PatternTallies({ full, minBucket, accentColor }) {
 
 // Rendered from whatever the server sent, and nothing at all if it sent nothing
 // usable (an older backend, or the server skipping it after an error).
-function PatternsSection({ patterns, isElite, accentColor }) {
+function PatternsCard({ patterns, isElite, accentColor }) {
+  const [showCounts, setShowCounts] = useState(false);
   if (!patterns || typeof patterns !== "object") return null;
 
   const rated    = patterns.rated_sessions ?? 0;
@@ -209,29 +132,27 @@ function PatternsSection({ patterns, isElite, accentColor }) {
   const headline = Array.isArray(patterns.headline) ? patterns.headline : [];
 
   return (
-    <View style={styles.patternsSection}>
-      <IconLabel icon="bulb-outline" textStyle={styles.tileLabel}>PATTERNS</IconLabel>
-
+    <SectionCard title="How sessions feel" detail="last 90 days">
       {!patterns.ready ? (
-        <View style={styles.patternCard}>
+        <>
           <Text style={styles.patternText}>
             Rate a few more sessions and patterns in how they feel will start to show
           </Text>
-          <View style={styles.milestoneTrack}>
-            <View style={[styles.milestoneFill, { backgroundColor: accentColor, width: `${Math.min(100, (rated / needed) * 100)}%` }]} />
+          <View style={styles.breakdownTrack}>
+            <View style={[styles.breakdownFill, { backgroundColor: accentColor, width: `${Math.min(100, (rated / needed) * 100)}%` }]} />
           </View>
           <Text style={styles.patternMeta}>{Math.min(rated, needed)} of {needed} rated sessions</Text>
-        </View>
+        </>
       ) : headline.length === 0 ? (
-        <View style={styles.patternCard}>
+        <>
           <Text style={styles.patternText}>No clear pattern yet, which is normal</Text>
           <Text style={styles.patternMeta}>Keep rating and it will sharpen. {rated} rated sessions so far.</Text>
-        </View>
+        </>
       ) : (
-        headline.map(pattern => (
-          <View key={pattern.dimension} style={styles.patternCard}>
+        headline.map((pattern, index) => (
+          <View key={pattern.dimension} style={[styles.pattern, index > 0 && styles.divided]}>
             <Text style={styles.patternText}>{describePattern(pattern)}</Text>
-            <Text style={[styles.patternMeta, { color: accentColor }]}>
+            <Text style={styles.patternMeta}>
               {pattern.locked_in} of {pattern.n} Locked in there, {pattern.rest_locked_in} of {pattern.rest_n} elsewhere, so far
             </Text>
           </View>
@@ -239,55 +160,32 @@ function PatternsSection({ patterns, isElite, accentColor }) {
       )}
 
       {patterns.ready && isElite && patterns.full && (
-        <PatternTallies full={patterns.full} minBucket={patterns.min_bucket ?? 5} accentColor={accentColor} />
+        <>
+          <TouchableOpacity
+            style={[styles.countsRow, styles.divided]}
+            onPress={() => setShowCounts(shown => !shown)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showCounts }}
+          >
+            <Text style={styles.countsText}>{showCounts ? "Hide the counts" : "See all counts"}</Text>
+            <Ionicons name={showCounts ? "chevron-up" : "chevron-down"} size={16} color={COLORS.textMuted} />
+          </TouchableOpacity>
+          {showCounts && (
+            <PatternTallies full={patterns.full} minBucket={patterns.min_bucket ?? 5} accentColor={accentColor} />
+          )}
+        </>
       )}
-
-      {patterns.ready && !isElite && (
-        <View style={[styles.eliteTease, { borderColor: accentColor + "33" }]}>
-          <Text style={styles.eliteTeaseText}>
-            See every time of day, skill and session length, tallied
-          </Text>
-          <View style={[styles.eliteTag, { borderColor: accentColor + "55" }]}>
-            <Text style={[styles.eliteTagText, { color: accentColor }]}>ELITE</Text>
-          </View>
-        </View>
-      )}
-    </View>
+    </SectionCard>
   );
 }
 
-function HeatmapGrid({ heatmap, accentColor }) {
-  const weeks = chunkIntoWeeks(heatmap);
-  const scrollRef = useRef(null);
-
+function Fact({ title, value, period }) {
   return (
-    // Starts on the newest week, so recent days are in view even when the grid is wider
-    // than the screen. A grid narrower than the screen sits in the middle.
-    <ScrollView
-      ref={scrollRef}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.heatmapScroll}
-      onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
-    >
-      <View style={styles.heatmapRow}>
-        {weeks.map((week, weekIndex) => (
-          <View key={weekIndex} style={styles.heatmapColumn}>
-            {week.map((day, dayIndex) => (
-              <View
-                key={dayIndex}
-                style={[
-                  styles.heatmapCell,
-                  day.focus_minutes > 0
-                    ? { backgroundColor: accentColor, opacity: cellOpacity(day.focus_minutes) }
-                    : styles.heatmapCellEmpty,
-                ]}
-              />
-            ))}
-          </View>
-        ))}
-      </View>
-    </ScrollView>
+    <View style={styles.fact} accessible>
+      <Text style={styles.factLabel}>{title}</Text>
+      <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <Text style={styles.factLabel}>{period}</Text>
+    </View>
   );
 }
 
@@ -338,7 +236,7 @@ export default function InsightsScreen({ navigation }) {
         <View style={styles.upgradeState}>
           <Text style={styles.upgradeTitle}>Insights is a PRO+ feature</Text>
           <Text style={styles.upgradeDetail}>
-            See your best focus hour, your top skill this month, a {PLAN_LIMITS.insightsDays.PRO}-day activity heatmap, and how your sessions tend to feel.
+            See when you usually start, your top skill this month, a {PLAN_LIMITS.insightsDays.PRO}-day activity calendar, and how your sessions tend to feel.
           </Text>
           <TouchableOpacity
             style={[styles.upgradeButton, { borderColor: activeAccentColor }]}
@@ -383,68 +281,67 @@ export default function InsightsScreen({ navigation }) {
     );
   }
 
+  const usualStart = insights?.usual_start_hour;
+  const hasUsualStart = usualStart !== null && usualStart !== undefined;
+
   return (
     <SafeAreaView style={styles.root}>
-      <ScreenHeader title="Insights" subtitle={`Last ${isElite ? PLAN_LIMITS.insightsDays.ELITE : PLAN_LIMITS.insightsDays.PRO} days`} onBack={() => navigation.goBack()} />
+      <ScreenHeader title="Insights" onBack={() => navigation.goBack()} />
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={activeAccentColor} />}
       >
-        <View style={styles.tileRow}>
-          <View style={styles.tile}>
-            <IconLabel icon="time-outline" textStyle={styles.tileLabel}>BEST HOUR</IconLabel>
-            <Text style={[styles.tileValue, { color: activeAccentColor }]}>
-              {formatHour(insights?.best_hour)}
-            </Text>
-          </View>
-          <View style={styles.tile}>
-            <IconLabel icon="ribbon-outline" textStyle={styles.tileLabel}>TOP SKILL</IconLabel>
-            <Text style={[styles.tileValue, { color: activeAccentColor }]} numberOfLines={1}>
-              {insights?.top_skill_this_month ?? "—"}
-            </Text>
-          </View>
-        </View>
+        <ActivityCard
+          heatmap={insights?.heatmap ?? []}
+          isElite={isElite}
+          days={isElite ? PLAN_LIMITS.insightsDays.ELITE : PLAN_LIMITS.insightsDays.PRO}
+          trend={isElite ? weekTrend : null}
+          accentColor={activeAccentColor}
+        />
 
-        {isElite && <WeekTrend trend={weekTrend} accentColor={activeAccentColor} />}
-
-        <PatternsSection patterns={insights?.reflection_patterns} isElite={isElite} accentColor={activeAccentColor} />
-
-        {isElite ? (
-          insights?.skill_breakdown?.length > 0 && (
-            <View style={styles.breakdownSection}>
-              <IconLabel icon="bar-chart-outline" textStyle={styles.tileLabel}>SKILL BREAKDOWN</IconLabel>
-              <SkillBreakdown rows={insights.skill_breakdown} accentColor={activeAccentColor} />
-            </View>
-          )
-        ) : (
-          <View style={[styles.eliteTease, { borderColor: activeAccentColor + "33" }]}>
-            <Text style={styles.eliteTeaseText}>
-              See a full ranked breakdown of every skill you've focused on this month
-            </Text>
-            <View style={[styles.eliteTag, { borderColor: activeAccentColor + "55" }]}>
-              <Text style={[styles.eliteTagText, { color: activeAccentColor }]}>ELITE</Text>
-            </View>
+        <SectionCard>
+          <View style={styles.factRow}>
+            <Fact
+              title="You usually start"
+              value={hasUsualStart ? formatHour(usualStart) : "—"}
+              period={hasUsualStart ? "all time" : "after 5 sessions"}
+            />
+            <View style={styles.factDivider} />
+            <Fact title="Top skill" value={insights?.top_skill_this_month ?? "—"} period="this month" />
           </View>
+        </SectionCard>
+
+        <PatternsCard patterns={insights?.reflection_patterns} isElite={isElite} accentColor={activeAccentColor} />
+
+        {isElite && insights?.skill_breakdown?.length > 0 && (
+          <SectionCard title="Skills" detail="this month">
+            <SkillBreakdown rows={insights.skill_breakdown} accentColor={activeAccentColor} />
+          </SectionCard>
         )}
 
-        <View style={styles.heatmapSection}>
-          <Text style={[styles.activeDaysValue, { color: activeAccentColor }]}>
-            {(insights?.heatmap ?? []).filter(day => day.focus_minutes > 0).length}
-          </Text>
-          <Text style={styles.activeDaysLabel}>Days active</Text>
-          <HeatmapGrid heatmap={insights?.heatmap ?? []} accentColor={activeAccentColor} />
-        </View>
-
         {insights?.focus_milestone_thresholds && (
-          <View style={styles.milestoneSection}>
-            <IconLabel icon="flag-outline" textStyle={styles.tileLabel}>FOCUS MILESTONES</IconLabel>
-            <FocusMilestones
-              thresholds={insights.focus_milestone_thresholds}
-              claimed={insights.focus_milestones ?? []}
-              totalFocusMinutes={insights.total_focus_minutes ?? 0}
-              accentColor={activeAccentColor}
-            />
-          </View>
+          <MilestoneTrack
+            thresholds={insights.focus_milestone_thresholds}
+            claimed={insights.focus_milestones ?? []}
+            totalFocusMinutes={insights.total_focus_minutes ?? 0}
+            accentColor={activeAccentColor}
+          />
+        )}
+
+        {!isElite && (
+          <TouchableOpacity onPress={() => navigation.navigate("Settings")} accessibilityRole="button">
+            <SectionCard>
+              <View style={styles.eliteRow}>
+                <Text style={styles.eliteText}>
+                  ELITE adds {PLAN_LIMITS.insightsDays.ELITE} days, week on week, every skill and every count
+                </Text>
+                <View style={styles.eliteTag}>
+                  <Text style={styles.eliteTagText}>ELITE</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={COLORS.textMuted} />
+              </View>
+            </SectionCard>
+          </TouchableOpacity>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -453,49 +350,15 @@ export default function InsightsScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   root:    { flex: 1, backgroundColor: "transparent" },
-  content: { padding: SPACING.screenPadding, paddingBottom: 40, gap: 20 },
+  content: { padding: SPACING.screenPadding, paddingBottom: 40, gap: 14 },
   spinner: { marginTop: 40 },
 
-  tileRow: { flexDirection: "row", gap: 12 },
-  tile: {
-    flex:             1,
-    backgroundColor:  SURFACE.card,
-    borderWidth:      1,
-    borderColor:      SURFACE.cardBorder,
-    borderRadius:     RADIUS.medium,
-    padding:          14,
-    gap:              6,
-  },
-  tileLabel: {
-    color:         "rgba(255,255,255,0.55)",
-    fontSize: 11,
-    fontFamily:    FONTS.monoBold,
-    letterSpacing: 1,
-  },
-  tileValue: { fontSize: 18, fontFamily: FONTS.bold },
+  factRow:     { flexDirection: "row", gap: 18 },
+  fact:        { flex: 1, gap: 4 },
+  factDivider: { width: 1, backgroundColor: "rgba(255,255,255,0.1)" },
+  factLabel:   { color: COLORS.textMuted, fontSize: 12, fontFamily: FONTS.regular },
+  factValue:   { color: COLORS.white, fontSize: 22, fontFamily: FONTS.black },
 
-  trendRow: {
-    backgroundColor:  SURFACE.card,
-    borderWidth:      1,
-    borderColor:      SURFACE.cardBorder,
-    borderRadius:     RADIUS.medium,
-    padding:          14,
-    gap:              6,
-  },
-  trendLabel: {
-    color:         "rgba(255,255,255,0.55)",
-    fontSize: 11,
-    fontFamily:    FONTS.monoBold,
-    letterSpacing: 1,
-  },
-  trendValueRow: { flexDirection: "row", alignItems: "baseline", gap: 10, flexWrap: "wrap" },
-  trendValue:    { fontSize: 18, fontFamily: FONTS.bold },
-  trendChange:   { fontSize: 13, fontFamily: FONTS.semiBold },
-  trendUp:       { color: COLORS.green },
-  trendDown:     { color: "rgba(255,255,255,0.5)" },
-  trendChangeNew: { fontSize: 13, fontFamily: FONTS.semiBold, color: COLORS.green },
-
-  breakdownSection: { gap: 10 },
   breakdownList:    { gap: 12 },
   breakdownRow:     { gap: 6 },
   breakdownHeader:  { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
@@ -504,71 +367,26 @@ const styles = StyleSheet.create({
   breakdownTrack: {
     height:           6,
     borderRadius:     3,
-    backgroundColor:  "rgba(255,255,255,0.08)",
+    backgroundColor:  "rgba(255,255,255,0.12)",
     overflow:         "hidden",
   },
   breakdownFill: { height: "100%", borderRadius: 3 },
 
-  eliteTease: {
-    flexDirection:    "row",
-    alignItems:       "center",
-    justifyContent:   "space-between",
-    gap:              12,
-    backgroundColor:  SURFACE.card,
-    borderWidth:      1,
-    borderRadius:     RADIUS.medium,
-    padding:          14,
-  },
-  eliteTeaseText: { flex: 1, color: COLORS.textMuted, fontSize: 12, fontFamily: FONTS.regular, lineHeight: 17 },
-  eliteTag: { borderWidth: 1, borderRadius: RADIUS.small, paddingHorizontal: 8, paddingVertical: 3 },
-  eliteTagText: { fontSize: 10, fontFamily: FONTS.monoBold, letterSpacing: 1 },
-
-  patternsSection: { gap: 10 },
-  patternCard: {
-    backgroundColor:  SURFACE.card,
-    borderWidth:      1,
-    borderColor:      SURFACE.cardBorder,
-    borderRadius:     RADIUS.medium,
-    padding:          14,
-    gap:              8,
-  },
-  patternText: { color: COLORS.text, fontSize: 14, fontFamily: FONTS.semiBold, lineHeight: 20 },
-  patternMeta: { color: "rgba(255,255,255,0.5)", fontSize: 12, fontFamily: FONTS.regular, lineHeight: 17 },
-  tallyList:   { gap: 16 },
+  pattern:     { gap: 4 },
+  divided:     { borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)", paddingTop: 14 },
+  patternText: { color: COLORS.white, fontSize: 14, fontFamily: FONTS.semiBold, lineHeight: 20 },
+  patternMeta: { color: COLORS.textMuted, fontSize: 12, fontFamily: FONTS.regular, lineHeight: 17 },
+  countsRow:   { flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 44, marginBottom: -12 },
+  countsText:  { color: COLORS.white, fontSize: 13, fontFamily: FONTS.semiBold },
+  tallyList:   { gap: 16, marginTop: 12 },
   tallyGroup:  { gap: 10 },
-  tallyCount:  { color: "rgba(255,255,255,0.5)", fontSize: 12, fontFamily: FONTS.monoBold },
+  tallyTitle:  { color: COLORS.textMuted, fontSize: 11, fontFamily: FONTS.monoBold, letterSpacing: 1 },
+  tallyCount:  { color: COLORS.textMuted, fontSize: 12, fontFamily: FONTS.monoBold },
 
-  heatmapSection:  { alignItems: "center", gap: 4 },
-  activeDaysValue: { fontSize: 40, fontFamily: FONTS.bold },
-  activeDaysLabel: {
-    color:      "rgba(255,255,255,0.55)",
-    fontSize:   12,
-    fontFamily: FONTS.regular,
-    marginBottom: 14,
-  },
-  heatmapScroll: { flexGrow: 1, justifyContent: "center" },
-  heatmapRow:    { flexDirection: "row", gap: 4 },
-  heatmapColumn: { gap: 4 },
-  heatmapCell:   { width: 16, height: 16, borderRadius: 4 },
-  heatmapCellEmpty: {
-    backgroundColor: "rgba(255,255,255,0.1)",
-    borderWidth:     1,
-    borderColor:     "rgba(255,255,255,0.12)",
-  },
-
-  milestoneSection: { gap: 10 },
-  milestoneList:    { gap: 14 },
-  milestoneRow:     { gap: 6 },
-  milestoneHeader:  { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  milestoneLabel:   { color: COLORS.text, fontSize: 13, fontFamily: FONTS.semiBold },
-  milestoneStatus:  { color: "rgba(255,255,255,0.55)", fontSize: 12, fontFamily: FONTS.regular },
-  milestoneTrack: {
-    height:           6,
-    borderRadius:     3,
-    backgroundColor:  "rgba(255,255,255,0.08)",
-    overflow:         "hidden",
-  },
-  milestoneFill: { height: "100%", borderRadius: 3 },
+  eliteRow:     { flexDirection: "row", alignItems: "center", gap: 12 },
+  eliteText:    { flex: 1, color: COLORS.white, fontSize: 13, fontFamily: FONTS.regular, lineHeight: 19 },
+  eliteTag:     { borderWidth: 1, borderColor: COLORS.gold, borderRadius: RADIUS.small, paddingHorizontal: 8, paddingVertical: 3 },
+  eliteTagText: { color: COLORS.gold, fontSize: 10, fontFamily: FONTS.monoBold, letterSpacing: 1 },
 
   upgradeState: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 32 },
   errorIcon:    { marginBottom: 4 },

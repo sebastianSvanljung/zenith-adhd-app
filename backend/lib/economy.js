@@ -97,6 +97,8 @@ const TIER_HISTORY_DAYS  = { 0: 7, 1: 90, 2: 365 };
 const TIER_INSIGHTS_DAYS = { 1: 30, 2: 90 };
 // Pattern cards need at least ten rated sessions, so both paid tiers read the same window.
 const PATTERN_DAYS = 90;
+// Fewer sessions than this and Insights doesn't name a usual start hour.
+const USUAL_START_MIN_SESSIONS = 5;
 // A ceiling on how much one request sends. It is high enough that the window is the real limit.
 const HISTORY_ROW_LIMIT = 5000;
 
@@ -259,7 +261,7 @@ module.exports = {
   STAKE_BY_DURATION, SESSION_CR_BY_DURATION, calculateStake, getNeuralMult, getLocalHour, resolveSessionNeuralMult, skillProgressFraction, applyPrestigeImmunity, applyRankXpMultiplier,
   REENGAGEMENT_THRESHOLD_DAYS, isEligibleForReengagementPush,
   TIER_MAX_TASKS, TIER_MAX_TEMPLATES, TIER_MAX_PAUSE_SECONDS, LOOT_DROP_CHANCE,
-  TIER_HISTORY_DAYS, TIER_INSIGHTS_DAYS, PATTERN_DAYS, HISTORY_ROW_LIMIT, COSMETICS_PRICES, CONSUMABLE_PRICES, STREAK_MILESTONES,
+  TIER_HISTORY_DAYS, TIER_INSIGHTS_DAYS, PATTERN_DAYS, USUAL_START_MIN_SESSIONS, HISTORY_ROW_LIMIT, COSMETICS_PRICES, CONSUMABLE_PRICES, STREAK_MILESTONES,
   xpRequiredForLevel, getEffectiveAccountTier,
   SKILL_LEVEL_MILESTONES, crossedSkillLevelMilestones,
   FOCUS_TIME_MILESTONES, crossedFocusTimeMilestones,

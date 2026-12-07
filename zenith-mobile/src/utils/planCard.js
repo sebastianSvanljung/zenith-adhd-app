@@ -10,7 +10,7 @@ const PRO_ROWS = [
   { glyph: "export",    name: "Export sessions as CSV",                  detail: "new, from History" },
   { glyph: "pause",     name: `${pauseMinutes.PRO} min of pause per session`, detail: `up from ${pauseMinutes.FREE}` },
   { glyph: "templates", name: `${templates.PRO} saved task templates`,   detail: `up from ${templates.FREE}` },
-  { glyph: "insights",  name: `Insights, last ${insightsDays.PRO} days`,         detail: "best hour, top skill, patterns" },
+  { glyph: "insights",  name: `Insights, last ${insightsDays.PRO} days`,         detail: "start time, top skill, patterns" },
 ];
 
 const ELITE_ROWS = [
