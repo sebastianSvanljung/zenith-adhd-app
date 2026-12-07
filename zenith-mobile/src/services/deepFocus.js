@@ -1,8 +1,10 @@
 import { AppState } from "react-native";
-import { requireOptionalNativeModule } from "expo";
+import { requireOptionalNativeModule, isRunningInExpoGo } from "expo";
+import { createPreviewModule } from "./deepFocusPreview";
 
 // The native module only exists in an iOS build, so it is null on Android and in tests.
-const nativeDeepFocus = requireOptionalNativeModule("DeepFocus");
+const nativeDeepFocus = requireOptionalNativeModule("DeepFocus")
+  ?? (__DEV__ && isRunningInExpoGo?.() ? createPreviewModule() : null);
 
 const NOTHING_CHOSEN = { apps: 0, categories: 0, websites: 0 };
 
@@ -59,6 +61,11 @@ export function unblockApps() {
 
 export function isBlocking() {
   return nativeDeepFocus?.isBlocking() ?? false;
+}
+
+/** Unblocks and forgets which apps were chosen. */
+export function forgetChosenApps() {
+  nativeDeepFocus?.forgetChosenApps();
 }
 
 /**

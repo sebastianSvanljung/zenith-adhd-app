@@ -6,6 +6,7 @@ import { useAuth } from "@clerk/clerk-expo";
 import { fetchUser, createUser, setAuthToken } from "../services/api";
 import { registerPushToken } from "../services/notifications";
 import { updateStreakWidget } from "../services/liveActivity";
+import { forgetDeepFocus } from "../hooks/useDeepFocus";
 import { withPurchasedPlan } from "../utils/subscription";
 import Purchases from "react-native-purchases";
 
@@ -168,6 +169,8 @@ export function UserProvider({ children }) {
     setAuthToken(null);
     setLoadError(null);
     setCheckedUserId(null);
+    // Covers signing out, a rejected session and a deleted account alike.
+    forgetDeepFocus();
   }, [isLoaded, isSignedIn, userId]);
 
   // A plan Apple has just confirmed, shown before the server has heard of it. It is tied to the

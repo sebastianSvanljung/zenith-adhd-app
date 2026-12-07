@@ -113,6 +113,12 @@ public class DeepFocusModule: Module {
       return true
     }
 
+    // For sign-out: the next person on this phone gets no block and no app list.
+    Function("forgetChosenApps") { () -> Void in
+      liftBlock()
+      deepFocusDefaults?.removeObject(forKey: selectionKey)
+    }
+
     Function("isBlocking") { () -> Bool in
       isShielding()
     }

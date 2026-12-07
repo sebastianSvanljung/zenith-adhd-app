@@ -6,7 +6,9 @@ import { scheduleSessionCompleteNotification, cancelSessionCompleteNotification 
 import { recordSessionCompleted, maybeRequestReview } from "../utils/reviewPrompt";
 import { planSessionCelebrations } from "../utils/sessionCelebrationPlan";
 import { useCelebrationQueue } from "../hooks/useCelebrationQueue";
+import { useDeepFocus } from "../hooks/useDeepFocus";
 import { makeToast, withToast, streakLostToast } from "../utils/toasts";
+import { TIER_MAX_PAUSE_SECONDS } from "../constants/pause";
 
 // Rarities worth asking for a review over — matches the escalating-celebration
 // tiers DropReveal already treats as a real moment (see its CELEBRATION_BY_RARITY).
@@ -35,6 +37,14 @@ const REFLECTION_RETRY_MS = 3000;
 export function TaskProvider({ children }) {
   const { user, fetchUser, refreshToken, userId, markAchievementsUnseen } = useUser();
   const [contracts,     setContracts]     = useState([]);
+  // False until the server has answered, so "no sessions" can be told apart from "not asked yet".
+  const [contractsLoaded, setContractsLoaded] = useState(false);
+  const deepFocus = useDeepFocus({
+    contracts,
+    contractsLoaded,
+    maxPauseSeconds: TIER_MAX_PAUSE_SECONDS[user?.account_tier ?? 0] ?? 0,
+  });
+  const { turnOn: turnOnDeepFocus } = deepFocus;
   const [notifications, setNotifications] = useState([]);
   const [prestigeData,  setPrestigeData]  = useState(null);
   const {
@@ -66,6 +76,7 @@ export function TaskProvider({ children }) {
       const res = await fetchTasks(user?.external_id || userId);
       const freshContracts = res.data || [];
       setContracts(freshContracts);
+      setContractsLoaded(true);
       return freshContracts;
     } catch (err) {
       console.error("[TaskContext] loadContracts failed:", err.message);
@@ -75,7 +86,10 @@ export function TaskProvider({ children }) {
 
   useEffect(() => {
     if (user) loadContracts();
-    else setContracts([]);
+    else {
+      setContracts([]);
+      setContractsLoaded(false);
+    }
   }, [user?.id]);
 
   // Optimistic, local-only removal for a contract already confirmed complete —
@@ -95,11 +109,13 @@ export function TaskProvider({ children }) {
     setTimeout(() => dismissNotification(toast.id), toast.duration);
   }, [dismissNotification]);
 
-  const handleCreateTask = useCallback(async ({ taskName, durationMinutes, skillName, focusSessionId }) => {
+  const handleCreateTask = useCallback(async ({ taskName, durationMinutes, skillName, focusSessionId, isDeepFocus }) => {
     await refreshToken();
     const hadNoActiveSession = contracts.length === 0;
     const res = await createTask({ taskName, durationMinutes, skillName, focusSessionId });
     await loadContracts();
+    // After the list is loaded: Deep Focus ends itself for a session it cannot find in it.
+    if (isDeepFocus && res.data?.id) turnOnDeepFocus(res.data.id);
     if (hadNoActiveSession) {
       // A scheduled Focus Together start is named and given its skill by the server,
       // so the widget shows what the server chose, not what this phone sent.
@@ -113,7 +129,7 @@ export function TaskProvider({ children }) {
       scheduleSessionCompleteNotification(res.data.id, res.data.deadline);
     }
     return res.data;
-  }, [refreshToken, loadContracts, contracts]);
+  }, [refreshToken, loadContracts, contracts, turnOnDeepFocus]);
 
   // Runs once the player is done with the reward screen (Continue), or after a
   // fallback delay if they never tap it. Drops the finished contract, plays the
@@ -362,6 +378,7 @@ export function TaskProvider({ children }) {
       prestigeSkillName, openPrestige, closePrestige, prestigeFromCelebration,
       handleCreateTask, handleComplete, handleAbort, handlePause, handleResume,
       handleSaveReflection,
+      deepFocus,
     }}>
       {children}
     </TaskContext.Provider>
