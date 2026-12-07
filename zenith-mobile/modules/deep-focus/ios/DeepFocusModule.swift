@@ -4,14 +4,6 @@ import FamilyControls
 import ManagedSettings
 import SwiftUI
 
-// The app list is stored in the App Group so an extension, which runs as a separate
-// program, can read it too.
-private let appGroupIdentifier = "group.org.zenithapp.mobile"
-private let selectionKey = "deepFocusSelection"
-// DeepFocusMonitorExtension.swift reads this one.
-private let unblockAtKey = "deepFocusUnblockAt"
-private let logKey = "deepFocusLog"
-private let sessionActivity = DeviceActivityName("deepFocusSession")
 // iOS refuses schedules shorter than 15 minutes.
 private let scheduleWindowSeconds: TimeInterval = 16 * 60
 
@@ -73,14 +65,33 @@ public class DeepFocusModule: Module {
         return false
       }
 
-      // Scheduled before blocking, so a refused schedule can never leave apps stuck.
-      try scheduleUnblock(at: unblockDate)
+      // Resuming after a pause comes through here too, so a pending re-block is cancelled.
+      cancelReblock()
 
-      settingsStore.shield.applications = selection.applicationTokens
-      settingsStore.shield.webDomains = selection.webDomainTokens
-      settingsStore.shield.applicationCategories = .specific(selection.categoryTokens)
-      settingsStore.shield.webDomainCategories = .specific(selection.categoryTokens)
+      // Scheduled before blocking, so a refused schedule can never leave apps stuck.
+      deepFocusDefaults?.set(unblockDate.timeIntervalSince1970, forKey: unblockAtKey)
+      try scheduleEnd(of: sessionActivity, at: unblockDate)
+
+      applyShields(selection)
       writeLog("Blocked")
+      return true
+    }
+
+    // Opens the apps now. iOS blocks them again at reblockAt, and unblocks them at unblockAt.
+    Function("pauseBlocking") { (reblockAtMilliseconds: Double, unblockAtMilliseconds: Double) throws -> Bool in
+      let reblockDate = Date(timeIntervalSince1970: reblockAtMilliseconds / 1000)
+      let unblockDate = Date(timeIntervalSince1970: unblockAtMilliseconds / 1000)
+      if !isShielding() || reblockDate <= Date() || unblockDate <= reblockDate {
+        return false
+      }
+
+      deepFocusDefaults?.set(unblockDate.timeIntervalSince1970, forKey: unblockAtKey)
+      deepFocusDefaults?.set(reblockDate.timeIntervalSince1970, forKey: reblockAtKey)
+      try scheduleEnd(of: sessionActivity, at: unblockDate)
+      try scheduleEnd(of: pauseActivity, at: reblockDate)
+
+      settingsStore.clearAllSettings()
+      writeLog("Paused, apps open")
       return true
     }
 
@@ -92,7 +103,7 @@ public class DeepFocusModule: Module {
     // The safety net for when iOS did not wake the extension. With no stored time this
     // reads 0, so a block nobody can account for is lifted too.
     Function("unblockIfExpired") { () -> Bool in
-      let unblockAt = UserDefaults(suiteName: appGroupIdentifier)?.double(forKey: unblockAtKey) ?? 0
+      let unblockAt = deepFocusDefaults?.double(forKey: unblockAtKey) ?? 0
       if !isShielding() || Date().timeIntervalSince1970 < unblockAt {
         return false
       }
@@ -107,7 +118,7 @@ public class DeepFocusModule: Module {
     }
 
     Function("monitorLog") { () -> [[String: Any]] in
-      UserDefaults(suiteName: appGroupIdentifier)?.array(forKey: logKey) as? [[String: Any]] ?? []
+      deepFocusDefaults?.array(forKey: logKey) as? [[String: Any]] ?? []
     }
   }
 
@@ -118,38 +129,34 @@ public class DeepFocusModule: Module {
       || shield.applicationCategories != nil
   }
 
-  // The stored time is removed before the schedule is stopped, because stopping it can
+  // A stored time is removed before its schedule is stopped, because stopping it can
   // wake the extension.
+  private func cancelReblock() {
+    deepFocusDefaults?.removeObject(forKey: reblockAtKey)
+    DeviceActivityCenter().stopMonitoring([pauseActivity])
+  }
+
   private func liftBlock() {
+    cancelReblock()
     settingsStore.clearAllSettings()
-    UserDefaults(suiteName: appGroupIdentifier)?.removeObject(forKey: unblockAtKey)
+    deepFocusDefaults?.removeObject(forKey: unblockAtKey)
     DeviceActivityCenter().stopMonitoring([sessionActivity])
   }
 }
 
-private func scheduleUnblock(at unblockDate: Date) throws {
-  UserDefaults(suiteName: appGroupIdentifier)?.set(unblockDate.timeIntervalSince1970, forKey: unblockAtKey)
-
-  // The window ends at the unblock time. For short sessions its start is already in the past.
+// The extension acts when the window ends. For short waits its start is already in the past.
+private func scheduleEnd(of activity: DeviceActivityName, at endDate: Date) throws {
   let schedule = DeviceActivitySchedule(
-    intervalStart: dateParts(unblockDate.addingTimeInterval(-scheduleWindowSeconds)),
-    intervalEnd: dateParts(unblockDate),
+    intervalStart: dateParts(endDate.addingTimeInterval(-scheduleWindowSeconds)),
+    intervalEnd: dateParts(endDate),
     repeats: false
   )
-  try DeviceActivityCenter().startMonitoring(sessionActivity, during: schedule)
+  try DeviceActivityCenter().startMonitoring(activity, during: schedule)
 }
 
 // The date is included so a window that crosses midnight is not read as the wrong day.
 private func dateParts(_ date: Date) -> DateComponents {
   return Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
-}
-
-// Temporary, goes with the trial card: a short history of what happened and when.
-private func writeLog(_ event: String) {
-  let sharedDefaults = UserDefaults(suiteName: appGroupIdentifier)
-  let entry: [String: Any] = ["at": Date().timeIntervalSince1970 * 1000, "event": event]
-  let entries = (sharedDefaults?.array(forKey: logKey) as? [[String: Any]] ?? []) + [entry]
-  sharedDefaults?.set(Array(entries.suffix(12)), forKey: logKey)
 }
 
 private func authorizationStatusName() -> String {
@@ -160,19 +167,9 @@ private func authorizationStatusName() -> String {
   return "approved"
 }
 
-private func loadSelection() -> FamilyActivitySelection {
-  guard
-    let savedData = UserDefaults(suiteName: appGroupIdentifier)?.data(forKey: selectionKey),
-    let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: savedData)
-  else {
-    return FamilyActivitySelection()
-  }
-  return selection
-}
-
 private func saveSelection(_ selection: FamilyActivitySelection) {
   guard let encodedSelection = try? JSONEncoder().encode(selection) else { return }
-  UserDefaults(suiteName: appGroupIdentifier)?.set(encodedSelection, forKey: selectionKey)
+  deepFocusDefaults?.set(encodedSelection, forKey: selectionKey)
 }
 
 private func selectionCounts(_ selection: FamilyActivitySelection) -> [String: Int] {

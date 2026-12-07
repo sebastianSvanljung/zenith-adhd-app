@@ -2,11 +2,6 @@ import DeviceActivity
 import Foundation
 import ManagedSettings
 
-// These three must match DeepFocusModule.swift.
-private let appGroupIdentifier = "group.org.zenithapp.mobile"
-private let unblockAtKey = "deepFocusUnblockAt"
-private let logKey = "deepFocusLog"
-
 // iOS can call a little before the scheduled time.
 private let earlyCallToleranceSeconds: TimeInterval = 60
 
@@ -20,9 +15,17 @@ class DeepFocusMonitorExtension: DeviceActivityMonitor {
   override func intervalDidEnd(for activity: DeviceActivityName) {
     super.intervalDidEnd(for: activity)
 
-    // Replacing or cancelling a schedule can also end it, so the stored time decides.
+    if activity == pauseActivity {
+      blockAgainAfterPause()
+    } else {
+      unblockAfterSession()
+    }
+  }
+
+  // Replacing or cancelling a schedule can also end it, so the stored times decide.
+  private func unblockAfterSession() {
     // With nothing stored this reads 0 and unblocks: never leave apps stuck.
-    let unblockAt = UserDefaults(suiteName: appGroupIdentifier)?.double(forKey: unblockAtKey) ?? 0
+    let unblockAt = deepFocusDefaults?.double(forKey: unblockAtKey) ?? 0
     if Date().timeIntervalSince1970 < unblockAt - earlyCallToleranceSeconds {
       writeLog("iOS ended the timer early, kept blocking")
       return
@@ -31,12 +34,19 @@ class DeepFocusMonitorExtension: DeviceActivityMonitor {
     ManagedSettingsStore().clearAllSettings()
     writeLog(unblockAt == 0 ? "iOS ended the timer, nothing left to lift" : "iOS ended the timer and unblocked")
   }
-}
 
-// Temporary, goes with the trial card: a short history of what happened and when.
-private func writeLog(_ event: String) {
-  let sharedDefaults = UserDefaults(suiteName: appGroupIdentifier)
-  let entry: [String: Any] = ["at": Date().timeIntervalSince1970 * 1000, "event": event]
-  let entries = (sharedDefaults?.array(forKey: logKey) as? [[String: Any]] ?? []) + [entry]
-  sharedDefaults?.set(Array(entries.suffix(12)), forKey: logKey)
+  private func blockAgainAfterPause() {
+    // Nothing stored means Tamiro already resumed or ended the session.
+    let reblockAt = deepFocusDefaults?.double(forKey: reblockAtKey) ?? 0
+    let unblockAt = deepFocusDefaults?.double(forKey: unblockAtKey) ?? 0
+    let now = Date().timeIntervalSince1970
+    // A call arriving after the session is over must not block again.
+    if reblockAt == 0 || now < reblockAt - earlyCallToleranceSeconds || now >= unblockAt {
+      return
+    }
+
+    deepFocusDefaults?.removeObject(forKey: reblockAtKey)
+    applyShields(loadSelection())
+    writeLog("Pause ran out, blocked again")
+  }
 }

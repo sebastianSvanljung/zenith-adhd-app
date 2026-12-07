@@ -44,6 +44,15 @@ export function blockChosenApps(unblockAt) {
   return nativeDeepFocus?.blockChosenApps(unblockAt) ?? false;
 }
 
+/**
+ * Opens the apps for a pause. iOS blocks them again at reblockAt and unblocks them for good at
+ * unblockAt, even if Tamiro is closed. Resume with blockChosenApps. Returns false when nothing
+ * was blocked to begin with.
+ */
+export function pauseBlocking(reblockAt, unblockAt) {
+  return nativeDeepFocus?.pauseBlocking(reblockAt, unblockAt) ?? false;
+}
+
 export function unblockApps() {
   nativeDeepFocus?.unblockApps();
 }
