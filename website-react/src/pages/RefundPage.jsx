@@ -29,7 +29,7 @@ export default function RefundPage() {
             <hr className="legal-divider" />
 
             <h2>Paid but seeing Free?</h2>
-            <p>In the app, go to Settings → Manage Subscription to confirm Apple still shows you as subscribed. If it does but the app still shows Free, that's a sync issue on our end — contact us and we'll re-link it, no refund needed.</p>
+            <p>Check your iPhone's Settings → Profile → Subscriptions. If Apple shows you as subscribed but the app still shows Free, tap Restore purchases in the app. If that doesn't help, contact us and we'll re-link it, no refund needed.</p>
 
             <hr className="legal-divider" />
 

@@ -83,7 +83,7 @@ describe("History", () => {
 
     expect(screen.queryByRole("button", { name: "Export CSV" })).toBeNull();
     await fireEvent.press(screen.getByText("PRO keeps 90 days and adds CSV export"));
-    expect(navigation.navigate).toHaveBeenCalledWith("Settings");
+    expect(navigation.navigate).toHaveBeenCalledWith("Plan", { plan: "PRO" });
   });
 
   it("says which window is empty, so an older history doesn't look deleted", async () => {

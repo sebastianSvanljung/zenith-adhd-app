@@ -239,7 +239,7 @@ export default function ArchivesScreen({ navigation }) {
             )}
 
             {!isPro && (
-              <TouchableOpacity onPress={() => navigation.navigate("Settings")} accessibilityRole="button">
+              <TouchableOpacity onPress={() => navigation.navigate("Plan", { plan: "PRO" })} accessibilityRole="button">
                 <SectionCard>
                   <View style={styles.proRow}>
                     <Text style={styles.proText}>PRO keeps {PLAN_LIMITS.historyDays.PRO} days and adds CSV export</Text>

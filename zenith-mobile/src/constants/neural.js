@@ -11,12 +11,17 @@ export const NEURAL_WINDOWS = {
   1:    { mult: 1.0,  label: "Standard",   color: "rgba(255,255,255,0.6)", isRedzone: false },
 };
 
-// The three windows as Settings and the tour describe them. Hours are in the 24 hour clock.
+// The three windows as the Neural Clock screen and the tour describe them. Hours are in the 24 hour clock.
 export const NEURAL_CLOCK_ROWS = [
   { time: "12AM to 5AM",  name: "Red Zone",   effect: "Half rewards", color: WINDOW_COLORS.redZone,    fromHour: 0,  toHour: 5  },
-  { time: "8 to 11AM",    name: "Peak",       effect: "1.25x XP",     color: WINDOW_COLORS.peak,       fromHour: 8,  toHour: 11 },
+  { time: "8AM to 11AM",  name: "Peak",       effect: "1.25x XP",     color: WINDOW_COLORS.peak,       fromHour: 8,  toHour: 11 },
   { time: "10PM to 12AM", name: "Hyperfocus", effect: "1.5x XP",      color: WINDOW_COLORS.hyperfocus, fromHour: 22, toHour: 24 },
 ];
+
+/** The window an hour of the day falls in, or null between windows. */
+export function clockRowAt(hour) {
+  return NEURAL_CLOCK_ROWS.find(row => hour >= row.fromHour && hour < row.toHour) ?? null;
+}
 
 export function getNeuralWindowForMult(mult) {
   return NEURAL_WINDOWS[Number(mult)] ?? NEURAL_WINDOWS[1];

@@ -21,6 +21,8 @@ const ELITE_ROWS = [
   { glyph: "shield",    name: "Instant Streak Shield refill",             detail: "a used shield comes straight back" },
 ];
 
+export const PLAN_ROWS = { PRO: PRO_ROWS, ELITE: ELITE_ROWS };
+
 // From PRO, only what changes is listed, so CSV export is not.
 const UPGRADE_DETAILS = {
   history:   `was ${historyDays.PRO} days`,

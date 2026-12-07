@@ -59,7 +59,7 @@ describe("Insights", () => {
     const navigation = await openInsights();
     await fireEvent.press(screen.getByText(/^ELITE adds 90 days/));
 
-    expect(navigation.navigate).toHaveBeenCalledWith("Settings");
+    expect(navigation.navigate).toHaveBeenCalledWith("Plan", { plan: "ELITE" });
     expect(screen.queryByText("See all counts")).toBeNull();
   });
 

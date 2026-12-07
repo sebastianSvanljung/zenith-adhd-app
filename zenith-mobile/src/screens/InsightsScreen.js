@@ -240,7 +240,7 @@ export default function InsightsScreen({ navigation }) {
           </Text>
           <TouchableOpacity
             style={[styles.upgradeButton, { borderColor: activeAccentColor }]}
-            onPress={() => navigation.navigate("Settings")}
+            onPress={() => navigation.navigate("Plan", { plan: "PRO" })}
             accessibilityRole="button"
             accessibilityLabel="Upgrade"
           >
@@ -329,7 +329,7 @@ export default function InsightsScreen({ navigation }) {
         )}
 
         {!isElite && (
-          <TouchableOpacity onPress={() => navigation.navigate("Settings")} accessibilityRole="button">
+          <TouchableOpacity onPress={() => navigation.navigate("Plan", { plan: "ELITE" })} accessibilityRole="button">
             <SectionCard>
               <View style={styles.eliteRow}>
                 <Text style={styles.eliteText}>

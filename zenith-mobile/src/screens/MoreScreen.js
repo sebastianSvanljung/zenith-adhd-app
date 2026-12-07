@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Share } from "react-native";
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, SafeAreaView, Share } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import ScreenHeader from "../components/ScreenHeader";
@@ -8,6 +8,8 @@ import SoftGlow from "../components/SoftGlow";
 import { useUser } from "../context/UserContext";
 import { useTheme } from "../context/ThemeContext";
 import { fetchInviteCode } from "../services/api";
+import { useNow } from "../hooks/useNow";
+import { clockRowAt } from "../constants/neural";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 import { RADIUS, SURFACE } from "../constants/layout";
@@ -16,6 +18,8 @@ export default function MoreScreen({ navigation }) {
   const { achievementsUnseen, releaseNotesUnseen, user, refreshToken } = useUser() || {};
   const { accentColor } = useTheme() || {};
   const isProPlus = (user?.account_tier ?? 0) >= 1;
+  const clockRow = clockRowAt(useNow().getHours());
+  const planName = user?.role === "PRO" || user?.role === "ELITE" ? user.role : "Free";
 
   // Separate from FriendsScreen's own share (that one hands a raw code to
   // someone who already has the app). This one is for someone who doesn't —
@@ -51,6 +55,7 @@ export default function MoreScreen({ navigation }) {
         { key: "Awards",      label: "Achievements",  icon: "trophy-outline",    badge: achievementsUnseen },
         { key: "Insights",    label: "Insights",      icon: "analytics-outline", badge: false, proOnly: true },
         { key: "History",     label: "History",       icon: "time-outline",      badge: false },
+        { key: "NeuralClock", label: "Neural Clock",  icon: "partly-sunny-outline", badge: false, detail: clockRow && `${clockRow.name} now`, dotColor: clockRow?.color },
       ],
     },
     {
@@ -59,6 +64,7 @@ export default function MoreScreen({ navigation }) {
       rows: [
         { key: "InviteFriend", label: "Invite a Friend", icon: "paper-plane-outline", badge: false, onPress: handleInviteFriend },
         { key: "ReleaseNotes", label: "Release Notes",   icon: "newspaper-outline",   badge: releaseNotesUnseen },
+        { key: "Plan",         label: "Your plan",       icon: "diamond-outline",     badge: false, detail: planName },
         { key: "Settings",     label: "Settings",        icon: "settings-outline",   badge: false },
       ],
     },
@@ -67,7 +73,7 @@ export default function MoreScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.root}>
       <ScreenHeader title="More" />
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         {groups.map((group, groupIndex) => (
           <View key={groupIndex} style={styles.group}>
             {group.label && (
@@ -90,7 +96,7 @@ export default function MoreScreen({ navigation }) {
                   }}
                   activeOpacity={0.75}
                   accessibilityRole="button"
-                  accessibilityLabel={row.badge ? `${row.label}, new items` : row.label}
+                  accessibilityLabel={[row.label, row.detail, row.badge && "new items"].filter(Boolean).join(", ")}
                 >
                   <View style={styles.rowLeft}>
                     <Ionicons name={/** @type {import("../types").IoniconName} */ (row.icon)} size={20} color={accentColor || COLORS.accent} />
@@ -102,6 +108,8 @@ export default function MoreScreen({ navigation }) {
                     )}
                   </View>
                   <View style={styles.rowRight}>
+                    {row.dotColor && <View style={[styles.dot, { backgroundColor: row.dotColor }]} />}
+                    {row.detail && <Text style={styles.rowDetail}>{row.detail}</Text>}
                     {row.badge && <View style={[styles.dot, { backgroundColor: accentColor || COLORS.accent }]} />}
                     <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.8)" />
                   </View>
@@ -110,14 +118,14 @@ export default function MoreScreen({ navigation }) {
             </View>
           </View>
         ))}
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   root:    { flex: 1, backgroundColor: "transparent" },
-  content: { padding: 16, gap: 8 },
+  content: { padding: 16, paddingBottom: 32, gap: 8 },
 
   group:      { gap: 0 },
   // The same small section label Shop uses.
@@ -156,5 +164,6 @@ const styles = StyleSheet.create({
   },
   rowRight: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowLabel: { color: COLORS.text, fontSize: 15, fontFamily: FONTS.semiBold },
+  rowDetail: { color: COLORS.white, fontSize: 12, fontFamily: FONTS.semiBold },
   dot:      { width: 8, height: 8, borderRadius: 4 },
 });

@@ -29,6 +29,23 @@ describe("MoreScreen", () => {
     expect(navigation.navigate).toHaveBeenCalledWith("Settings");
   });
 
+  it("opens Your plan, which says which plan you are on", async () => {
+    const navigation = { navigate: jest.fn() };
+    await render(<MoreScreen navigation={navigation} />);
+
+    await fireEvent.press(screen.getByLabelText("Your plan, Free"));
+
+    expect(navigation.navigate).toHaveBeenCalledWith("Plan");
+  });
+
+  it("shows the current clock window on the Neural Clock row", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 7, 9, 30) });
+    await render(<MoreScreen navigation={{ navigate: jest.fn() }} />);
+
+    expect(screen.getByLabelText("Neural Clock, Peak now")).toBeTruthy();
+    jest.useRealTimers();
+  });
+
   it("has no developer section", async () => {
     await render(<MoreScreen navigation={{ navigate: jest.fn() }} />);
 

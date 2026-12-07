@@ -11,9 +11,11 @@ const T_PATH = "M85 0H475A85 85 0 0 1 475 170H365V415A85 85 0 0 1 195 415V170H85
 export const LAUNCH_MARK_WIDTH  = 120;
 export const LAUNCH_MARK_HEIGHT = 107;
 
-function TShape({ color }) {
+/** The T on its own, still, at any width. @param {{ color: string, width?: number }} props */
+export function TShape({ color, width = LAUNCH_MARK_WIDTH }) {
+  const height = Math.round(width * LAUNCH_MARK_HEIGHT / LAUNCH_MARK_WIDTH);
   return (
-    <Svg width={LAUNCH_MARK_WIDTH} height={LAUNCH_MARK_HEIGHT} viewBox="0 0 560 500">
+    <Svg width={width} height={height} viewBox="0 0 560 500">
       <Path d={T_PATH} fill={color} />
     </Svg>
   );

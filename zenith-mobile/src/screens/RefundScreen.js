@@ -15,7 +15,7 @@ export default function RefundScreen({ navigation }) {
         </Section>
 
         <Section title="Paid but seeing Free?">
-          <Text style={styles.body}>Go to Settings → Manage Subscription to confirm Apple still shows you as subscribed. If it does but the app still shows Free, that's a sync issue on our end — contact us and we'll re-link it, no refund needed.</Text>
+          <Text style={styles.body}>Check your iPhone's Settings → [your name] → Subscriptions. If Apple shows you as subscribed but the app still shows Free, tap Restore purchases under More → Your plan. If that doesn't help, contact us and we'll re-link it, no refund needed.</Text>
         </Section>
 
         <Section title="Requesting a refund">
