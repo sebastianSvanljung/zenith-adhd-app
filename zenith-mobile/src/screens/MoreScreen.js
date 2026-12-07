@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 8 },
 
   group:      { gap: 0 },
-  // The same small section label History, Insights and Shop use.
+  // The same small section label Shop uses.
   groupLabel: {
     color:         "#ffffff",
     fontSize:      12,
