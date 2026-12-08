@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View, Text, TouchableOpacity, StyleSheet,
-  SafeAreaView, AppState, ActivityIndicator, Animated, Easing,
+  SafeAreaView, ActivityIndicator, Animated, Easing,
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import { COLORS, SKILL_COLORS, WINDOW_COLORS } from "../constants/colors";
@@ -10,6 +10,7 @@ import { useTheme } from "../context/ThemeContext";
 import { useTasks } from "../context/TaskContext";
 import { useUser } from "../context/UserContext";
 import { useReducedMotion } from "../hooks/useReducedMotion";
+import { useCountdown } from "../hooks/useCountdown";
 import RewardCeremony from "../components/RewardCeremony";
 import RewardWash from "../components/RewardWash";
 import SkillIcon from "../components/SkillIcon";
@@ -75,64 +76,22 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
   const pauseSecondsUsed = Number(contract.pause_seconds_used || 0);
   const pauseSecondsRemaining = Math.max(0, maxPauseSeconds - pauseSecondsUsed);
 
-  const getInitial = () => {
-    const deadlineMs  = contract.deadline   ? Date.parse(contract.deadline)   : null;
-    const serverNowMs = contract.server_now ? Date.parse(contract.server_now) : null;
-    if (deadlineMs && serverNowMs && !isNaN(deadlineMs) && !isNaN(serverNowMs)) {
-      return Math.max(0, Math.ceil((deadlineMs - serverNowMs) / 1000));
-    }
-    return totalSeconds;
-  };
+  const timeLeft = useCountdown({
+    deadline: contract.deadline,
+    pausedAt: contract.paused_at,
+    fallbackSeconds: totalSeconds,
+    onFinished: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+  });
 
-  const getInitialPauseTimeLeft = () => {
-    if (!contract.paused_at) return pauseSecondsRemaining;
-    const pausedAtMs = Date.parse(contract.paused_at);
-    if (isNaN(pausedAtMs)) return pauseSecondsRemaining;
-    const elapsed = Math.floor((Date.now() - pausedAtMs) / 1000);
-    return Math.max(0, pauseSecondsRemaining - elapsed);
-  };
+  const pausedAtMs = Date.parse(contract.paused_at);
+  const pauseTimeLeft = useCountdown({
+    deadline: Number.isNaN(pausedAtMs) ? undefined : new Date(pausedAtMs + pauseSecondsRemaining * 1000).toISOString(),
+    fallbackSeconds: pauseSecondsRemaining,
+  });
 
-  const [timeLeft,      setTimeLeft]      = useState(getInitial);
   const [confirmDrop,   setConfirmDrop]   = useState(false);
   const neural = getNeuralWindowForContract(contract);
   const [pauseBusy,     setPauseBusy]     = useState(false);
-  const [pauseTimeLeft, setPauseTimeLeft] = useState(getInitialPauseTimeLeft);
-
-  // Tick every second
-  useEffect(() => {
-    if (isPaused || timeLeft <= 0) return;
-    const tick = setTimeout(() => {
-      setTimeLeft(prev => {
-        const next = Math.max(0, prev - 1);
-        if (next === 0) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        return next;
-      });
-    }, 1000);
-    return () => clearTimeout(tick);
-  }, [timeLeft, isPaused]);
-
-  // Re-sync to absolute deadline when app returns to foreground
-  useEffect(() => {
-    if (isPaused) return;
-    const deadlineMs = contract.deadline ? Date.parse(contract.deadline) : null;
-    if (!deadlineMs) return;
-    const sub = AppState.addEventListener("change", state => {
-      if (state === "active") {
-        setTimeLeft(Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000)));
-      }
-    });
-    return () => sub.remove();
-  }, [contract.deadline, isPaused]);
-
-  // Resuming a paused session pushes contract.deadline forward without this
-  // component remounting (same key), so timeLeft needs its own re-sync here
-  // rather than relying on the tick or the AppState effects above.
-  useEffect(() => {
-    if (isPaused) return;
-    const deadlineMs = contract.deadline ? Date.parse(contract.deadline) : null;
-    if (!deadlineMs) return;
-    setTimeLeft(Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000)));
-  }, [contract.deadline]);
 
   const handlePauseToggle = useCallback(async () => {
     if (pauseBusy) return;
@@ -149,36 +108,10 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
     }
   }, [isPaused, onPause, onResume, contract.id, pauseBusy]);
 
-  // Re-sync the pause countdown whenever a fresh pause begins (paused_at
-  // changes from null to a real timestamp), so it starts from the correct
-  // remaining allowance rather than the full budget every time.
+  // The allowance is a timed break: when it runs out the session resumes by itself.
   useEffect(() => {
-    if (!contract.paused_at) return;
-    setPauseTimeLeft(getInitialPauseTimeLeft());
-  }, [contract.paused_at]);
-
-  // Ticks the pause allowance down while paused. Reaching zero auto-resumes
-  // the session rather than waiting on a manual tap — the allowance is a
-  // timed break, not an indefinite hold. Resuming early by tapping the
-  // button is still possible at any point before this fires.
-  useEffect(() => {
-    if (!isPaused) return;
-    if (pauseTimeLeft <= 0) {
-      handlePauseToggle();
-      return;
-    }
-    const tick = setTimeout(() => setPauseTimeLeft(prev => Math.max(0, prev - 1)), 1000);
-    return () => clearTimeout(tick);
+    if (isPaused && pauseTimeLeft <= 0) handlePauseToggle();
   }, [isPaused, pauseTimeLeft, handlePauseToggle]);
-
-  // Re-sync the pause countdown when the app returns to foreground while paused.
-  useEffect(() => {
-    if (!isPaused) return;
-    const sub = AppState.addEventListener("change", state => {
-      if (state === "active") setPauseTimeLeft(getInitialPauseTimeLeft());
-    });
-    return () => sub.remove();
-  }, [isPaused, contract.paused_at]);
 
   const handleAbort = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
