@@ -16,7 +16,6 @@ const PROBLEMS = {
 };
 
 const ROW_SKY = "#0a0f2c";
-const LINK = "#a5ebe8";
 
 const ROW_BANDS = [
   { id: "purple", color: "#574b90", x: 0.18, y: -0.05, width: 0.80, height: 1.6, tilt: -6,  peak: 0.9, driftMs: 11000 },
@@ -96,5 +95,5 @@ const styles = StyleSheet.create({
   titleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
   title:     { color: COLORS.white, fontSize: 15, fontFamily: FONTS.bold },
   detail:    { color: COLORS.textSoft, fontSize: 12, fontFamily: FONTS.regular },
-  action:    { color: LINK, fontFamily: FONTS.bold },
+  action:    { color: COLORS.deepFocusLink, fontFamily: FONTS.bold },
 });

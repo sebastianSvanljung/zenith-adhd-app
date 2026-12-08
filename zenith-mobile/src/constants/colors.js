@@ -21,6 +21,7 @@ export const COLORS = {
   onAccent:   "#030712",
   white:      "#ffffff",
   textSoft:   "rgba(255,255,255,0.8)",
+  deepFocusLink: "#a5ebe8",
   // The streak flame and the Streak Shield, used by the Dashboard, the stat bar and
   // the streak celebrations.
   streak:     "#fb923c",

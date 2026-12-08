@@ -4,7 +4,7 @@ import * as Haptics from "expo-haptics";
 import { COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
 
-const LEGAL_LINKS = [
+export const LEGAL_LINKS = [
   { label: "Terms of Use",   screen: "Terms" },
   { label: "Privacy Policy", screen: "Privacy" },
   { label: "Refund Policy",  screen: "Refund" },

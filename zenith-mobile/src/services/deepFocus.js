@@ -82,11 +82,6 @@ export function watchForExpiredBlocks() {
   return () => subscription.remove();
 }
 
-/** Temporary, for the trial card. Oldest first: [{ at: milliseconds, event: string }] */
-export function getMonitorLog() {
-  return nativeDeepFocus?.monitorLog() ?? [];
-}
-
 /** "3 apps, 1 category". Kinds with nothing chosen are left out. */
 export function describeSelection({ apps, categories, websites }) {
   const parts = [
