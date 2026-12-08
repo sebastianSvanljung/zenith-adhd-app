@@ -98,6 +98,23 @@ export default function SettingsScreen({ navigation }) {
           <Text style={styles.deleteDetail}>Removes your progress, credits and history for good.</Text>
         </TouchableOpacity>
 
+        {__DEV__ && (
+          <View style={styles.listCard}>
+            {[{ label: "Debug: finished session", everything: false }, { label: "Debug: finished session with loot", everything: true }].map(({ label, everything }, rowIndex) => (
+              <TouchableOpacity
+                key={label}
+                style={[styles.listRow, rowIndex > 0 && styles.divided]}
+                onPress={() => navigation.navigate("RewardDebug", { everything })}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+              >
+                <Text style={styles.rowText}>{label}</Text>
+                <Ionicons name="chevron-forward" size={16} color={COLORS.textMuted} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+
         <View style={styles.versionBadge}>
           <Text style={styles.versionText}>v{Constants.expoConfig?.version ?? "1.8.0"}</Text>
         </View>

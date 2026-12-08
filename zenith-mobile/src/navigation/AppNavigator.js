@@ -15,6 +15,7 @@ import ShopScreen           from "../screens/ShopScreen";
 import ArchivesScreen       from "../screens/ArchivesScreen";
 import SettingsScreen       from "../screens/SettingsScreen";
 import SessionScreen        from "../screens/SessionScreen";
+import RewardDebugScreen    from "../screens/RewardDebugScreen";
 import AchievementsScreen   from "../screens/AchievementsScreen";
 import MoreScreen           from "../screens/MoreScreen";
 import LeaderboardScreen    from "../screens/LeaderboardScreen";
@@ -261,6 +262,7 @@ function RootStack() {
         <SocialProvider>
           <Stack.Navigator id={undefined} screenOptions={stackOpts}>
             <Stack.Screen name="Tabs"           component={AppTabs} />
+            {__DEV__ && <Stack.Screen name="RewardDebug" component={RewardDebugScreen} />}
           </Stack.Navigator>
         </SocialProvider>
       </ScheduledSessionProvider>
