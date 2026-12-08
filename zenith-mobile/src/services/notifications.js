@@ -41,11 +41,13 @@ export async function registerPushToken(clerkJwt) {
   }
 }
 
-const sessionCompleteNotificationIds = new Map();
+// Named after the task, so it can still be found after the app has been restarted.
+const SESSION_PREFIX = 'session-complete-';
 
 export async function scheduleSessionCompleteNotification(taskId, deadline) {
   try {
-    const identifier = await Notifications.scheduleNotificationAsync({
+    await Notifications.scheduleNotificationAsync({
+      identifier: `${SESSION_PREFIX}${taskId}`,
       content: {
         title: 'Session complete',
         body: 'Your reward is waiting. Collect it within 30 minutes.',
@@ -56,25 +58,25 @@ export async function scheduleSessionCompleteNotification(taskId, deadline) {
         date: new Date(deadline),
       },
     });
-    sessionCompleteNotificationIds.set(String(taskId), identifier);
   } catch {
     // Best-effort -- a scheduling failure shouldn't block starting the session
   }
 }
 
 export async function cancelSessionCompleteNotification(taskId) {
-  const identifier = sessionCompleteNotificationIds.get(String(taskId));
-  if (!identifier) return;
-  sessionCompleteNotificationIds.delete(String(taskId));
   try {
-    await Notifications.cancelScheduledNotificationAsync(identifier);
+    await Notifications.cancelScheduledNotificationAsync(`${SESSION_PREFIX}${taskId}`);
   } catch {
     // Already fired or already cancelled -- fine either way
   }
 }
 
 export async function scheduleNotifications() {
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  // Clear old reminders so they don't stack up, but never a running session's notification.
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(scheduled
+    .filter(({ identifier }) => !identifier.startsWith(SESSION_PREFIX))
+    .map(({ identifier }) => Notifications.cancelScheduledNotificationAsync(identifier)));
 
   // 9 AM — daily challenge prompt
   await Notifications.scheduleNotificationAsync({
