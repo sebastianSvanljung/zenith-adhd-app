@@ -30,8 +30,8 @@ const LOOT_SOUND_SOURCE = {
 const SUSPENSE_MS = { junk: 200, uncommon: 250, rare: 450, epic: 650, legendary: 850, mythic: 1090 };
 // Two quiet taps while the sealed Mythic box builds, in ms from the start of the wait.
 const MYTHIC_BUILD_TAPS_MS = [350, 750];
-const EMBLEM_SIZE = { junk: 64,  uncommon: 72,  rare: 84,  epic: 96,  legendary: 104,  mythic: 112 };
-const STAGE_PADDING = 32;       // room around the gift for the glow and sparks
+const EMBLEM_SIZE = { junk: 48,  uncommon: 54,  rare: 62,  epic: 70,  legendary: 76,  mythic: 82 };
+const STAGE_PADDING = 20;       // room around the gift for the glow and sparks
 const QUIET_STAGE_PADDING = 8;  // a drop with no glow or sparks needs almost none, which keeps the card short
 const GIFT_SCALE = 0.95;        // the gift fills nearly all of its box; the icon glyph already has a margin
 const SETTLE_MS = 250;    // pause after the flip before the reward screen moves on

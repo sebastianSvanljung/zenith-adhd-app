@@ -7,6 +7,7 @@ import { CEREMONY_TIMING } from "../constants/rewardCeremony";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import Arrival from "./Arrival";
 import SkillProgress from "./SkillProgress";
+import UnlockedMedals from "./UnlockedMedals";
 
 const PANEL_FADE_MS = 200;
 const SKILL_ROW_HEIGHT = 30;   // reserved up front, so the rows below never shift when the bar mounts
@@ -20,8 +21,7 @@ const SKILL_ROW_HEIGHT = 30;   // reserved up front, so the rows below never shi
 // fourth so a long list never drags).
 //
 // onDone fires once, when the last row is in. `skipped` shows everything at once.
-// `children` sit at the bottom of the panel, below a hairline, for the reflection row.
-export default function RewardLedger({ rows, skillName, skillColor, skillProgress, skipped, onDone, children }) {
+export default function RewardLedger({ rows, skillName, skillColor, skillProgress, skipped, onDone }) {
   const reduceMotion = useReducedMotion();
   const showAtOnce = reduceMotion || skipped;
 
@@ -89,15 +89,14 @@ export default function RewardLedger({ rows, skillName, skillColor, skillProgres
           duration={CEREMONY_TIMING.ledgerRowMs}
           style={[styles.row, (hasSkillRow || index > 0) && styles.rowDivider]}
         >
-          <View style={styles.rowText}>
-            <Text style={styles.label}>{row.label}</Text>
-            {row.detail ? <Text style={styles.detail}>{row.detail}</Text> : null}
-          </View>
-          {row.value ? <Text style={styles.value}>{row.value}</Text> : null}
+          {row.kind === "achievements" ? <UnlockedMedals awards={row.awards} /> : (
+            <>
+              <Text style={styles.label}>{row.label}</Text>
+              <Text style={styles.value}>{row.value}</Text>
+            </>
+          )}
         </Arrival>
       ))}
-
-      {children ? <View style={[styles.footerSlot, (hasSkillRow || otherRows.length > 0) && styles.rowDivider]}>{children}</View> : null}
     </Arrival>
   );
 }
@@ -121,14 +120,12 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   rowDivider: { borderTopWidth: 1, borderTopColor: SURFACE.divider },
-  rowText:    { flex: 1, gap: 2 },
   label: {
+    flex:          1,
     fontFamily:    FONTS.monoBold,
     fontSize:      11,
     letterSpacing: 1.6,
     color:         "rgba(255,255,255,0.8)",
   },
-  detail: { fontFamily: FONTS.bold, fontSize: 14, color: COLORS.text },
   value:  { fontFamily: FONTS.monoBold, fontSize: 14, color: COLORS.gold },
-  footerSlot: { paddingVertical: 12 },
 });

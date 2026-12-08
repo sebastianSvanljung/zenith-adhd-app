@@ -94,7 +94,7 @@ describe("buildLedgerRows", () => {
       achievements_unlocked: [{ key: "first_blood", title: "First Blood", credits: 30 }],
     });
     expect(rows.map(row => row.key)).toEqual([
-      "skill", "credits", "streak", "comeback", "level-milestone", "focus-600", "achievement-first_blood",
+      "skill", "achievements", "credits", "streak", "comeback", "level-milestone", "focus-600",
     ]);
   });
 
@@ -123,12 +123,10 @@ describe("buildLedgerRows", () => {
     expect(milestoneRow.value).toContain("+250");
   });
 
-  it("keeps an achievement's title and leaves its credit value empty when it pays none", () => {
-    const rows = buildLedgerRows({
-      reward: 100,
-      achievements_unlocked: [{ key: "early_bird", title: "Early Bird", credits: 0 }],
-    });
-    expect(rows[0]).toMatchObject({ detail: "Early Bird", value: null });
+  it("gathers every unlocked achievement into one row of medals", () => {
+    const awards = [{ key: "sessions_50", title: "Locked In" }, { key: "streak_7", title: "Heating Up" }];
+    const rows = buildLedgerRows({ reward: 100, achievements_unlocked: awards });
+    expect(rows).toEqual([{ key: "achievements", kind: "achievements", awards }]);
   });
 });
 

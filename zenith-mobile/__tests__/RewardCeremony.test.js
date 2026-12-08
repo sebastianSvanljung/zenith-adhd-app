@@ -18,6 +18,11 @@ jest.mock("react-native-svg", () => {
   const Nothing = () => null;
   return { __esModule: true, default: Nothing, Defs: Nothing, RadialGradient: Nothing, Stop: Nothing, Circle: Nothing, Rect: Nothing };
 });
+jest.mock("../src/context/ThemeContext", () => ({ useTheme: () => ({ accentColor: "#7fd2cf" }) }));
+jest.mock("../src/components/AchievementMedallion", () => {
+  const { Text } = require("react-native");
+  return { __esModule: true, default: ({ achievementKey, accentColor }) => <Text>{`medal ${achievementKey} ${accentColor}`}</Text> };
+});
 jest.mock("../src/components/ReflectionRow", () => {
   const { Text } = require("react-native");
   return { __esModule: true, default: () => <Text>reflection row</Text> };
@@ -92,6 +97,17 @@ describe("RewardCeremony", () => {
     expect(onComplete).toHaveBeenCalledWith(7);
     expect(screen.getByLabelText("240 XP")).toBeTruthy();
     expect(screen.queryByLabelText("Collect reward")).toBeNull();
+  });
+
+  it("takes the skill seal away so the XP never sits on top of it", async () => {
+    await renderCeremony({ onComplete: jest.fn().mockResolvedValue(PLAIN_RESULT) });
+    const seal = () => screen.queryByTestId("reward-seal", { includeHiddenElements: true });
+    expect(seal()).toBeTruthy();
+
+    await collect();
+
+    expect(await screen.findByLabelText("240 XP")).toBeTruthy();
+    expect(seal()).toBeNull();
   });
 
   it("does not collect twice when the button is pressed again while the server is answering", async () => {
@@ -194,8 +210,41 @@ describe("RewardCeremony", () => {
     });
   });
 
+  it("shows each unlocked achievement as its own medal, in the colour the Awards screen gives it", async () => {
+    const onComplete = jest.fn().mockResolvedValue({
+      ...PLAIN_RESULT,
+      achievements_unlocked: [
+        { key: "sessions_50", title: "Locked In", category: "Sessions", lootRarity: "Rare" },
+        { key: "peak_10", title: "Early Edge", category: "Rhythm", lootRarity: "Uncommon" },
+      ],
+    });
+    await renderCeremony({ onComplete });
+
+    await collect();
+
+    expect(await screen.findByText("medal sessions_50 #7fd2cf")).toBeTruthy();
+    expect(screen.getByText("medal peak_10 #f5c518")).toBeTruthy();
+    expect(screen.getByText("Locked In")).toBeTruthy();
+    expect(screen.getByLabelText("Achievement unlocked, Early Edge")).toBeTruthy();
+  });
+
   describe("with a loot drop", () => {
     const RESULT_WITH_DROP = { ...PLAIN_RESULT, drop: { rarity: "Epic", credits_earned: 400 } };
+
+    it("opens the drop before the ledger and the rating are added below it", async () => {
+      await renderCeremony({ onComplete: jest.fn().mockResolvedValue(RESULT_WITH_DROP) });
+
+      await collect();
+      await screen.findByText("drop skipSuspense=false");
+
+      expect(screen.queryByText("CREDITS")).toBeNull();
+      expect(screen.queryByText("reflection row")).toBeNull();
+
+      await act(async () => { mockDropProps.onDone(); });
+
+      expect(await screen.findByText("CREDITS")).toBeTruthy();
+      expect(await screen.findByText("reflection row")).toBeTruthy();
+    });
 
     it("holds Continue back until the drop has finished, and shows Skip meanwhile", async () => {
       await renderCeremony({ onComplete: jest.fn().mockResolvedValue(RESULT_WITH_DROP) });
@@ -207,7 +256,7 @@ describe("RewardCeremony", () => {
       expect(screen.queryByLabelText("Continue")).toBeNull();
 
       await act(async () => { mockDropProps.onDone(); });
-      expect(screen.getByLabelText("Continue")).toBeTruthy();
+      expect(await screen.findByLabelText("Continue")).toBeTruthy();
       expect(screen.queryByLabelText("Skip animation")).toBeNull();
     });
 

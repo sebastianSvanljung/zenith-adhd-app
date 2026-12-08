@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import {
   View, Text, TouchableOpacity, ScrollView, StyleSheet, Animated, Easing,
   ActivityIndicator, AccessibilityInfo, findNodeHandle, useWindowDimensions,
@@ -30,9 +30,12 @@ const BLOOM_SIZE = 340;
 // Of the screen's height, above the title block. With the button right under the
 // ring, the whole group is about 400 pt tall. Measured on a real phone, 19% put the
 // group's centre at 45% of the screen with a third of it empty below, so 24% puts
-// the centre at 50%. After the reveal the ledger may scroll a little on a shorter
-// phone, since the group now starts lower.
+// the centre at 50%.
 const TOP_PADDING_SHARE = 0.24;
+// Once the result is in the group moves up to make room, further when there is loot.
+const REVEAL_TOP_SHARE = { withDrop: 0.04, withoutDrop: 0.09 };
+const REVEAL_HERO_HEIGHT = { withDrop: 96, withoutDrop: 150 };
+const MOVE_UP_MS = 300;
 const BUTTON_HEIGHT = 56;
 const COLUMN_MAX_WIDTH = 420;
 
@@ -188,6 +191,7 @@ export default function RewardCeremony({ contract, skillColor, onComplete, onFin
   const [isFinishing, setIsFinishing] = useState(false);
   const [finished,    setFinished]    = useState({ xp: false, ledger: false, drop: false });
   const [flashColor,  setFlashColor]  = useState(null);
+  const [sealGone,    setSealGone]    = useState(false);
 
   const duration     = Number(contract.duration_minutes || 30);
   const skillName    = result?.skill_name || contract.skill_name || "General";
@@ -204,9 +208,13 @@ export default function RewardCeremony({ contract, skillColor, onComplete, onFin
   const hasLedger  = ledgerRows.length > 0;
   const hasDrop    = Boolean(result?.drop?.rarity);
 
-  const xpAndLedgerDone = finished.xp && (finished.ledger || !hasLedger);
-  const showDrop = phase === "revealing" && hasDrop && xpAndLedgerDone;
-  const isDone   = phase === "revealing" && xpAndLedgerDone && (!hasDrop || finished.drop);
+  // XP, then the drop, then the ledger, then the rating: each is added below the last,
+  // so nothing that has appeared is pushed out of place.
+  const dropSettled = !hasDrop || finished.drop;
+  const showDrop   = phase === "revealing" && hasDrop && finished.xp;
+  const showLedger = phase === "revealing" && hasLedger && finished.xp && dropSettled;
+  const isDone     = phase === "revealing" && finished.xp && dropSettled && (finished.ledger || !hasLedger);
+  const revealLayout = hasDrop ? "withDrop" : "withoutDrop";
 
   const markFinished = useCallback((stepName) => {
     setFinished(previous => (previous[stepName] ? previous : { ...previous, [stepName]: true }));
@@ -227,6 +235,7 @@ export default function RewardCeremony({ contract, skillColor, onComplete, onFin
   const numberScale   = useRef(new Animated.Value(0.92)).current;
   const spotlight     = useRef(new Animated.Value(1)).current;
   const skyFlash      = useRef(new Animated.Value(0)).current;
+  const glide         = useRef(new Animated.Value(0)).current;
 
   const scrollRef   = useRef(null);
   const continueRef = useRef(null);
@@ -277,13 +286,15 @@ export default function RewardCeremony({ contract, skillColor, onComplete, onFin
       numberScale.setValue(1);
       bloomOpacity.setValue(BLOOM_UNDER_REDUCED_MOTION);
       bloomScale.setValue(1);
+      setSealGone(true);
       return;
     }
 
+    Animated.timing(sealOpacity, { toValue: 0, duration: SEAL_FADE_MS, useNativeDriver: true })
+      .start(() => setSealGone(true));
     releaseRing.setValue(0);
     Animated.parallel([
       Animated.timing(releaseRing,   { toValue: 1, duration: CEREMONY_TIMING.releaseRingMs, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(sealOpacity,   { toValue: 0, duration: SEAL_FADE_MS, useNativeDriver: true }),
       Animated.timing(numberOpacity, { toValue: 1, duration: NUMBER_FADE_MS, useNativeDriver: true }),
       Animated.timing(numberScale,   { toValue: 1, duration: NUMBER_FADE_MS, useNativeDriver: true }),
       Animated.timing(bloomOpacity,  { toValue: BLOOM_AT_COUNT_END, duration: tier.countMs, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
@@ -291,10 +302,20 @@ export default function RewardCeremony({ contract, skillColor, onComplete, onFin
     ]).start();
   }, [phase, reduceMotion]);
 
+  // The layout moves up at once; this starts the content where it was and glides it
+  // into place. LayoutAnimation is no good here: it undoes the seal's fade.
+  useLayoutEffect(() => {
+    if (phase !== "revealing" || reduceMotion) return;
+    glide.setValue(Math.round(windowHeight * (TOP_PADDING_SHARE - REVEAL_TOP_SHARE[revealLayout])));
+    Animated.timing(glide, { toValue: 0, duration: MOVE_UP_MS, easing: Easing.inOut(Easing.ease), useNativeDriver: true }).start();
+  }, [phase]);
+
   // Skip: put every animation that is still running on its final frame.
   useEffect(() => {
     if (!skipped) return;
-    [releaseRing, sealOpacity, numberOpacity, numberScale, bloomOpacity, bloomScale].forEach(value => value.stopAnimation());
+    [releaseRing, sealOpacity, numberOpacity, numberScale, bloomOpacity, bloomScale, glide].forEach(value => value.stopAnimation());
+    glide.setValue(0);
+    setSealGone(true);
     releaseRing.setValue(1);
     sealOpacity.setValue(0);
     numberOpacity.setValue(1);
@@ -317,12 +338,12 @@ export default function RewardCeremony({ contract, skillColor, onComplete, onFin
     if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
   }, [isDone]);
 
-  // A drop is the tallest thing on the screen, so bring it into view as it appears.
+  // On a short phone the drop starts below the fold, so bring it into view as it appears.
   useEffect(() => {
     if (showDrop) setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 60);
   }, [showDrop]);
 
-  // ── Beat 5: around the drop ───────────────────────────────────────────────
+  // ── Beat 4: around the drop ───────────────────────────────────────────────
   const handleDropSuspense = (rarityKey) => {
     if (reduceMotion || !SPOTLIGHT_RARITIES.has(rarityKey)) return;
     Animated.timing(spotlight, { toValue: DIMMED_OPACITY, duration: 200, useNativeDriver: true }).start();
@@ -458,7 +479,9 @@ export default function RewardCeremony({ contract, skillColor, onComplete, onFin
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingTop: Math.round(windowHeight * TOP_PADDING_SHARE) }]}
+        contentContainerStyle={[styles.scrollContent, {
+          paddingTop: Math.round(windowHeight * (phase === "revealing" ? REVEAL_TOP_SHARE[revealLayout] : TOP_PADDING_SHARE)),
+        }]}
         showsVerticalScrollIndicator={false}
         // "handled" so the first tap on a rating isn't spent only on dismissing the
         // keyboard; the inset keeps the note field visible above the keyboard.
@@ -466,7 +489,7 @@ export default function RewardCeremony({ contract, skillColor, onComplete, onFin
         automaticallyAdjustKeyboardInsets
         onContentSizeChange={() => { if (isDoneRef.current) scrollRef.current?.scrollToEnd({ animated: true }); }}
       >
-        <Animated.View style={[styles.column, { opacity: spotlight }]}>
+        <Animated.View style={[styles.column, { opacity: spotlight, transform: [{ translateY: glide }] }]}>
           {/* ── Beat 1: the title block arrives in order ── */}
           {/* No dark panel or glow behind the text: it sits straight on the sky, with a
               soft shadow on the letters themselves for readability. */}
@@ -479,7 +502,7 @@ export default function RewardCeremony({ contract, skillColor, onComplete, onFin
             </Arrival>
           </View>
 
-          <View style={styles.hero}>
+          <View style={[styles.hero, phase === "revealing" && { height: REVEAL_HERO_HEIGHT[revealLayout] }]}>
             <Animated.View
               pointerEvents="none"
               style={[styles.bloom, { opacity: bloomOpacity, transform: [{ scale: bloomScale }] }]}
@@ -505,13 +528,16 @@ export default function RewardCeremony({ contract, skillColor, onComplete, onFin
             )}
 
             {/* The seal: a ring and the skill's icon. Decoration only; the button is the only control. */}
-            <Animated.View
-              style={[styles.seal, { borderColor: skillColor, opacity: sealOpacity, transform: [{ scale: sealScale }] }]}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              <SkillIcon skill={contract.skill_name} size={SEAL_ICON_SIZE} color={skillColor} />
-            </Animated.View>
+            {!sealGone && (
+              <Animated.View
+                testID="reward-seal"
+                style={[styles.seal, { borderColor: skillColor, opacity: sealOpacity, transform: [{ scale: sealScale }] }]}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <SkillIcon skill={contract.skill_name} size={SEAL_ICON_SIZE} color={skillColor} />
+              </Animated.View>
+            )}
 
             {phase === "revealing" && result && (
               <Animated.View style={[styles.numberHolder, { opacity: numberOpacity, transform: [{ scale: numberScale }] }]}>
@@ -551,23 +577,9 @@ export default function RewardCeremony({ contract, skillColor, onComplete, onFin
               {renderAction()}
             </Arrival>
           )}
-
-          {/* ── Beat 4: the ledger. Laid out in full the moment the result lands. ── */}
-          {phase === "revealing" && result && (hasLedger || isDone) && (
-            <RewardLedger
-              rows={ledgerRows}
-              skillName={skillName}
-              skillColor={skillColor}
-              skillProgress={result.skill_progress}
-              skipped={skipped}
-              onDone={onLedgerDone}
-            >
-              {isDone ? <ReflectionRow taskId={contract.id} skillColor={skillColor} /> : null}
-            </RewardLedger>
-          )}
         </Animated.View>
 
-        {/* ── Beat 5: the drop, on its own card so the emblem keeps its contrast ── */}
+        {/* ── Beat 4: the drop, on its own card so the emblem keeps its contrast ── */}
         {showDrop && (
           <View style={[styles.dropStage, { borderColor: RARITY_COLORS[rarityKeyOf(result.drop)] ?? RARITY_COLORS.common }]}>
             <DropReveal
@@ -577,6 +589,25 @@ export default function RewardCeremony({ contract, skillColor, onComplete, onFin
               onFlip={handleDropFlip}
               skipSuspense={skipped}
             />
+          </View>
+        )}
+
+        {/* ── Beat 5: the ledger, then the rating ── */}
+        {showLedger && (
+          <View style={styles.below}>
+            <RewardLedger
+              rows={ledgerRows}
+              skillName={skillName}
+              skillColor={skillColor}
+              skillProgress={result.skill_progress}
+              skipped={skipped}
+              onDone={onLedgerDone}
+            />
+          </View>
+        )}
+        {isDone && (
+          <View style={[styles.below, styles.ratingCard]}>
+            <ReflectionRow taskId={contract.id} skillColor={skillColor} />
           </View>
         )}
       </ScrollView>
@@ -669,12 +700,22 @@ const styles = StyleSheet.create({
   dropStage: {
     width:           "100%",
     maxWidth:        COLUMN_MAX_WIDTH,
-    marginTop:       16,
+    marginTop:       10,
     backgroundColor: COLORS.surface,
     borderWidth:     1,
     borderRadius:    RADIUS.large,
-    padding:         16,
+    padding:         10,
     alignItems:      "center",
+  },
+
+  below: { width: "100%", maxWidth: COLUMN_MAX_WIDTH, marginTop: 10 },
+  ratingCard: {
+    backgroundColor:   SURFACE.ceremony,
+    borderWidth:       1,
+    borderColor:       SURFACE.cardBorder,
+    borderRadius:      RADIUS.large,
+    paddingHorizontal: 16,
+    paddingVertical:   12,
   },
 
   // The button that waits right under the ring, before the result is in.
