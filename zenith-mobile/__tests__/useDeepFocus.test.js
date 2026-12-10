@@ -102,3 +102,23 @@ describe("forgetDeepFocus", () => {
     expect(AsyncStorage.removeItem).toHaveBeenCalledWith("zenith_deep_focus_session");
   });
 });
+
+describe("useDeepFocus during a session", () => {
+  it("reports a block iOS did not make", async () => {
+    blockChosenApps.mockReturnValue(false);
+    const { result } = await render();
+
+    expect(result.current.blockFailed).toBe(true);
+  });
+
+  it("opens the apps when the session ends on screen", async () => {
+    jest.useFakeTimers();
+    await render({ contracts: [{ id: 7, deadline: new Date(Date.now() + 1000).toISOString(), paused_at: null }] });
+    expect(unblockApps).not.toHaveBeenCalled();
+
+    await act(async () => { jest.advanceTimersByTime(2000); });
+
+    expect(unblockApps).toHaveBeenCalled();
+    jest.useRealTimers();
+  });
+});

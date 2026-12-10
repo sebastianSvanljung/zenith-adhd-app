@@ -7,16 +7,19 @@ import { planDeepFocus } from "../utils/deepFocusPlan";
 // Kept on the phone, so turning blocking off works without a connection.
 const RECORD_KEY = "zenith_deep_focus_session";
 
+/** Returns false when the apps should be closed and are not. */
 function applyPlan(plan, record) {
   try {
-    if (plan.action === "block") blockChosenApps(plan.until);
-    else if (plan.action === "pause") pauseBlocking(plan.reblockAt, plan.until);
+    if (plan.action === "block") return blockChosenApps(plan.until) !== false;
+    if (plan.action === "pause") pauseBlocking(plan.reblockAt, plan.until);
     else if (record || isBlocking()) unblockApps();
   } catch (blockError) {
     // Open is the safe side to fail on.
     console.warn("[useDeepFocus] iOS refused:", blockError?.message);
     unblockApps();
+    return plan.action !== "block";
   }
+  return true;
 }
 
 /** For sign-out: unblocks, and forgets both the session and the chosen apps. */
@@ -33,6 +36,7 @@ export async function forgetDeepFocus() {
 export function useDeepFocus({ contracts, contractsLoaded, maxPauseSeconds }) {
   // undefined until read from the phone, null when there is none.
   const [record, setRecord] = useState(undefined);
+  const [blockFailed, setBlockFailed] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(RECORD_KEY)
@@ -52,9 +56,13 @@ export function useDeepFocus({ contracts, contractsLoaded, maxPauseSeconds }) {
   useEffect(() => {
     if (!contractsLoaded || record === undefined) return;
 
+    let endTimer;
     const sync = () => {
       const plan = planDeepFocus({ record, contracts, maxPauseSeconds, now: Date.now() });
-      applyPlan(plan, record);
+      setBlockFailed(!applyPlan(plan, record));
+      // iOS is not dependable about lifting a block, so a session that ends on screen is opened here too.
+      clearTimeout(endTimer);
+      if (plan.action === "block") endTimer = setTimeout(sync, plan.until - Date.now() + 500);
       if (plan.action === "end" && record) saveRecord(null);
     };
 
@@ -62,11 +70,14 @@ export function useDeepFocus({ contracts, contractsLoaded, maxPauseSeconds }) {
     const subscription = AppState.addEventListener("change", appState => {
       if (appState === "active") sync();
     });
-    return () => subscription.remove();
+    return () => {
+      clearTimeout(endTimer);
+      subscription.remove();
+    };
   }, [record, contracts, contractsLoaded, maxPauseSeconds, saveRecord]);
 
   const turnOn = useCallback((sessionId) => saveRecord({ sessionId: String(sessionId), turnedOff: false }), [saveRecord]);
   const turnOff = useCallback((sessionId) => saveRecord({ sessionId: String(sessionId), turnedOff: true }), [saveRecord]);
 
-  return { record, turnOn, turnOff };
+  return { record, blockFailed, turnOn, turnOff };
 }

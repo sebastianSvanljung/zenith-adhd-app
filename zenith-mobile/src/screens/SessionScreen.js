@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View, Text, TouchableOpacity, StyleSheet,
-  SafeAreaView, ActivityIndicator, Animated, Easing,
+  SafeAreaView, ActivityIndicator, Animated, Easing, useWindowDimensions,
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import { COLORS, SKILL_COLORS, WINDOW_COLORS } from "../constants/colors";
 import { FONTS } from "../constants/fonts";
+import { skillDisplayName } from "../constants/skills";
 import { useTheme } from "../context/ThemeContext";
 import { useTasks } from "../context/TaskContext";
 import { useUser } from "../context/UserContext";
@@ -14,10 +15,25 @@ import { useCountdown } from "../hooks/useCountdown";
 import RewardCeremony from "../components/RewardCeremony";
 import RewardWash from "../components/RewardWash";
 import SkillIcon from "../components/SkillIcon";
+import SessionRing from "../components/SessionRing";
+import SessionDeepFocusRow from "../components/SessionDeepFocusRow";
+import { getPermissionStatus, getSelectionCounts } from "../services/deepFocus";
 import { CEREMONY_TIMING, weightTierFor } from "../constants/rewardCeremony";
 import { getNeuralWindowForContract } from "../constants/neural";
 import { estimatedXpLabel } from "../utils/estimatedXp";
+import { getSessionDeepFocus } from "../utils/sessionDeepFocus";
+import { sessionEndWarning } from "../utils/sessionEndWarning";
 import { TIER_MAX_PAUSE_SECONDS } from "../constants/pause";
+import {
+  FINAL_SECONDS, FINAL_SECONDS_RED, PAUSED_TIMER,
+  SESSION_DIM, SESSION_PANEL, SESSION_TEXT, SESSION_TEXT_SOFT,
+} from "../constants/sessionLook";
+
+const WINDOW_LINES = {
+  "Peak":       "Peak hours, 1.25x XP",
+  "Hyperfocus": "Hyperfocus hours, 1.5x XP",
+  "Red Zone":   "Red Zone, half rewards",
+};
 
 function formatTime(totalSeconds) {
   const minutes = Math.floor(totalSeconds / 60);
@@ -42,14 +58,36 @@ function DoneLayer({ contract, skillColor, onComplete }) {
   );
 }
 
+// One beat for each of the last seconds, started by the countdown changing.
+function useSecondBeat(isBeating, secondsLeft, reduceMotion) {
+  const beat = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!isBeating || reduceMotion) return;
+    const pulse = Animated.sequence([
+      Animated.timing(beat, { toValue: 1.12, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(beat, { toValue: 1,    duration: 480, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+    ]);
+    pulse.start();
+    return () => {
+      pulse.stop();
+      beat.setValue(1);
+    };
+  }, [isBeating, secondsLeft, reduceMotion]);
+  return beat;
+}
+
 // ── Main session screen ───────────────────────────────────────────────────────
 export default function SessionScreen({ contract, onComplete, onAbort, onPause, onResume }) {
   const { accentColor } = useTheme() || {};
   const { user } = useUser() || {};
+  const { deepFocus } = useTasks();
+  const { width, height } = useWindowDimensions();
   const duration     = Number(contract.duration_minutes || 30);
   const totalSeconds = duration * 60;
   const prestige     = Number(contract.prestige_level || 0);
   const skillColor   = SKILL_COLORS[(contract.skill_name || "").toUpperCase()] || COLORS.accent;
+  const skillName    = skillDisplayName(contract.skill_name);
+  const accent       = accentColor || COLORS.accent;
 
   // A brief entrance when the session locks in — this screen only ever mounts
   // once per session (pause/resume update the same instance, not a remount),
@@ -119,9 +157,25 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
     setConfirmDrop(false);
   }, [onAbort, contract.id]);
 
-  const remaining  = Math.min((timeLeft / totalSeconds) * 100, 100);
-  const isCritical = timeLeft > 0 && timeLeft < 60;
-  const isDone     = timeLeft <= 0;
+  const isDone       = timeLeft <= 0;
+  const isLastMinute = !isDone && timeLeft <= 60;
+  const isFinal      = !isDone && !isPaused && timeLeft <= FINAL_SECONDS;
+  const beat         = useSecondBeat(isFinal, timeLeft, reduceMotion);
+  const ringSize     = Math.round(Math.min(264, width * 0.68, height * 0.32));
+  const xpLabel      = estimatedXpLabel(contract);
+  const windowLine   = WINDOW_LINES[neural.label];
+  const timerColor   = isFinal ? FINAL_SECONDS_RED : isPaused ? PAUSED_TIMER : SESSION_TEXT;
+  const canPause     = isPaused || pauseSecondsRemaining > 0;
+
+  // Read on each redraw, so a change made in iOS Settings shows as soon as Tamiro is back.
+  const deepFocusRow = getSessionDeepFocus({
+    record:      deepFocus?.record,
+    sessionId:   contract.id,
+    isPaused,
+    access:      getPermissionStatus(),
+    counts:      getSelectionCounts(),
+    blockFailed: deepFocus?.blockFailed,
+  });
 
   // At 0:00 the timer screen does not cut away: it stays mounted for a short fade
   // while the reward layer takes over underneath it, so the sky never goes dark
@@ -144,391 +198,248 @@ export default function SessionScreen({ contract, onComplete, onAbort, onPause, 
 
   const washPeak = weightTierFor(duration, { isRedzone: neural.isRedzone }).washPeak;
 
-  const timerColor   = isCritical ? WINDOW_COLORS.redZone : "#ffffff";
-  const progressColor = isCritical ? WINDOW_COLORS.redZone : skillColor;
-
   return (
-    <SafeAreaView style={styles.root}>
-      {/* Skill colour ambient tint. At 0:00 it hands over to the brighter reward wash. */}
-      {!isDone && <View style={[styles.tint, { backgroundColor: skillColor, opacity: neural.isRedzone ? 0 : 0.05 }]} />}
-      {!isDone && neural.isRedzone && <View style={styles.rezoneTint} />}
+    <View style={styles.root}>
+      {/* Outside the safe area view, so the dim reaches the screen's edges. */}
+      <Animated.View pointerEvents="none" style={[styles.dim, { opacity: enterOpacity }]} />
       {isDone && <RewardWash color={skillColor} peak={washPeak} />}
 
-      {/* Both layers live inside this one view so they respect the safe-area padding
-          together: the running layer can then sit on top of the reward layer
-          (absolute, inside this view) while it fades out. */}
-      <View style={styles.layers}>
-        {/* The padding lives on this inner view. iOS's built-in SafeAreaView replaces its
-            own padding with the safe-area insets, so padding set on it never applied and the
-            cards ran edge to edge. */}
-        {!runningGone && (
-        <Animated.View
-          pointerEvents={isDone ? "none" : "auto"}
-          style={[styles.content, isDone && StyleSheet.absoluteFill, { opacity: runningOpacity, transform: [{ scale: enterScale }] }]}
-        >
-          {/* ── Header ── */}
-          <View style={styles.header}>
-            {/* Skill + prestige row — centred */}
-            <View style={styles.skillRow}>
-              <SkillIcon skill={contract.skill_name} size={18} color={skillColor} />
-              <Text style={[styles.skillName, { color: skillColor }]}>
-                {(contract.skill_name || "GENERAL").toUpperCase()}
-              </Text>
-              {prestige > 0 && (
-                <>
-                  <Text style={styles.skillDot}>·</Text>
+      <SafeAreaView style={styles.root}>
+        {/* Both layers live inside this one view so they respect the safe-area padding
+            together: the running layer can then sit on top of the reward layer
+            (absolute, inside this view) while it fades out. */}
+        <View style={styles.layers}>
+          {/* The padding lives on this inner view. iOS's built-in SafeAreaView replaces its
+              own padding with the safe-area insets, so padding set on it never applied and the
+              cards ran edge to edge. */}
+          {!runningGone && (
+          <Animated.View
+            pointerEvents={isDone ? "none" : "auto"}
+            style={[styles.content, isDone && StyleSheet.absoluteFill, { opacity: runningOpacity, transform: [{ scale: enterScale }] }]}
+          >
+            {/* ── Header ── */}
+            <View style={styles.header}>
+              <View style={styles.skillRow}>
+                <View style={[styles.skillBadge, { backgroundColor: skillColor }]}>
+                  <SkillIcon skill={contract.skill_name} size={18} color={COLORS.onAccent} />
+                  <Text style={styles.skillName}>{skillName}</Text>
+                </View>
+                {prestige > 0 && (
                   <View style={styles.prestigeBadge} accessible accessibilityLabel={`Prestige ${prestige}`}>
-                    <Text style={styles.prestigeText} numberOfLines={1}>
-                      ✦ {prestige}
-                    </Text>
+                    <Text style={styles.prestigeText} numberOfLines={1}>✦ {prestige}</Text>
                   </View>
-                </>
+                )}
+              </View>
+              <Text style={styles.missionTitle} numberOfLines={3}>{contract.title || ""}</Text>
+            </View>
+
+            {/* ── Timer ── */}
+            <View style={styles.timerBlock}>
+              <SessionRing
+                size={ringSize}
+                fraction={Math.max(0, Math.min(timeLeft / totalSeconds, 1))}
+                color={isFinal ? FINAL_SECONDS_RED : skillColor}
+                strokeWidth={isLastMinute ? 12 : 9}
+                appsClosed={deepFocusRow?.state === "closed"}
+              >
+                <Animated.Text
+                  style={[styles.timer, { color: timerColor, transform: [{ scale: beat }] }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {formatTime(timeLeft)}
+                </Animated.Text>
+                <Text style={styles.timerLabel}>
+                  {isPaused ? "paused" : isLastMinute ? "last minute" : `left of ${duration} min`}
+                </Text>
+              </SessionRing>
+
+              {xpLabel.startsWith("+") && <Text style={styles.reward}>{xpLabel} when you finish</Text>}
+              {windowLine && (
+                <View style={styles.windowBadge}>
+                  {neural.isRedzone && <View style={styles.redzoneDot} />}
+                  <Text style={styles.windowText}>{windowLine}</Text>
+                </View>
               )}
             </View>
 
-            {/* Mission title — centred, dominant */}
-            <Text style={styles.missionTitle} numberOfLines={3}>
-              {(contract.title || "").toUpperCase()}
-            </Text>
-          </View>
-
-          {/* ── Timer ── */}
-          <View style={styles.timerBlock}>
-            <Text style={[styles.timer, { color: isPaused ? "rgba(255,255,255,0.35)" : timerColor }]}>
-              {formatTime(timeLeft)}
-            </Text>
-            {/* Quieter than the timer above it, so the countdown stays the one bright thing.
-                It used to take a color from the time of day, which made it a third accent
-                next to the skill's own color. */}
-            <Text style={[styles.timerLabel, { color: isPaused ? "rgba(255,255,255,0.35)" : COLORS.textMuted }]}>
-              {isPaused ? "PAUSED" : "REMAINING"}
-            </Text>
-
-            {!confirmDrop && (
-              <TouchableOpacity
-                style={[
-                  styles.pauseToggle,
-                  { borderColor: isPaused ? accentColor : "rgba(255,255,255,0.18)" },
-                  !isPaused && pauseSecondsRemaining <= 0 && styles.pauseToggleDisabled,
-                ]}
-                onPress={handlePauseToggle}
-                disabled={(!isPaused && pauseSecondsRemaining <= 0) || pauseBusy}
-                accessibilityRole="button"
-                accessibilityLabel={isPaused ? "Resume session" : "Pause session"}
-              >
-                {pauseBusy ? (
-                  <ActivityIndicator color={isPaused ? accentColor : "rgba(255,255,255,0.6)"} size="small" />
-                ) : (
-                  <Text
-                    style={[
-                      styles.pauseToggleText,
-                      isPaused ? { color: accentColor } : pauseSecondsRemaining <= 0 && styles.pauseToggleTextDisabled,
-                    ]}
-                  >
-                    {isPaused ? `PAUSED · ${formatTime(pauseTimeLeft)}` : `PAUSE · ${formatTime(pauseSecondsRemaining)} LEFT`}
-                  </Text>
-                )}
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {/* ── Progress bar ── */}
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, {
-              width:           `${remaining}%`,
-              backgroundColor: progressColor,
-              shadowColor:     progressColor,
-            }]} />
-          </View>
-
-          {/* ── Data row ── */}
-          <View style={styles.dataRow}>
-            <View style={styles.dataNode}>
-              <Text style={styles.dataLabel}>REWARD</Text>
-              <Text style={[styles.dataValue, { color: skillColor }]}>{estimatedXpLabel(contract)}</Text>
-            </View>
-            <View style={styles.dataDivider} />
-            <View style={styles.dataNode}>
-              <Text style={styles.dataLabel}>NEURAL</Text>
-              <Text style={[styles.dataValue, { color: neural.label === "Peak" ? (accentColor || neural.color) : neural.color }]}>
-                ×{neural.mult} {neural.label}
-              </Text>
-            </View>
-            <View style={styles.dataDivider} />
-            <View style={styles.dataNode}>
-              <Text style={styles.dataLabel}>DURATION</Text>
-              <Text style={styles.dataValue}>{duration}M</Text>
-            </View>
-          </View>
-
-          {/* ── Red Zone warning ── */}
-          {neural.isRedzone && (
-            <View style={styles.redzoneBar}>
-              <Text style={styles.redzoneText}>⚠ Red Zone Active — Rewards Halved</Text>
-            </View>
-          )}
-
-          {/* ── Drop / confirm ── */}
-          <View style={styles.dropArea}>
+            {/* ── Controls ── */}
             {confirmDrop ? (
-              <View style={styles.confirmRow}>
+              <View style={styles.controls}>
+                <View style={styles.warning}>
+                  <Text style={styles.warningTitle}>End this session now?</Text>
+                  <Text style={styles.warningText}>
+                    {sessionEndWarning({
+                      createdAt: contract.created_at,
+                      streak:    user?.streak ?? 0,
+                      hasShield: Boolean(user?.streak_shield),
+                      now:       Date.now(),
+                    })}
+                  </Text>
+                </View>
                 <TouchableOpacity
-                  style={styles.dropConfirmBtn}
+                  style={[styles.button, styles.endButton]}
                   onPress={handleAbort}
                   accessibilityRole="button"
-                  accessibilityLabel="Confirm drop session"
-                  accessibilityHint="Ends this session early and forfeits its XP and credits"
+                  accessibilityLabel="Confirm end session"
                 >
-                  <Text style={styles.dropConfirmText}>DROP SESSION</Text>
+                  <Text style={styles.endButtonText}>End session</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={styles.keepBtn}
+                  style={[styles.button, styles.centered, { backgroundColor: accent }]}
                   onPress={() => setConfirmDrop(false)}
                   accessibilityRole="button"
                   accessibilityLabel="Keep session running"
                 >
-                  <Text style={styles.keepText}>KEEP GOING</Text>
+                  <Text style={[styles.buttonText, styles.buttonTextOnAccent]}>Keep going</Text>
                 </TouchableOpacity>
               </View>
             ) : (
-              <TouchableOpacity
-                style={styles.dropBtn}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  setConfirmDrop(true);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Drop session"
-              >
-                <Text style={styles.dropText}>DROP</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </Animated.View>
-        )}
+              <View style={styles.controls}>
+                {deepFocusRow && (
+                  <SessionDeepFocusRow
+                    row={deepFocusRow}
+                    onTurnOn={() => deepFocus.turnOn(contract.id)}
+                    onTurnOff={() => deepFocus.turnOff(contract.id)}
+                  />
+                )}
 
-        {isDone && <DoneLayer contract={contract} skillColor={skillColor} onComplete={onComplete} />}
-      </View>
-    </SafeAreaView>
+                {canPause ? (
+                  <TouchableOpacity
+                    style={[styles.button, isPaused && { backgroundColor: accent }]}
+                    onPress={handlePauseToggle}
+                    disabled={pauseBusy}
+                    accessibilityRole="button"
+                    accessibilityLabel={isPaused ? "Resume session" : "Pause session"}
+                  >
+                    {pauseBusy ? (
+                      <ActivityIndicator color={isPaused ? COLORS.onAccent : SESSION_TEXT} size="small" />
+                    ) : (
+                      <>
+                        <Text style={[styles.buttonText, isPaused && styles.buttonTextOnAccent]}>
+                          {isPaused ? "Resume" : "Pause"}
+                        </Text>
+                        <Text style={[styles.buttonDetail, isPaused && styles.buttonTextOnAccent]}>
+                          {isPaused ? `${formatTime(pauseTimeLeft)} of break left` : `${formatTime(pauseSecondsRemaining)} left`}
+                        </Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                ) : (
+                  <Text style={styles.noPause}>No pause time left</Text>
+                )}
+
+                <TouchableOpacity
+                  style={styles.quietButton}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                    setConfirmDrop(true);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="End session early"
+                >
+                  <Text style={styles.quietText}>End early</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </Animated.View>
+          )}
+
+          {isDone && <DoneLayer contract={contract} skillColor={skillColor} onComplete={onComplete} />}
+        </View>
+      </SafeAreaView>
+    </View>
   );
 }
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  root: {
-    flex:            1,
-    backgroundColor: "transparent",
-  },
+  root:   { flex: 1, backgroundColor: "transparent" },
   layers: { flex: 1 },
   content: {
     flex:              1,
     paddingHorizontal: 24,
-    gap:               24,
+    paddingBottom:     8,
+    gap:               16,
   },
-  tint: {
-    ...StyleSheet.absoluteFill,
-  },
-  rezoneTint: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(255,59,59,0.07)",
-  },
+  dim: { ...StyleSheet.absoluteFill, backgroundColor: SESSION_DIM },
 
   // ── Header ──
-  header: {
-    gap:        10,
-    marginTop:  48,
-    alignItems: "center",
+  header:   { gap: 12, marginTop: 28, alignItems: "center" },
+  skillRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  skillBadge: {
+    flexDirection:   "row",
+    alignItems:      "center",
+    gap:             8,
+    borderRadius:    999,
+    paddingVertical: 9,
+    paddingLeft:     14,
+    paddingRight:    18,
   },
-  skillRow: {
-    flexDirection:  "row",
-    alignItems:     "center",
-    justifyContent: "center",
-    gap:            8,
-  },
-  skillName: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      16,
-    fontWeight:    "900",
-    letterSpacing: 3,
-  },
-  skillDot: {
-    color:      "rgba(255,255,255,0.4)",
-    fontSize:   12,
-  },
+  skillName: { fontFamily: FONTS.black, fontSize: 18, color: COLORS.onAccent },
   // Matches SkillCard's prestige badge on the Dashboard — same "✦ N" gold pill,
   // instead of a spelled-out "PRESTIGE N" that reads as a different UI system.
   prestigeBadge: {
-    backgroundColor:   "rgba(251,191,36,0.12)",
-    borderRadius:      5,
-    paddingHorizontal: 6,
-    paddingVertical:   2,
-    flexShrink:        1,
+    backgroundColor:   SESSION_PANEL,
+    borderRadius:      8,
+    paddingHorizontal: 8,
+    paddingVertical:   4,
   },
-  prestigeText: {
-    color:         "#fbbf24",
-    fontFamily:    FONTS.bold,
-    fontSize:      9,
-    fontWeight:    "800",
-    letterSpacing: 0.3,
-  },
+  prestigeText: { color: COLORS.gold, fontFamily: FONTS.bold, fontSize: 12 },
   missionTitle: {
-    fontFamily:    FONTS.black,
-    fontSize:      28,
-    fontWeight:    "900",
-    color:         "#ffffff",
-    letterSpacing: -0.5,
-    lineHeight:    32,
-    textAlign:     "center",
+    fontFamily:        FONTS.black,
+    fontSize:          26,
+    lineHeight:        31,
+    color:             SESSION_TEXT,
+    textAlign:         "center",
     paddingHorizontal: 8,
   },
 
   // ── Timer ──
-  timerBlock: {
-    flex:           1,
-    alignItems:     "center",
-    justifyContent: "center",
-    gap:            6,
-  },
-  timer: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      80,
-    fontWeight:    "700",
-    letterSpacing: -4,
-    lineHeight:    86,
-  },
-  timerLabel: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      21,
-    fontWeight:    "900",
-    letterSpacing: 4,
-    opacity:       0.9,
-  },
-
-  // ── Progress bar ──
-  progressTrack: {
-    height:          6,
-    backgroundColor: "rgba(255,255,255,0.07)",
-    borderRadius:    6,
-    overflow:        "hidden",
-  },
-  progressFill: {
-    height:        "100%",
-    borderRadius:  6,
-    shadowOffset:  { width: 0, height: 0 },
-    shadowRadius:  8,
-    shadowOpacity: 0.8,
-    elevation:     3,
-  },
-
-  // ── Data row ──
-  dataRow: {
-    flexDirection:   "row",
-    alignItems:      "center",
-    justifyContent:  "space-between",
-    backgroundColor: "rgba(0,0,0,0.25)",
-    borderWidth:     1,
-    borderColor:     "rgba(255,255,255,0.07)",
-    borderRadius:    12,
-    padding:         16,
-  },
-  dataNode: { flex: 1, alignItems: "center", gap: 4 },
-  dataLabel: {
-    fontFamily:    FONTS.monoBold,
-    fontSize: 11,
-    fontWeight:    "700",
-    color:         "rgba(255,255,255,0.55)",
-    letterSpacing: 1.5,
-  },
-  dataValue: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      13,
-    fontWeight:    "700",
-    color:         "#ffffff",
-    textAlign:     "center",
-  },
-  dataDivider: {
-    width:           1,
-    height:          32,
-    backgroundColor: "rgba(255,255,255,0.07)",
-  },
-
-  pauseToggle: {
-    marginTop:         16,
-    borderWidth:       1,
-    borderRadius:      10,
-    paddingVertical:   10,
-    paddingHorizontal: 20,
-    minWidth:          180,
+  timerBlock: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14 },
+  timer:      { fontFamily: FONTS.monoBold, fontSize: 56, letterSpacing: -2 },
+  timerLabel: { fontFamily: FONTS.semiBold, fontSize: 15, color: SESSION_TEXT_SOFT },
+  reward:     { fontFamily: FONTS.bold, fontSize: 17, color: SESSION_TEXT },
+  windowBadge: {
+    flexDirection:     "row",
     alignItems:        "center",
+    gap:               8,
+    borderRadius:      999,
+    paddingVertical:   6,
+    paddingHorizontal: 12,
+    backgroundColor:   SESSION_PANEL,
   },
-  pauseToggleDisabled: { opacity: 0.4 },
-  pauseToggleText: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      13,
-    fontWeight:    "800",
-    color:         "rgba(255,255,255,0.75)",
-    letterSpacing: 1.5,
-  },
-  pauseToggleTextDisabled: { color: "rgba(255,255,255,0.4)" },
+  redzoneDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: WINDOW_COLORS.redZone },
+  windowText: { fontFamily: FONTS.semiBold, fontSize: 13, color: SESSION_TEXT },
 
-  // ── Red Zone bar ──
-  redzoneBar: {
-    backgroundColor: "rgba(255,59,59,0.1)",
-    borderWidth:     1,
-    borderColor:     "rgba(255,59,59,0.3)",
-    borderRadius:    8,
-    paddingVertical: 10,
-    alignItems:      "center",
+  // ── Controls ──
+  controls: { gap: 10 },
+  button: {
+    flexDirection:     "row",
+    alignItems:        "center",
+    justifyContent:    "space-between",
+    minHeight:         52,
+    borderRadius:      14,
+    paddingHorizontal: 20,
+    backgroundColor:   SESSION_PANEL,
   },
-  redzoneText: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      11,
-    fontWeight:    "900",
-    letterSpacing: 2,
-    color:         WINDOW_COLORS.redZone,
-  },
-
-  // ── Drop ──
-  dropArea:   { paddingBottom: 8 },
-  confirmRow: { gap: 10 },
-  dropConfirmBtn: {
-    backgroundColor: "rgba(239,68,68,0.12)",
-    borderWidth:     1,
-    borderColor:     "rgba(239,68,68,0.5)",
-    borderRadius:    12,
-    paddingVertical: 16,
-    alignItems:      "center",
-  },
-  dropConfirmText: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      13,
-    fontWeight:    "900",
-    color:         "#fb7185",
-    letterSpacing: 2,
-  },
-  keepBtn: {
+  centered:           { justifyContent: "center" },
+  buttonText:         { fontFamily: FONTS.bold, fontSize: 16, color: SESSION_TEXT },
+  buttonDetail:       { fontFamily: FONTS.semiBold, fontSize: 13, color: SESSION_TEXT_SOFT },
+  buttonTextOnAccent: { color: COLORS.onAccent },
+  noPause: {
+    fontFamily:      FONTS.semiBold,
+    fontSize:        14,
+    color:           SESSION_TEXT_SOFT,
+    textAlign:       "center",
     paddingVertical: 12,
-    alignItems:      "center",
   },
-  keepText: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      12,
-    fontWeight:    "700",
-    color:         "rgba(255,255,255,0.55)",
-    letterSpacing: 1.5,
-  },
-  dropBtn: {
-    borderWidth:     1,
-    borderColor:     "rgba(255,255,255,0.1)",
-    borderRadius:    12,
-    paddingVertical: 14,
-    alignItems:      "center",
-  },
-  dropText: {
-    fontFamily:    FONTS.monoBold,
-    fontSize:      12,
-    fontWeight:    "700",
-    color:         "rgba(255,255,255,0.55)",
-    letterSpacing: 2,
-  },
+  quietButton: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  quietText:   { fontFamily: FONTS.semiBold, fontSize: 15, color: SESSION_TEXT_SOFT },
+
+  warning:      { gap: 4, alignItems: "center", paddingBottom: 4 },
+  warningTitle: { fontFamily: FONTS.bold, fontSize: 17, color: SESSION_TEXT, textAlign: "center" },
+  warningText:  { fontFamily: FONTS.semiBold, fontSize: 14, lineHeight: 19, color: SESSION_TEXT_SOFT, textAlign: "center" },
+  endButton:     { justifyContent: "center", borderWidth: 1, borderColor: COLORS.dangerText },
+  endButtonText: { fontFamily: FONTS.bold, fontSize: 16, color: COLORS.dangerText },
 });
