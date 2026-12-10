@@ -83,7 +83,7 @@ describe("buildLedgerRows", () => {
     expect(buildLedgerRows({ reward: 0, credits_earned: 0 })).toEqual([]);
   });
 
-  it("puts the skill bar first and keeps the documented order after it", () => {
+  it("keeps the documented order, without a row for the skill bar", () => {
     const rows = buildLedgerRows({
       ...plainResult,
       skill_progress: { level_before: 3, level_after: 3, fraction_before: 0.1, fraction_after: 0.2 },
@@ -94,7 +94,7 @@ describe("buildLedgerRows", () => {
       achievements_unlocked: [{ key: "first_blood", title: "First Blood", credits: 30 }],
     });
     expect(rows.map(row => row.key)).toEqual([
-      "skill", "achievements", "credits", "streak", "comeback", "level-milestone", "focus-600",
+      "achievements", "credits", "streak", "comeback", "level-milestone", "focus-600",
     ]);
   });
 

@@ -79,9 +79,10 @@ describe("RewardCeremony", () => {
   it("opens as an invitation: the session's title, how long it was, and one button to collect it", async () => {
     await renderCeremony({ onComplete: jest.fn() });
 
-    expect(screen.getByText("WRITE CHAPTER")).toBeTruthy();
+    expect(screen.getByText("Write chapter")).toBeTruthy();
     expect(screen.getByText(/25 minutes/)).toBeTruthy();
-    expect(screen.queryByText(/LOGIC FLOW/)).toBeNull();
+    expect(screen.getByText("Logic Flow")).toBeTruthy();
+    expect(screen.queryByText(/^Level /)).toBeNull();
     expect(screen.getByLabelText("Collect reward")).toBeTruthy();
     expect(screen.queryByLabelText("Continue")).toBeNull();
   });
@@ -99,15 +100,18 @@ describe("RewardCeremony", () => {
     expect(screen.queryByLabelText("Collect reward")).toBeNull();
   });
 
-  it("takes the skill seal away so the XP never sits on top of it", async () => {
-    await renderCeremony({ onComplete: jest.fn().mockResolvedValue(PLAIN_RESULT) });
-    const seal = () => screen.queryByTestId("reward-seal", { includeHiddenElements: true });
-    expect(seal()).toBeTruthy();
+  it("shows the skill level only once the reward is collected", async () => {
+    const skill_progress = { level_before: 3, level_after: 4, fraction_before: 0.7, fraction_after: 0.2 };
+    await renderCeremony({ onComplete: jest.fn().mockResolvedValue({ ...PLAIN_RESULT, skill_progress }) });
+    expect(screen.queryByText(/^Level /)).toBeNull();
 
     await collect();
 
-    expect(await screen.findByLabelText("240 XP")).toBeTruthy();
-    expect(seal()).toBeNull();
+    expect(await screen.findByText("Level 4")).toBeTruthy();
+    expect(screen.getByText("Level 5")).toBeTruthy();
+    expect(screen.getByText("LEVEL UP")).toBeTruthy();
+    expect(screen.getAllByText("Logic Flow")).toHaveLength(1);
+    expect(await screen.findByLabelText("Continue")).toBeTruthy();
   });
 
   it("does not collect twice when the button is pressed again while the server is answering", async () => {

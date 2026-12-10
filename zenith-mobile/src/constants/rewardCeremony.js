@@ -74,8 +74,8 @@ export function recognitionLine(minutes, isFirstSession = false) {
 // another. Built from the server's answer rather than guessed on the phone, so
 // it can only show what was really paid out.
 //
-// A row is { key, label, value } for a plain line, { key, kind: "skill" } for the
-// skill bar, or { key, kind: "achievements", awards } for the medals under it.
+// A row is { key, label, value } for a plain line, or { key, kind: "achievements", awards }
+// for the medals. The skill bar is not a row: it has its own place above the list.
 function formatHours(totalMinutes) {
   const hours = totalMinutes / 60;
   return Number.isInteger(hours) ? `${hours}H` : `${totalMinutes}M`;
@@ -83,8 +83,6 @@ function formatHours(totalMinutes) {
 
 export function buildLedgerRows(result) {
   const rows = [];
-
-  if (result.skill_progress) rows.push({ key: "skill", kind: "skill" });
 
   if (result.achievements_unlocked?.length) {
     rows.push({ key: "achievements", kind: "achievements", awards: result.achievements_unlocked });

@@ -1,10 +1,11 @@
 import React from "react";
-import { SafeAreaView, StyleSheet } from "react-native";
+import { SafeAreaView, StyleSheet, View } from "react-native";
 import SolarBackdrop from "../components/SolarBackdrop";
 import RewardCeremony from "../components/RewardCeremony";
 import RewardWash from "../components/RewardWash";
 import { SKILL_COLORS } from "../constants/colors";
 import { weightTierFor } from "../constants/rewardCeremony";
+import { SESSION_DIM } from "../constants/sessionLook";
 
 // Development only: the finished-session screen with made-up rewards, so it can be
 // looked at without waiting for a session. Nothing is collected from the server.
@@ -40,6 +41,7 @@ export default function RewardDebugScreen({ navigation, route }) {
 
   return (
     <SolarBackdrop>
+      <View pointerEvents="none" style={styles.dim} />
       <SafeAreaView style={styles.root}>
         <RewardWash color={skillColor} peak={weightTierFor(CONTRACT.duration_minutes).washPeak} />
         <RewardCeremony
@@ -55,4 +57,5 @@ export default function RewardDebugScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  dim:  { ...StyleSheet.absoluteFill, backgroundColor: SESSION_DIM },
 });
