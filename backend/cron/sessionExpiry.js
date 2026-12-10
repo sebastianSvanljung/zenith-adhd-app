@@ -63,12 +63,13 @@ cron.schedule("*/5 * * * *", async () => {
       }
     }
 
-    // ── Auto-fail: deadline passed more than 30 min ago ──
+    
     const abandoned = await pool.query(
       `UPDATE tasks
        SET status = 'FAILED'
        WHERE status  = 'ACTIVE'
          AND deadline < NOW() - INTERVAL '30 minutes'
+         AND (paused_at IS NULL OR deadline < NOW() - INTERVAL '45 minutes')
        RETURNING id, title, user_id,
                  (SELECT id FROM users WHERE id::text = user_id::text) AS db_user_id,
                  (SELECT external_id FROM users WHERE id::text = user_id::text) AS external_id`,
