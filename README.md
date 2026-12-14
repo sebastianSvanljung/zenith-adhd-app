@@ -6,6 +6,19 @@ Live at [tamiroapp.org](https://tamiroapp.org) · Mobile on the App Store (Live 
 
 ---
 
+## Deep Focus
+
+**Added for v1.9.0.** Deep Focus closes the apps you choose while a focus session runs, using Apple's Screen Time API. It is for people who sit down to do something and find themselves in another app a few minutes later. It is free on every tier.
+
+- You choose which apps to close, and switch Deep Focus on when you start a session.
+- They stay closed until you finish or the time is up, even if Tamiro itself is closed.
+- Pausing opens them for as long as your pause time lasts, then closes them again.
+- You can turn it off at any time, with no penalty.
+- Tamiro never sees which apps you chose: iOS gives it only anonymous tokens.
+- After a phone restart, the apps can stay closed until you open Tamiro.
+
+---
+
 ## Stack
 
 | Layer       | Technology                                                   |
@@ -15,7 +28,7 @@ Live at [tamiroapp.org](https://tamiroapp.org) · Mobile on the App Store (Live 
 | Backend     | Node.js 22 + Express 5 + PostgreSQL 18                       |
 | Auth        | Clerk (JWT, verified server-side on every protected route)   |
 | Payments    | Apple IAP via RevenueCat only — no web/Stripe billing          |
-| Native iOS  | Swift — WidgetKit widgets, ActivityKit Live Activities       |
+| Native iOS  | Swift — WidgetKit widgets, ActivityKit Live Activities, Screen Time API (app blocking) |
 | Push        | Expo push notifications (mobile) · Web Push (VAPID)          |
 | Analytics   | PostHog (EU region), server-side events only                 |
 | Email       | Resend                                                       |
@@ -101,7 +114,7 @@ Loot is revealed on the same session-complete screen as the XP count-up and the 
 
 ### Level-ups and celebrations
 
-The overall level has 12 ranks, from Drifter (level 1) to Tamiro (level 100). Every level-up plays one sequence: a ring fills round the disc while the level closes, then the disc snaps with a pop, a ring flying outward, sparks, a glow and the number rolling from the old level to the new, with haptics on those beats. A level inside a rank is a lively but contained step; reaching a new rank is clearly bigger (more rings, sparks and haptic taps, the rank name rising letter by letter, and a pip lighting on a row of 12). Each rank has its own look, defined in one table (`constants/rankLook.js`) with one new piece of art per rank, and gold appears only from Ascendant (level 90). A session that jumps several levels shows one card, from the level it started at, and counts as a new rank if it crossed a boundary.
+The overall level has 12 ranks, from rank 1 (level 1) to Tamiro (level 100). Only the last rank has a name; the others are shown by their number. Every level-up plays one sequence: a ring fills round the disc while the level closes, then the disc snaps with a pop, a ring flying outward, sparks, a glow and the number rolling from the old level to the new, with haptics on those beats. A level inside a rank is a lively but contained step; reaching a new rank is clearly bigger (more rings, sparks and haptic taps, the rank title rising letter by letter, and a pip lighting on a row of 12). Each rank has its own look, defined in one table (`constants/rankLook.js`) with one new piece of art per rank, and gold appears only from rank 11 (level 90). A session that jumps several levels shows one card, from the level it started at, and counts as a new rank if it crossed a boundary.
 
 A skill reaching level 99 gets its own card, in that skill's colour, that offers the Prestige confirmation without pushing it. Level-ups, the level 99 card and streak milestones go through one queue (`useCelebrationQueue`), so closing one can never cancel the next. Prestige has its own sound and is the only celebration with a full-screen flash. Every animation has a Reduce Motion version that fades instead, and the haptics and sound still run.
 

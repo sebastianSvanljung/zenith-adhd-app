@@ -71,7 +71,7 @@ describe("the tour", () => {
     await press("Next, step 3 of 4");
 
     expect(screen.getByText("Your day has a rhythm")).toBeTruthy();
-    expect(screen.getByLabelText("8 to 11AM, Peak, 1.25x XP")).toBeTruthy();
+    expect(screen.getByLabelText("8AM to 11AM, Peak, 1.25x XP")).toBeTruthy();
 
     await press("Back");
     expect(screen.getByText("Twelve skills to grow")).toBeTruthy();

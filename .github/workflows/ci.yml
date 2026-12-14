@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "feature/**", "fix/**", "hotfix/**"]
+    branches: [main, deep-focus, "feature/**", "fix/**", "hotfix/**"]
   pull_request:
     branches: [main]
 
@@ -128,6 +128,10 @@ jobs:
       - name: Typecheck
         working-directory: zenith-mobile
         run: npx tsc --noEmit
+      # Folders converted to TypeScript so far are held to the strict rules.
+      - name: Strict typecheck of converted folders
+        working-directory: zenith-mobile
+        run: npx tsc --noEmit -p tsconfig.strict.json
 
   mobile-tests:
     name: Mobile tests

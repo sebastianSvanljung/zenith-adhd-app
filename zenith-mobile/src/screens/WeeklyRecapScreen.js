@@ -160,7 +160,7 @@ export default function WeeklyRecapScreen({ navigation }) {
               <Text style={styles.upsellText}>See how this week compares to past weeks</Text>
               <TouchableOpacity
                 style={[styles.upsellButton, { borderColor: activeAccentColor }]}
-                onPress={() => navigation.navigate("Settings")}
+                onPress={() => navigation.navigate("Plan")}
                 accessibilityRole="button"
                 accessibilityLabel="Upgrade"
               >

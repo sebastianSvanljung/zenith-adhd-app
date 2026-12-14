@@ -74,8 +74,8 @@ export function recognitionLine(minutes, isFirstSession = false) {
 // another. Built from the server's answer rather than guessed on the phone, so
 // it can only show what was really paid out.
 //
-// A row is { key, label, value } for a plain line, { key, kind: "skill" } for the
-// skill bar, or the same as a plain line plus `detail` for an achievement.
+// A row is { key, label, value } for a plain line, or { key, kind: "achievements", awards }
+// for the medals. The skill bar is not a row: it has its own place above the list.
 function formatHours(totalMinutes) {
   const hours = totalMinutes / 60;
   return Number.isInteger(hours) ? `${hours}H` : `${totalMinutes}M`;
@@ -84,7 +84,9 @@ function formatHours(totalMinutes) {
 export function buildLedgerRows(result) {
   const rows = [];
 
-  if (result.skill_progress) rows.push({ key: "skill", kind: "skill" });
+  if (result.achievements_unlocked?.length) {
+    rows.push({ key: "achievements", kind: "achievements", awards: result.achievements_unlocked });
+  }
 
   if (result.credits_earned > 0) {
     rows.push({ key: "credits", label: "CREDITS", value: `${CREDITS_ICON} +${result.credits_earned}` });
@@ -117,15 +119,6 @@ export function buildLedgerRows(result) {
       key:   `focus-${milestone.minutes}`,
       label: `${formatHours(milestone.minutes)} FOCUSED`,
       value: `${CREDITS_ICON} +${total}`,
-    });
-  }
-
-  for (const achievement of result.achievements_unlocked ?? []) {
-    rows.push({
-      key:    `achievement-${achievement.key}`,
-      label:  "ACHIEVEMENT UNLOCKED",
-      detail: achievement.title,
-      value:  achievement.credits > 0 ? `${CREDITS_ICON} +${achievement.credits}` : null,
     });
   }
 

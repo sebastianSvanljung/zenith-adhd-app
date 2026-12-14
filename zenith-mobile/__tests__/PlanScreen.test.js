@@ -2,7 +2,7 @@ import React from "react";
 import { Alert } from "react-native";
 import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import Purchases from "react-native-purchases";
-import SettingsScreen from "../src/screens/SettingsScreen";
+import PlanScreen from "../src/screens/PlanScreen";
 import { syncSubscription } from "../src/services/api";
 
 jest.mock("react-native-purchases", () => ({
@@ -21,11 +21,9 @@ jest.mock("expo-haptics", () => ({
   ImpactFeedbackStyle: { Light: "light", Medium: "medium", Heavy: "heavy" },
   NotificationFeedbackType: { Success: "success", Error: "error" },
 }));
-jest.mock("expo-constants", () => ({ expoConfig: { version: "1.7.0" } }));
-jest.mock("@clerk/clerk-expo", () => ({ useAuth: () => ({ signOut: jest.fn() }) }));
 jest.mock("../src/context/ThemeContext", () => ({ useTheme: () => ({ accentColor: "#7fd2cf" }) }));
-jest.mock("../src/components/ScreenHeader", () => ({ __esModule: true, default: () => null }));
-jest.mock("../src/services/api", () => ({ deleteAccount: jest.fn(), syncSubscription: jest.fn() }));
+jest.mock("../src/components/ScreenHeader", () => ({ __esModule: true, default: ({ children }) => children }));
+jest.mock("../src/services/api", () => ({ syncSubscription: jest.fn() }));
 
 const mockAddNotification = jest.fn();
 jest.mock("../src/context/TaskContext", () => ({ useTasks: () => ({ addNotification: mockAddNotification }) }));
@@ -33,9 +31,10 @@ jest.mock("../src/context/TaskContext", () => ({ useTasks: () => ({ addNotificat
 const mockFetchUser = jest.fn(() => Promise.resolve());
 const mockShowPurchasedPlan = jest.fn();
 const mockShowPlanMoment = jest.fn();
+let mockRole = "FREE";
 jest.mock("../src/context/UserContext", () => ({
   useUser: () => ({
-    user: { role: "FREE", account_tier: 0 },
+    user: { role: mockRole },
     fetchUser: mockFetchUser,
     refreshToken: jest.fn(() => Promise.resolve()),
     showPurchasedPlan: mockShowPurchasedPlan,
@@ -46,8 +45,8 @@ jest.mock("../src/context/UserContext", () => ({
 const PRO_PACKAGE = { identifier: "pro_monthly", product: { identifier: "org.zenithapp.mobile.pro_monthly", title: "PRO", priceString: "4,99 €" } };
 const PRO_INFO = { entitlements: { active: { pro: {} } } };
 
-async function open() {
-  await render(<SettingsScreen navigation={{ goBack: jest.fn(), navigate: jest.fn() }} />);
+async function open(params) {
+  await render(<PlanScreen navigation={{ goBack: jest.fn(), navigate: jest.fn() }} route={{ params }} />);
 }
 
 async function buyPro() {
@@ -56,6 +55,7 @@ async function buyPro() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockRole = "FREE";
   Purchases.getOfferings.mockResolvedValue({ current: { availablePackages: [PRO_PACKAGE] } });
   syncSubscription.mockReturnValue(new Promise(() => {}));
   jest.spyOn(Alert, "alert").mockImplementation(() => {});
@@ -146,5 +146,39 @@ describe("restoring purchases", () => {
     await restore();
 
     expect(Alert.alert).toHaveBeenCalledWith("Restore failed", expect.any(String));
+  });
+});
+
+describe("what Your plan offers", () => {
+  const ELITE_PACKAGE = { identifier: "elite_monthly", product: { identifier: "org.zenithapp.mobile.elite_monthly", title: "ELITE", priceString: "9,99 €" } };
+
+  beforeEach(() => {
+    Purchases.getOfferings.mockResolvedValue({ current: { availablePackages: [PRO_PACKAGE, ELITE_PACKAGE] } });
+  });
+
+  it("opens on the plan it was asked for", async () => {
+    await open({ plan: "ELITE" });
+
+    expect(screen.getByText("Tamiro ELITE")).toBeTruthy();
+    expect(screen.getByLabelText("ELITE, 9,99 € per month")).toBeTruthy();
+  });
+
+  it("lets a PRO member manage PRO, or upgrade from the ELITE tab", async () => {
+    mockRole = "PRO";
+    await open();
+    expect(screen.getByLabelText("Manage subscription")).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText("ELITE plan"));
+
+    expect(screen.getByLabelText("Upgrade to ELITE, 9,99 € per month")).toBeTruthy();
+  });
+
+  it("gives an ELITE member nothing to buy", async () => {
+    mockRole = "ELITE";
+    await open();
+    await fireEvent.press(screen.getByLabelText("PRO plan"));
+
+    expect(screen.getByLabelText("Manage subscription")).toBeTruthy();
+    expect(screen.queryByText("Get PRO")).toBeNull();
   });
 });

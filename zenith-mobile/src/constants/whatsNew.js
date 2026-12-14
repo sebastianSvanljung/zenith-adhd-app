@@ -23,11 +23,22 @@ export const WHATS_NEW_RELEASES = [
       { glyph: "reward",     text: "Rank-ups and streaks, rebuilt too" },
     ],
   },
+  {
+    version: "1.9.0",
+    title:   "Deep Focus Mode",
+    points: [
+      { glyph: "lockedApp", text: "Lock chosen apps while you focus" },
+      { glyph: "start",     text: "A new session screen with a timer ring" },
+      { glyph: "reward",    text: "A new reward screen around your skill" },
+    ],
+  },
 ];
 
 export const LATEST_WHATS_NEW_VERSION = WHATS_NEW_RELEASES[WHATS_NEW_RELEASES.length - 1].version;
 
-export const WHATS_NEW_KEY = "zenith_whatsnew_seen_version";
+// Renamed from "zenith_whatsnew_seen_version" when the 1.9.0 card was rewritten, so a phone that had
+// already closed the first version of it sees the new one once. Rename it again to do that for a later rewrite.
+export const WHATS_NEW_KEY = "zenith_whatsnew_seen_version_v2";
 
 // Positive when version a is newer than b. Compared number by number, so
 // "1.10.0" is newer than "1.9.0" (a plain string comparison gets that wrong).

@@ -16,6 +16,7 @@ jest.mock("../src/services/api", () => ({
   fetchTasks: jest.fn(() => Promise.resolve({ data: [] })),
   completeTask: jest.fn(),
 }));
+jest.mock("../src/hooks/useDeepFocus", () => ({ useDeepFocus: () => ({}) }));
 jest.mock("../src/services/liveActivity", () => ({ beginSessionActivity: jest.fn(), endSessionActivity: jest.fn() }));
 jest.mock("../src/services/notifications", () => ({ scheduleSessionCompleteNotification: jest.fn(), cancelSessionCompleteNotification: jest.fn() }));
 jest.mock("../src/utils/reviewPrompt", () => ({ recordSessionCompleted: jest.fn(), maybeRequestReview: jest.fn() }));

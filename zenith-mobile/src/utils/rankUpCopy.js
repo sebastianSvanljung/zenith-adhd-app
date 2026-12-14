@@ -1,4 +1,4 @@
-import { getRankTitle, getNextRank, isNewRank, getRankOrdinal, RANK_COUNT } from "./ranks";
+import { getRankTitle, getRankMention, getNextRank, isNewRank, isTopRank, getRankOrdinal } from "./ranks";
 
 /**
  * The words on the rank level-up card. `previousLevel` is where the session
@@ -13,7 +13,7 @@ export function rankUpCopy(level, previousLevel = level - 1) {
   const next    = getNextRank(level);
   const newRank = isNewRank(level, previousLevel);
   const ordinal = getRankOrdinal(level);
-  const eyebrow = `New rank, ${ordinal} of ${RANK_COUNT}`;
+  const eyebrow = isTopRank(level) ? "Last rank" : "New rank";
 
   if (newRank && !next) {
     return { eyebrow, title, sub: `Level ${level}. You reached the top`, button: "Keep going", isNewRank: true, ordinal };
@@ -23,7 +23,7 @@ export function rankUpCopy(level, previousLevel = level - 1) {
     return {
       eyebrow,
       title,
-      sub:       `Level ${level}. Next is ${getRankTitle(next.minLevel)} at ${next.minLevel}`,
+      sub:       `Level ${level}. Next is ${getRankMention(next.minLevel)} at ${next.minLevel}`,
       button:    "Keep going",
       isNewRank: true,
       ordinal,
@@ -38,7 +38,7 @@ export function rankUpCopy(level, previousLevel = level - 1) {
   return {
     eyebrow:   null,
     title,
-    sub:       `${levelsToGo} ${levelsToGo === 1 ? "level" : "levels"} to ${getRankTitle(next.minLevel)}`,
+    sub:       `${levelsToGo} ${levelsToGo === 1 ? "level" : "levels"} to ${getRankMention(next.minLevel)}`,
     button:    "Nice",
     isNewRank: false,
     ordinal,

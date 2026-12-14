@@ -26,7 +26,7 @@ describe("RANK_LOOK", () => {
     }
   });
 
-  it("uses gold on Ascendant and Tamiro", () => {
+  it("uses gold from rank 11 (level 90) and on Tamiro", () => {
     expect(usesGold(RANK_LOOK[90])).toBe(true);
     expect(usesGold(RANK_LOOK[100])).toBe(true);
   });

@@ -7,6 +7,7 @@
 .env.*
 .claude/settings.local.json
 .claude/scripts/
+.claude/skills/seo/
 .vscode/
 dist/
 **/dist/
@@ -19,6 +20,7 @@ stripe.exe
 *.zip
 *.log
 practice/
+DESIGN.md
 
 # Apple signing material and API keys. A .p8 can only be downloaded once and
 # grants access to App Store Connect, so it must never reach the repository.

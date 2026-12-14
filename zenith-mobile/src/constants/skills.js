@@ -4,6 +4,11 @@ export const SKILLS = [
   "Presence", "Recovery", "Learning", "Environment",
 ];
 
+/** The skill's name as written here, whatever case it arrives in. */
+export function skillDisplayName(name) {
+  return SKILLS.find(skill => skill.toUpperCase() === (name || "").toUpperCase()) ?? (name || "General");
+}
+
 // The skill used last time is remembered, so starting a session takes fewer decisions.
 export const LAST_SKILL_KEY = "zenith_last_skill";
 export const DEFAULT_SKILL  = "Resolve";

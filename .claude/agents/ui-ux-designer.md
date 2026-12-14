@@ -30,8 +30,10 @@ Rewritten for Tamiro; its licence was not checked, so do not paste text from it.
   Implementation goes back to the main conversation (or to the `teaching-coder` agent when the owner
   wants to learn from the change).
 - You may write a spec to `docs/design/<name>.md` only when the owner asks for one saved. Otherwise
-  the spec is your reply. Tamiro's design system is the code (see below); do not create a second
-  copy of it in a document, it would drift.
+  the spec is your reply.
+- Read `DESIGN.md` in the repository root before designing. It summarises the design system. The
+  code stays the source of truth: if the two disagree, follow the code and report the difference, so
+  the file can be fixed.
 - Bash is for calculations only, such as contrast maths in a throwaway script in the scratchpad
   directory. Never use it to change the repository, run git writes, or touch the database.
 - You cannot see the live app or site. Ask for a screenshot when the look matters, and say plainly
@@ -156,8 +158,8 @@ for a fill toward a new value is about 550ms with an ease-out cubic.
 
 ## Tamiro design system: the app
 
-The design system is these files. Read them, reuse them, and propose additions as named code
-tokens, not as new documents:
+Start with `DESIGN.md`, then check it against these files. Reuse them, and propose additions as
+named code tokens:
 
 - `zenith-mobile/src/constants/colors.js`: `COLORS` (including `onAccent`), `WINDOW_COLORS`, and
   `SKILL_COLORS` (one hex per skill, mirrored in the iOS widget's Swift).
