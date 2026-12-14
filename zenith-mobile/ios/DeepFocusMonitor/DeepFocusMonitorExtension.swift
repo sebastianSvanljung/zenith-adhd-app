@@ -2,10 +2,6 @@ import DeviceActivity
 import Foundation
 import ManagedSettings
 
-// Both must match DeepFocusModule.swift, which writes the value this reads.
-private let appGroupIdentifier = "group.org.zenithapp.mobile"
-private let unblockAtKey = "deepFocusUnblockAt"
-
 // iOS can call a little before the scheduled time.
 private let earlyCallToleranceSeconds: TimeInterval = 60
 
@@ -14,11 +10,35 @@ class DeepFocusMonitorExtension: DeviceActivityMonitor {
   override func intervalDidEnd(for activity: DeviceActivityName) {
     super.intervalDidEnd(for: activity)
 
-    // Replacing or cancelling a schedule can also end it, so the stored time decides.
-    // With nothing stored this reads 0 and unblocks: never leave apps stuck.
-    let unblockAt = UserDefaults(suiteName: appGroupIdentifier)?.double(forKey: unblockAtKey) ?? 0
-    if Date().timeIntervalSince1970 >= unblockAt - earlyCallToleranceSeconds {
-      ManagedSettingsStore().clearAllSettings()
+    if activity == pauseActivity {
+      blockAgainAfterPause()
+    } else {
+      unblockAfterSession()
     }
+  }
+
+  // Replacing or cancelling a schedule can also end it, so the stored times decide.
+  private func unblockAfterSession() {
+    // With nothing stored this reads 0 and unblocks: never leave apps stuck.
+    let unblockAt = deepFocusDefaults?.double(forKey: unblockAtKey) ?? 0
+    if Date().timeIntervalSince1970 < unblockAt - earlyCallToleranceSeconds {
+      return
+    }
+
+    ManagedSettingsStore().clearAllSettings()
+  }
+
+  private func blockAgainAfterPause() {
+    // Nothing stored means Tamiro already resumed or ended the session.
+    let reblockAt = deepFocusDefaults?.double(forKey: reblockAtKey) ?? 0
+    let unblockAt = deepFocusDefaults?.double(forKey: unblockAtKey) ?? 0
+    let now = Date().timeIntervalSince1970
+    // A call arriving after the session is over must not block again.
+    if reblockAt == 0 || now < reblockAt - earlyCallToleranceSeconds || now >= unblockAt {
+      return
+    }
+
+    deepFocusDefaults?.removeObject(forKey: reblockAtKey)
+    applyShields(loadSelection())
   }
 }

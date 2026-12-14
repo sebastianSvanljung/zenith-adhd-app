@@ -1,6 +1,9 @@
 const mockRequireOptionalNativeModule = jest.fn();
 
+const mockAddEventListener = jest.fn();
+
 jest.mock("expo", () => ({ requireOptionalNativeModule: mockRequireOptionalNativeModule }));
+jest.mock("react-native", () => ({ AppState: { addEventListener: mockAddEventListener } }));
 
 function loadService(nativeModule) {
   mockRequireOptionalNativeModule.mockReturnValue(nativeModule);
@@ -19,6 +22,7 @@ describe("deepFocus without the native module", () => {
     expect(service.getPermissionStatus()).toBe("unavailable");
     expect(await service.requestPermission()).toBe("unavailable");
     expect(service.blockChosenApps(Date.now() + 60000)).toBe(false);
+    expect(service.pauseBlocking(Date.now() + 60000, Date.now() + 120000)).toBe(false);
     expect(service.isBlocking()).toBe(false);
     expect(await service.chooseApps()).toEqual({ apps: 0, categories: 0, websites: 0 });
     expect(() => service.unblockApps()).not.toThrow();
@@ -37,14 +41,45 @@ describe("deepFocus with the native module", () => {
     console.warn.mockRestore();
   });
 
-  it("passes block and unblock through to the native side", () => {
-    const nativeModule = { blockChosenApps: jest.fn(() => true), unblockApps: jest.fn() };
+  it("passes block, pause and unblock through to the native side", () => {
+    const nativeModule = { blockChosenApps: jest.fn(() => true), pauseBlocking: jest.fn(() => true), unblockApps: jest.fn() };
     const service = loadService(nativeModule);
 
     expect(service.blockChosenApps(1796475600000)).toBe(true);
     expect(nativeModule.blockChosenApps).toHaveBeenCalledWith(1796475600000);
+    expect(service.pauseBlocking(1796475600000, 1796475900000)).toBe(true);
+    expect(nativeModule.pauseBlocking).toHaveBeenCalledWith(1796475600000, 1796475900000);
     service.unblockApps();
     expect(nativeModule.unblockApps).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("watchForExpiredBlocks", () => {
+  beforeEach(() => mockAddEventListener.mockReset());
+
+  it("checks on start and each time Tamiro comes back to the front", () => {
+    const remove = jest.fn();
+    mockAddEventListener.mockReturnValue({ remove });
+    const nativeModule = { unblockIfExpired: jest.fn() };
+
+    const stop = loadService(nativeModule).watchForExpiredBlocks();
+    expect(nativeModule.unblockIfExpired).toHaveBeenCalledTimes(1);
+
+    const [[, onAppStateChange]] = mockAddEventListener.mock.calls;
+    onAppStateChange("background");
+    expect(nativeModule.unblockIfExpired).toHaveBeenCalledTimes(1);
+    onAppStateChange("active");
+    expect(nativeModule.unblockIfExpired).toHaveBeenCalledTimes(2);
+
+    stop();
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing without the native module", () => {
+    const stop = loadService(null).watchForExpiredBlocks();
+
+    expect(mockAddEventListener).not.toHaveBeenCalled();
+    expect(() => stop()).not.toThrow();
   });
 });
 

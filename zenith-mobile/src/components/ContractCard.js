@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, AppState } from "react-native";
+import React, { useState, useCallback } from "react";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "../context/ThemeContext";
 import { COLORS, SKILL_COLORS } from "../constants/colors";
@@ -7,6 +7,7 @@ import { FONTS } from "../constants/fonts";
 import { estimatedXpLabel } from "../utils/estimatedXp";
 import SkillIcon from "./SkillIcon";
 import { useHomeCardStyle } from "../hooks/useHomeCardStyle";
+import { useCountdown } from "../hooks/useCountdown";
 import { HOME_SURFACE } from "../constants/layout";
 
 function formatTime(totalSeconds) {
@@ -26,45 +27,14 @@ export default function ContractCard({ contract, onAbort }) {
   const duration     = Number(contract.duration_minutes || 30);
   const totalSeconds = duration * 60;
 
-  const getInitial = () => {
-    const deadlineMs  = contract.deadline  ? Date.parse(contract.deadline)   : null;
-    const serverNowMs = contract.server_now ? Date.parse(contract.server_now) : null;
-    // Use server time for the initial calculation so device clock manipulation
-    // has no effect. Falls back to duration if server_now is absent.
-    if (deadlineMs && serverNowMs && !isNaN(deadlineMs) && !isNaN(serverNowMs)) {
-      return Math.max(0, Math.ceil((deadlineMs - serverNowMs) / 1000));
-    }
-    return totalSeconds;
-  };
+  const timeLeft = useCountdown({
+    deadline: contract.deadline,
+    pausedAt: contract.paused_at,
+    fallbackSeconds: totalSeconds,
+    onFinished: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+  });
 
-  const [timeLeft,    setTimeLeft]    = useState(getInitial);
   const [confirmDrop, setConfirmDrop] = useState(false);
-
-  useEffect(() => {
-    if (timeLeft <= 0) return;
-    const tick = setTimeout(() => {
-      setTimeLeft(prev => {
-        const next = Math.max(0, prev - 1);
-        if (next === 0) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        return next;
-      });
-    }, 1000);
-    return () => clearTimeout(tick);
-  }, [timeLeft]);
-
-  // When the app returns to foreground, snap the timer to the real remaining
-  // time based on the absolute server deadline — fixes the frozen timer bug
-  // when users leave the app to do their actual task.
-  useEffect(() => {
-    const deadlineMs = contract.deadline ? Date.parse(contract.deadline) : null;
-    if (!deadlineMs) return;
-    const sub = AppState.addEventListener("change", nextState => {
-      if (nextState === "active") {
-        setTimeLeft(Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000)));
-      }
-    });
-    return () => sub.remove();
-  }, [contract.deadline]);
 
   const skillColor = SKILL_COLORS[(contract.skill_name || "").toUpperCase()] || accentColor || COLORS.accent;
   const remaining  = Math.max(0, Math.min(100, (timeLeft / totalSeconds) * 100));

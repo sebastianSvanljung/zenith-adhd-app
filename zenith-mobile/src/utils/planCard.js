@@ -10,7 +10,7 @@ const PRO_ROWS = [
   { glyph: "export",    name: "Export sessions as CSV",                  detail: "new, from History" },
   { glyph: "pause",     name: `${pauseMinutes.PRO} min of pause per session`, detail: `up from ${pauseMinutes.FREE}` },
   { glyph: "templates", name: `${templates.PRO} saved task templates`,   detail: `up from ${templates.FREE}` },
-  { glyph: "insights",  name: `Insights, last ${insightsDays.PRO} days`,         detail: "best hour, top skill, patterns" },
+  { glyph: "insights",  name: `Insights, last ${insightsDays.PRO} days`,         detail: "start time, top skill, patterns" },
 ];
 
 const ELITE_ROWS = [
@@ -20,6 +20,8 @@ const ELITE_ROWS = [
   { glyph: "insights",  name: `Insights, last ${insightsDays.ELITE} days`,        detail: "ranked skills, trend, tallies" },
   { glyph: "shield",    name: "Instant Streak Shield refill",             detail: "a used shield comes straight back" },
 ];
+
+export const PLAN_ROWS = { PRO: PRO_ROWS, ELITE: ELITE_ROWS };
 
 // From PRO, only what changes is listed, so CSV export is not.
 const UPGRADE_DETAILS = {

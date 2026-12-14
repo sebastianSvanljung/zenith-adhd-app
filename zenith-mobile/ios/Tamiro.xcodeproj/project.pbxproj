@@ -25,6 +25,7 @@
 		F11748442D0307B40044C1D9 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748432D0307B40044C1D9 /* SceneDelegate.swift */; };
 		DF0C00000000000000000001 /* DeepFocusMonitorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF0C00000000000000000004 /* DeepFocusMonitorExtension.swift */; };
 		DF0C00000000000000000002 /* DeepFocusMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DF0C00000000000000000007 /* DeepFocusMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DF0C00000000000000000010 /* DeepFocusShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF0C00000000000000000011 /* DeepFocusShared.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -92,6 +93,7 @@
 		DF0C00000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		DF0C00000000000000000006 /* DeepFocusMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DeepFocusMonitor.entitlements; sourceTree = "<group>"; };
 		DF0C00000000000000000007 /* DeepFocusMonitor.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DeepFocusMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		DF0C00000000000000000011 /* DeepFocusShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeepFocusShared.swift; path = "../../modules/deep-focus/ios/DeepFocusShared.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -239,6 +241,7 @@
 			isa = PBXGroup;
 			children = (
 				DF0C00000000000000000004 /* DeepFocusMonitorExtension.swift */,
+				DF0C00000000000000000011 /* DeepFocusShared.swift */,
 				DF0C00000000000000000005 /* Info.plist */,
 				DF0C00000000000000000006 /* DeepFocusMonitor.entitlements */,
 			);
@@ -556,6 +559,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DF0C00000000000000000001 /* DeepFocusMonitorExtension.swift in Sources */,
+				DF0C00000000000000000010 /* DeepFocusShared.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

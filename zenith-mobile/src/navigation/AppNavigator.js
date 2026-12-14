@@ -22,6 +22,8 @@ import FriendsScreen        from "../screens/FriendsScreen";
 import FocusTogetherScreen  from "../screens/FocusTogetherScreen";
 import ScheduleFocusSessionScreen from "../screens/ScheduleFocusSessionScreen";
 import InsightsScreen       from "../screens/InsightsScreen";
+import PlanScreen           from "../screens/PlanScreen";
+import NeuralClockScreen    from "../screens/NeuralClockScreen";
 import WeeklyRecapScreen    from "../screens/WeeklyRecapScreen";
 import ReleaseNotesScreen   from "../screens/ReleaseNotesScreen";
 import PrivacyScreen        from "../screens/PrivacyScreen";
@@ -44,8 +46,7 @@ import { useUser }          from "../context/UserContext";
 import { ScheduledSessionProvider } from "../context/ScheduledSessionContext";
 import { SocialProvider, useSocial } from "../context/SocialContext";
 
-// Lets OnboardingModal navigate (e.g. to Settings for the Neural Clock step)
-// without needing a navigation prop — it's mounted at the root, above every
+// Lets OnboardingModal navigate without needing a navigation prop — it's mounted at the root, above every
 // tab, so it isn't a screen inside any Navigator and has no such prop of its own.
 /** @type {import("@react-navigation/native").NavigationContainerRefWithCurrent<import("@react-navigation/native").ParamListBase>} */
 const navigationRef = createNavigationContainerRef();
@@ -129,6 +130,8 @@ function MoreStack() {
       <Stack.Screen name="Insights"     component={InsightsScreen} />
       <Stack.Screen name="WeeklyRecap"  component={WeeklyRecapScreen} />
       <Stack.Screen name="Settings"     component={SettingsScreen} />
+      <Stack.Screen name="Plan"         component={PlanScreen} />
+      <Stack.Screen name="NeuralClock"  component={NeuralClockScreen} />
       <Stack.Screen name="ReleaseNotes" component={ReleaseNotesScreen} />
       <Stack.Screen name="Privacy"      component={PrivacyScreen} />
       <Stack.Screen name="Terms"        component={TermsScreen} />

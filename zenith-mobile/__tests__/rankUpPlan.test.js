@@ -75,11 +75,11 @@ describe("rankUpPlanFor a new rank", () => {
     const plan = rankUpPlanFor(6, 4);
 
     expect(plan.kind).toBe("newRank");
-    expect(plan.copy.title).toBe("Starter");
+    expect(plan.copy.title).toBe("Rank 2");
   });
 
   it("plays only the highest rank when a jump crosses two", () => {
-    expect(rankUpPlanFor(16, 9).copy.title).toBe("Anchored");
+    expect(rankUpPlanFor(16, 9).copy.title).toBe("Rank 4");
   });
 
   it("makes Tamiro the grandest: most rings, taps and sparks", () => {
@@ -137,7 +137,7 @@ describe("rank arrivals", () => {
     expect(rankUpPlanFor(10, 9).arrival.hides.ticks).toBe("none");
   });
 
-  it("lets Anchored land with weight: no upward overshoot, and a sink", () => {
+  it("lets rank 4 (level 15) land with weight: no upward overshoot, and a sink", () => {
     const plan = rankUpPlanFor(15, 14);
 
     expect(plan.pop).toBe(1);
@@ -214,7 +214,7 @@ describe("every rank's arrival", () => {
     expect(arrival.stall.holdMs + arrival.stall.pushMs).toBeLessThan(chargeMs);
   });
 
-  it("lands Dominant as a single hit that deepens the overlay", () => {
+  it("lands rank 10 (level 75) as a single hit that deepens the overlay", () => {
     const { arrival } = rankUpPlanFor(75, 74);
 
     expect(arrival.hit).toBe(true);

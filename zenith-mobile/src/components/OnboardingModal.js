@@ -50,7 +50,7 @@ export const STEPS = [
   {
     id: "clock",
     title: "Your day has a rhythm",
-    body: "Rewards change with the hour. Your multiplier shows on the reward screen.",
+    body: "Rewards change with the hour. Your multiplier shows on the reward screen, and More has the full clock.",
     primary: "Start my first session",
   },
 ];

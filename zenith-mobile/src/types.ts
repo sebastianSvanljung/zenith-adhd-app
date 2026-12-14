@@ -6,6 +6,9 @@ export type IoniconName = ComponentProps<typeof Ionicons>["name"];
 
 // ── Zenith shared types ───────────────────────────────────────────────────────
 
+// Database ids are numbers, but some screens hold them as strings, so both are accepted.
+export type Id = number | string;
+
 export type Role = "FREE" | "PRO" | "ELITE";
 
 export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary";

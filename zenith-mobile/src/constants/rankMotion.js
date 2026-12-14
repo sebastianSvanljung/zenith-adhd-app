@@ -5,7 +5,7 @@
 // over `chargeMs`, then it snaps (disc pop, ring flight, sparks, glow, number roll)
 // all at once. A level inside a rank is a "step" and uses its band. Reaching a
 // new rank uses the rank's own row and is clearly bigger: more rings, sparks and
-// taps, plus the rank name, the pip pop and that rank's own piece of art.
+// taps, plus the rank title, the pip pop and that rank's own piece of art.
 //
 // Haptic styles are "light", "medium", "heavy" and "success"; `at` is in ms from
 // the snap and may be negative (before it). A ring is { scale, at, durationMs }.

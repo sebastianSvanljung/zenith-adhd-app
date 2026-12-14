@@ -53,9 +53,10 @@ describe("the What's New releases", () => {
 
 describe("who is shown which release", () => {
   it("shows someone on the previous version the newest release, with nothing earlier", () => {
-    const news = whatsNewFor("1.7.0");
+    const previous = WHATS_NEW_RELEASES[WHATS_NEW_RELEASES.length - 2].version;
+    const news = whatsNewFor(previous);
 
-    expect(news.release.version).toBe("1.8.0");
+    expect(news.release.version).toBe(LATEST_WHATS_NEW_VERSION);
     expect(news.missedCount).toBe(0);
   });
 

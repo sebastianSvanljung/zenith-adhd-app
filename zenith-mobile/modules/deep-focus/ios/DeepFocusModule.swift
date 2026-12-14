@@ -4,13 +4,6 @@ import FamilyControls
 import ManagedSettings
 import SwiftUI
 
-// The app list is stored in the App Group so an extension, which runs as a separate
-// program, can read it too.
-private let appGroupIdentifier = "group.org.zenithapp.mobile"
-private let selectionKey = "deepFocusSelection"
-// DeepFocusMonitorExtension.swift reads this one.
-private let unblockAtKey = "deepFocusUnblockAt"
-private let sessionActivity = DeviceActivityName("deepFocusSession")
 // iOS refuses schedules shorter than 15 minutes.
 private let scheduleWindowSeconds: TimeInterval = 16 * 60
 
@@ -72,41 +65,91 @@ public class DeepFocusModule: Module {
         return false
       }
 
-      // Scheduled before blocking, so a refused schedule can never leave apps stuck.
-      try scheduleUnblock(at: unblockDate)
+      // Resuming after a pause comes through here too, so a pending re-block is cancelled.
+      cancelReblock()
 
-      settingsStore.shield.applications = selection.applicationTokens
-      settingsStore.shield.webDomains = selection.webDomainTokens
-      settingsStore.shield.applicationCategories = .specific(selection.categoryTokens)
-      settingsStore.shield.webDomainCategories = .specific(selection.categoryTokens)
+      // Scheduled before blocking, so a refused schedule can never leave apps stuck.
+      deepFocusDefaults?.set(unblockDate.timeIntervalSince1970, forKey: unblockAtKey)
+      try scheduleEnd(of: sessionActivity, at: unblockDate)
+
+      applyShields(selection)
+      return true
+    }
+
+    // Opens the apps now. iOS blocks them again at reblockAt, and unblocks them at unblockAt.
+    Function("pauseBlocking") { (reblockAtMilliseconds: Double, unblockAtMilliseconds: Double) throws -> Bool in
+      let reblockDate = Date(timeIntervalSince1970: reblockAtMilliseconds / 1000)
+      let unblockDate = Date(timeIntervalSince1970: unblockAtMilliseconds / 1000)
+      if !isShielding() || reblockDate <= Date() || unblockDate <= reblockDate {
+        return false
+      }
+
+      deepFocusDefaults?.set(unblockDate.timeIntervalSince1970, forKey: unblockAtKey)
+      deepFocusDefaults?.set(reblockDate.timeIntervalSince1970, forKey: reblockAtKey)
+      try scheduleEnd(of: sessionActivity, at: unblockDate)
+      try scheduleEnd(of: pauseActivity, at: reblockDate)
+
+      settingsStore.clearAllSettings()
       return true
     }
 
     Function("unblockApps") { () -> Void in
-      settingsStore.clearAllSettings()
-      UserDefaults(suiteName: appGroupIdentifier)?.removeObject(forKey: unblockAtKey)
-      DeviceActivityCenter().stopMonitoring([sessionActivity])
+      liftBlock()
+    }
+
+    // The safety net for when iOS did not wake the extension. With no stored time this
+    // reads 0, so a block nobody can account for is lifted too.
+    Function("unblockIfExpired") { () -> Bool in
+      let unblockAt = deepFocusDefaults?.double(forKey: unblockAtKey) ?? 0
+      if !isShielding() || Date().timeIntervalSince1970 < unblockAt {
+        return false
+      }
+
+      liftBlock()
+      return true
+    }
+
+    // For sign-out: the next person on this phone gets no block and no app list.
+    Function("forgetChosenApps") { () -> Void in
+      liftBlock()
+      deepFocusDefaults?.removeObject(forKey: selectionKey)
     }
 
     Function("isBlocking") { () -> Bool in
-      let shield = settingsStore.shield
-      return !(shield.applications?.isEmpty ?? true)
-        || !(shield.webDomains?.isEmpty ?? true)
-        || shield.applicationCategories != nil
+      isShielding()
     }
+  }
+
+  private func isShielding() -> Bool {
+    let shield = settingsStore.shield
+    return !(shield.applications?.isEmpty ?? true)
+      || !(shield.webDomains?.isEmpty ?? true)
+      || shield.applicationCategories != nil
+  }
+
+  // A stored time is removed before its schedule is stopped, because stopping it can
+  // wake the extension.
+  private func cancelReblock() {
+    deepFocusDefaults?.removeObject(forKey: reblockAtKey)
+    DeviceActivityCenter().stopMonitoring([pauseActivity])
+  }
+
+  private func liftBlock() {
+    cancelReblock()
+    settingsStore.clearAllSettings()
+    deepFocusDefaults?.removeObject(forKey: unblockAtKey)
+    DeviceActivityCenter().stopMonitoring([sessionActivity])
   }
 }
 
-private func scheduleUnblock(at unblockDate: Date) throws {
-  UserDefaults(suiteName: appGroupIdentifier)?.set(unblockDate.timeIntervalSince1970, forKey: unblockAtKey)
-
-  // The window ends at the unblock time. For short sessions its start is already in the past.
+// The extension acts when the window ends. For short waits its start is already in the past.
+private func scheduleEnd(of activity: DeviceActivityName, at endDate: Date) throws {
   let schedule = DeviceActivitySchedule(
-    intervalStart: dateParts(unblockDate.addingTimeInterval(-scheduleWindowSeconds)),
-    intervalEnd: dateParts(unblockDate),
+    intervalStart: dateParts(endDate.addingTimeInterval(-scheduleWindowSeconds)),
+    intervalEnd: dateParts(endDate),
     repeats: false
   )
-  try DeviceActivityCenter().startMonitoring(sessionActivity, during: schedule)
+  try DeviceActivityCenter().startMonitoring(activity, during: schedule)
 }
 
 // The date is included so a window that crosses midnight is not read as the wrong day.
@@ -122,19 +165,9 @@ private func authorizationStatusName() -> String {
   return "approved"
 }
 
-private func loadSelection() -> FamilyActivitySelection {
-  guard
-    let savedData = UserDefaults(suiteName: appGroupIdentifier)?.data(forKey: selectionKey),
-    let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: savedData)
-  else {
-    return FamilyActivitySelection()
-  }
-  return selection
-}
-
 private func saveSelection(_ selection: FamilyActivitySelection) {
   guard let encodedSelection = try? JSONEncoder().encode(selection) else { return }
-  UserDefaults(suiteName: appGroupIdentifier)?.set(encodedSelection, forKey: selectionKey)
+  deepFocusDefaults?.set(encodedSelection, forKey: selectionKey)
 }
 
 private func selectionCounts(_ selection: FamilyActivitySelection) -> [String: Int] {
