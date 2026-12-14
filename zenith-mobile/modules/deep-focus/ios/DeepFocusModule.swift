@@ -73,7 +73,6 @@ public class DeepFocusModule: Module {
       try scheduleEnd(of: sessionActivity, at: unblockDate)
 
       applyShields(selection)
-      writeLog("Blocked")
       return true
     }
 
@@ -91,12 +90,10 @@ public class DeepFocusModule: Module {
       try scheduleEnd(of: pauseActivity, at: reblockDate)
 
       settingsStore.clearAllSettings()
-      writeLog("Paused, apps open")
       return true
     }
 
     Function("unblockApps") { () -> Void in
-      writeLog("Unblocked by Tamiro")
       liftBlock()
     }
 
@@ -108,7 +105,6 @@ public class DeepFocusModule: Module {
         return false
       }
 
-      writeLog("Tamiro opened and found an overdue block")
       liftBlock()
       return true
     }
@@ -121,10 +117,6 @@ public class DeepFocusModule: Module {
 
     Function("isBlocking") { () -> Bool in
       isShielding()
-    }
-
-    Function("monitorLog") { () -> [[String: Any]] in
-      deepFocusDefaults?.array(forKey: logKey) as? [[String: Any]] ?? []
     }
   }
 

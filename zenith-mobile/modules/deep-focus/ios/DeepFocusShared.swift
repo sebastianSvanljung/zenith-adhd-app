@@ -10,7 +10,6 @@ let deepFocusDefaults = UserDefaults(suiteName: "group.org.zenithapp.mobile")
 let selectionKey = "deepFocusSelection"
 let unblockAtKey = "deepFocusUnblockAt"
 let reblockAtKey = "deepFocusReblockAt"
-let logKey = "deepFocusLog"
 
 let sessionActivity = DeviceActivityName("deepFocusSession")
 let pauseActivity = DeviceActivityName("deepFocusPause")
@@ -31,11 +30,4 @@ func applyShields(_ selection: FamilyActivitySelection) {
   settingsStore.shield.webDomains = selection.webDomainTokens
   settingsStore.shield.applicationCategories = .specific(selection.categoryTokens)
   settingsStore.shield.webDomainCategories = .specific(selection.categoryTokens)
-}
-
-// Temporary, goes with the trial card: a short history of what happened and when.
-func writeLog(_ event: String) {
-  let entry: [String: Any] = ["at": Date().timeIntervalSince1970 * 1000, "event": event]
-  let entries = (deepFocusDefaults?.array(forKey: logKey) as? [[String: Any]] ?? []) + [entry]
-  deepFocusDefaults?.set(Array(entries.suffix(12)), forKey: logKey)
 }
