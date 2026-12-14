@@ -44,8 +44,8 @@ describe("rank level-up card, the words", () => {
   it("names the rank and how far the next one is, on an ordinary step", async () => {
     await open(3);
 
-    expect(screen.getByText("Drifter")).toBeTruthy();
-    expect(screen.getByText("2 levels to Starter")).toBeTruthy();
+    expect(screen.getByText("Rank 1")).toBeTruthy();
+    expect(screen.getByText("2 levels to rank 2")).toBeTruthy();
     expect(screen.getByLabelText("Nice")).toBeTruthy();
     expect(screen.queryByText(/New rank/)).toBeNull();
   });
@@ -53,24 +53,24 @@ describe("rank level-up card, the words", () => {
   it("announces a new rank, which one it is, and what comes after it", async () => {
     await open(5);
 
-    expect(screen.getByText("New rank, 2 of 12")).toBeTruthy();
-    expect(screen.getByLabelText("Starter")).toBeTruthy();
-    expect(screen.getByText("Level 5. Next is Steady at 10")).toBeTruthy();
+    expect(screen.getByText("New rank")).toBeTruthy();
+    expect(screen.getByLabelText("Rank 2")).toBeTruthy();
+    expect(screen.getByText("Level 5. Next is rank 3 at 10")).toBeTruthy();
     expect(screen.getByLabelText("Keep going")).toBeTruthy();
   });
 
   it("plays the new-rank moment for a jump over a rank boundary", async () => {
     await open(6, 4);
 
-    expect(screen.getByText("New rank, 2 of 12")).toBeTruthy();
-    expect(screen.getByLabelText("Starter")).toBeTruthy();
+    expect(screen.getByText("New rank")).toBeTruthy();
+    expect(screen.getByLabelText("Rank 2")).toBeTruthy();
   });
 
   it("states a fact when the final rank is reached", async () => {
     await open(100, 99);
 
     expect(screen.getByText("Level 100. You reached the top")).toBeTruthy();
-    expect(screen.getByText("New rank, 12 of 12")).toBeTruthy();
+    expect(screen.getByText("Last rank")).toBeTruthy();
   });
 
   it("is an ordinary step past the final rank", async () => {
@@ -161,7 +161,7 @@ describe("rank level-up card, VoiceOver", () => {
     await open(3);
 
     expect(screen.getByTestId("rankup-scrim").props.accessible).toBe(false);
-    expect(screen.getByText("Drifter")).toBeTruthy();
+    expect(screen.getByText("Rank 1")).toBeTruthy();
     expect(screen.getByLabelText("Nice")).toBeTruthy();
   });
 
@@ -179,13 +179,13 @@ describe("rank level-up card, VoiceOver", () => {
     await pass(3000);
 
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledTimes(1);
-    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith("New rank, 2 of 12. Starter. Level 5. Next is Steady at 10.");
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith("New rank. Rank 2. Level 5. Next is rank 3 at 10.");
   });
 
   it("announces a step by its level", async () => {
     await open(3);
 
-    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith("Level 3. Drifter. 2 levels to Starter.");
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith("Level 3. Rank 1. 2 levels to rank 2.");
   });
 
   it("does not say the level twice when the sub line already names it", async () => {

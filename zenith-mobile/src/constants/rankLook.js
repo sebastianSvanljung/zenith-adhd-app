@@ -23,7 +23,7 @@ import { getRankStart } from "../utils/ranks";
 //   cardTint       how much of the accent is mixed into the card, 0 to 1
 //   frame          "single" | "bright" | "strong" | "double" | "double-corners"
 //   topWash        an accent wash over the top of the card
-//   titleSize      the rank name's size
+//   titleSize      the rank title's size
 const BASE = {
   innerRing: false, outerRim: null, ticks: 0, longTickEvery: 0, halo: null, secondHalo: null,
   rim: "white", sheenStripe: false, bloom: 0, rays: null, sparkles: null,
@@ -47,7 +47,7 @@ export const RANK_LOOK = {
 
 /**
  * The look for a level: its rank's entry. A level inside a rank (such as 7)
- * wears the look of the rank it is in (Starter).
+ * wears the look of the rank it is in (rank 2).
  *
  * @param {number} level
  */

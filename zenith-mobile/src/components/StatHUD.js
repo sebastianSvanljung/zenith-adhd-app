@@ -4,7 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { FONTS } from "../constants/fonts";
 import { COLORS } from "../constants/colors";
-import { getRankName } from "../utils/ranks";
+import { isTopRank } from "../utils/ranks";
 import { CREDITS_ICON } from "../constants/currency";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { useHomeCardStyle } from "../hooks/useHomeCardStyle";
@@ -32,7 +32,9 @@ export default function StatHUD({ user, accentColor = COLORS.accent }) {
   const role         = user?.role ?? "FREE";
   const nextLvlXP   = Math.max(1, Math.floor(100 * Math.pow(level, 1.6)));
   const percent     = Math.min((xp / nextLvlXP) * 100, 100);
-  const rankName    = getRankName(level);
+  // Only the last rank has a name; everywhere else the header just says the level.
+  const topRank     = isTopRank(level);
+  const headline    = topRank ? "TAMIRO" : `LEVEL ${level}`;
 
   // Fills toward the new percentage whenever XP actually changes (a session
   // completing, a correction from the 30s poll). Skips the very first run so
@@ -72,17 +74,17 @@ export default function StatHUD({ user, accentColor = COLORS.accent }) {
       !isElite && tierNum === 0 && { borderColor: accentColor + "22" },
     ]}>
 
-      {/* ── Zone 1: Identity — rank name left, level right ── */}
+      {/* ── Zone 1: Identity — the level centred, or Tamiro with the level beside it ── */}
       <View style={styles.identityRow}>
         <View style={styles.identityLeft}>
-          <Text style={styles.rankName}>{rankName}</Text>
+          <Text style={styles.headline}>{headline}</Text>
           {tierNum > 0 && (
             <View style={[styles.tierBadge, { backgroundColor: tierColor }]}>
               <Text style={styles.tierBadgeText}>{role}</Text>
             </View>
           )}
         </View>
-        <Text style={styles.levelTag}>LVL {level}</Text>
+        {topRank && <Text style={styles.levelTag}>LVL {level}</Text>}
       </View>
 
       {/* ── Zone 2: Progress bar + symmetric XP stats ── */}
@@ -151,15 +153,16 @@ const styles = StyleSheet.create({
   // ── Zone 1: Identity ──
   identityRow: {
     flexDirection:  "row",
-    justifyContent: "space-between",
+    justifyContent: "center",
     alignItems:     "center",
+    gap:            10,
   },
   identityLeft: {
     flexDirection: "row",
     alignItems:    "center",
     gap:           8,
   },
-  rankName: {
+  headline: {
     color:         "#ffffff",
     fontSize:      17,
     fontFamily:    FONTS.bold,
