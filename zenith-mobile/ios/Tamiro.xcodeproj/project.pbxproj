@@ -23,6 +23,8 @@
 		DC8E9925A4B8593A5F4D3910 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 49727E56F79D32380057ABD4 /* PrivacyInfo.xcprivacy */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 		F11748442D0307B40044C1D9 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748432D0307B40044C1D9 /* SceneDelegate.swift */; };
+		DF0C00000000000000000001 /* DeepFocusMonitorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF0C00000000000000000004 /* DeepFocusMonitorExtension.swift */; };
+		DF0C00000000000000000002 /* DeepFocusMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DF0C00000000000000000007 /* DeepFocusMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,6 +34,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 590D72D635F74983A741FD4B;
 			remoteInfo = TamiroWidgets;
+		};
+		DF0C00000000000000000003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DF0C0000000000000000000A;
+			remoteInfo = DeepFocusMonitor;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -43,6 +52,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				9CDD86E60CB24E44BD9EA9C7 /* TamiroWidgets.appex in Embed Foundation Extensions */,
+				DF0C00000000000000000002 /* DeepFocusMonitor.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -78,6 +88,10 @@
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Tamiro/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748432D0307B40044C1D9 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = Tamiro/SceneDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* Tamiro-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "Tamiro-Bridging-Header.h"; path = "Tamiro/Tamiro-Bridging-Header.h"; sourceTree = "<group>"; };
+		DF0C00000000000000000004 /* DeepFocusMonitorExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepFocusMonitorExtension.swift; sourceTree = "<group>"; };
+		DF0C00000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		DF0C00000000000000000006 /* DeepFocusMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DeepFocusMonitor.entitlements; sourceTree = "<group>"; };
+		DF0C00000000000000000007 /* DeepFocusMonitor.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DeepFocusMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -94,6 +108,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				83C9B6D256FFCD32EF45C083 /* libPods-TamiroWidgets.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DF0C00000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -186,6 +207,7 @@
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				56BC411266134FD0A51B5E1B /* TamiroWidgets */,
+				DF0C00000000000000000009 /* DeepFocusMonitor */,
 				7A7E1E64759AE43C9F3E8E69 /* Pods */,
 				4DFAEC42DD7227A5840DAB4A /* ExpoModulesProviders */,
 			);
@@ -199,6 +221,7 @@
 			children = (
 				13B07F961A680F5B00A75B9A /* Tamiro.app */,
 				E72E3883E5964342BEF52897 /* TamiroWidgets.appex */,
+				DF0C00000000000000000007 /* DeepFocusMonitor.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -210,6 +233,16 @@
 			);
 			name = Supporting;
 			path = Tamiro/Supporting;
+			sourceTree = "<group>";
+		};
+		DF0C00000000000000000009 /* DeepFocusMonitor */ = {
+			isa = PBXGroup;
+			children = (
+				DF0C00000000000000000004 /* DeepFocusMonitorExtension.swift */,
+				DF0C00000000000000000005 /* Info.plist */,
+				DF0C00000000000000000006 /* DeepFocusMonitor.entitlements */,
+			);
+			path = DeepFocusMonitor;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -233,6 +266,7 @@
 			);
 			dependencies = (
 				F6596E3C8FC5445893699480 /* PBXTargetDependency */,
+				DF0C0000000000000000000C /* PBXTargetDependency */,
 			);
 			name = Tamiro;
 			productName = Tamiro;
@@ -257,6 +291,22 @@
 			productReference = E72E3883E5964342BEF52897 /* TamiroWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		DF0C0000000000000000000A /* DeepFocusMonitor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DF0C0000000000000000000F /* Build configuration list for PBXNativeTarget "DeepFocusMonitor" */;
+			buildPhases = (
+				DF0C0000000000000000000B /* Sources */,
+				DF0C00000000000000000008 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DeepFocusMonitor;
+			productName = DeepFocusMonitor;
+			productReference = DF0C00000000000000000007 /* DeepFocusMonitor.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -269,6 +319,9 @@
 						LastSwiftMigration = 1250;
 					};
 					590D72D635F74983A741FD4B = {
+						LastSwiftMigration = 1250;
+					};
+					DF0C0000000000000000000A = {
 						LastSwiftMigration = 1250;
 					};
 				};
@@ -288,6 +341,7 @@
 			targets = (
 				13B07F861A680F5B00A75B9A /* Tamiro */,
 				590D72D635F74983A741FD4B /* TamiroWidgets */,
+				DF0C0000000000000000000A /* DeepFocusMonitor */,
 			);
 		};
 /* End PBXProject section */
@@ -497,6 +551,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DF0C0000000000000000000B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DF0C00000000000000000001 /* DeepFocusMonitorExtension.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -504,6 +566,11 @@
 			isa = PBXTargetDependency;
 			target = 590D72D635F74983A741FD4B /* TamiroWidgets */;
 			targetProxy = 04184EC3D91D4F4B8747F7D1 /* PBXContainerItemProxy */;
+		};
+		DF0C0000000000000000000C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DF0C0000000000000000000A /* DeepFocusMonitor */;
+			targetProxy = DF0C00000000000000000003 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -587,7 +654,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = TamiroWidgets;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.8.0;
+				MARKETING_VERSION = 1.9.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
 				PRODUCT_BUNDLE_IDENTIFIER = org.zenithapp.mobile.TamiroWidgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -742,7 +809,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = TamiroWidgets;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.8.0;
+				MARKETING_VERSION = 1.9.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
 				PRODUCT_BUNDLE_IDENTIFIER = org.zenithapp.mobile.TamiroWidgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -751,6 +818,49 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
+		};
+		DF0C0000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DeepFocusMonitor/DeepFocusMonitor.entitlements;
+				CURRENT_PROJECT_VERSION = 36;
+				INFOPLIST_FILE = DeepFocusMonitor/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.9.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.zenithapp.mobile.DeepFocusMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		DF0C0000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DeepFocusMonitor/DeepFocusMonitor.entitlements;
+				CURRENT_PROJECT_VERSION = 36;
+				INFOPLIST_FILE = DeepFocusMonitor/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.9.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.zenithapp.mobile.DeepFocusMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
@@ -778,6 +888,15 @@
 			buildConfigurations = (
 				83CBBA201A601CBA00E9B192 /* Debug */,
 				83CBBA211A601CBA00E9B192 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DF0C0000000000000000000F /* Build configuration list for PBXNativeTarget "DeepFocusMonitor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DF0C0000000000000000000D /* Debug */,
+				DF0C0000000000000000000E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
