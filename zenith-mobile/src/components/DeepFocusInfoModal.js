@@ -7,7 +7,7 @@ import { FONTS } from "../constants/fonts";
 import { SURFACE } from "../constants/layout";
 
 const POINTS = [
-  "Closes the apps you choose while a session runs.",
+  "Locks the apps you choose while a session runs.",
   "They open when you finish, or while your pause time lasts.",
   "Turn it off any time, with no penalty.",
   "Tamiro never sees which apps you pick.",

@@ -7,6 +7,7 @@
 .env.*
 .claude/settings.local.json
 .claude/scripts/
+.claude/skills/seo/
 .vscode/
 dist/
 **/dist/

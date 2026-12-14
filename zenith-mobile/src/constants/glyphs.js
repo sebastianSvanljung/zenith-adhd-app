@@ -1,4 +1,4 @@
-// The Aurora glyph set: every skill's icon, and the seven drawn for the tour and What's New.
+// The Aurora glyph set: every skill's icon, and the eight drawn for the tour and What's New.
 // Each glyph is a list of shapes on a 24 by 24 grid, drawn by components/Glyph.js.
 //
 //   p   an SVG path           c   a circle [centreX, centreY, radius]
@@ -63,6 +63,8 @@ export const GLYPHS = {
   "reward": [{ p: "M5.5 9.5h13a2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 12a2.5 2.5 0 0 1 2.5-2.5z", f: 1 }, { p: "M5.6 12h8", w: 2.6 }, { p: "M18.6 3.6v4M16.6 5.6h4", x: 1 }],
   "ruler":  [{ p: "M5 8h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z", f: 1 }, { p: "M7.5 8v3M11 8v4.2M14.5 8v3M18 8v4.2" }],
   "sky":    [{ p: "M7 17a5 5 0 0 1 10 0z", f: 1 }, { p: "M3 17h18" }, { p: "M12 8.6V6.6M5.9 11.2L4.4 9.7M18.1 11.2l1.5-1.5", x: 1 }],
+  // A generic app tile with a padlock on it, for Deep Focus: never a copy of a real app's logo.
+  "lockedApp": [{ p: "M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5z", f: 1 }, { p: "M10 11V9.5a2 2 0 0 1 4 0V11" }, { p: "M9.5 11h5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z", s: 1 }],
 
   // Not skills: what a paid plan includes, on the purchase card
   "history":   [{ c: [12, 12, 6.8], fo: 1 }, { p: "M4.5 12a7.5 7.5 0 1 0 2.2-5.3" }, { p: "M4.4 3.8v3.4h3.4" }, { p: "M12 8.2V12l2.8 1.8" }],
