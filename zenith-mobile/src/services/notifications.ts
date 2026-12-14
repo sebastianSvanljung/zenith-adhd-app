@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
+import type { Id } from '../types';
 
 const SOUND   = 'notification-sound.wav';
 const API_BASE = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:5000';
@@ -13,14 +14,14 @@ Notifications.setNotificationHandler({
   }),
 });
 
-export async function requestNotificationPermissions() {
+export async function requestNotificationPermissions(): Promise<boolean> {
   const { status } = await Notifications.requestPermissionsAsync();
   return status === 'granted';
 }
 
 // Sends the Expo push token to the backend so the server can send
 // personalised notifications (streak alerts, weekly summary, etc.)
-export async function registerPushToken(clerkJwt) {
+export async function registerPushToken(clerkJwt: string): Promise<void> {
   try {
     const projectId = Constants.expoConfig?.extra?.eas?.projectId;
     if (!projectId) return;
@@ -44,7 +45,7 @@ export async function registerPushToken(clerkJwt) {
 // Named after the task, so it can still be found after the app has been restarted.
 const SESSION_PREFIX = 'session-complete-';
 
-export async function scheduleSessionCompleteNotification(taskId, deadline) {
+export async function scheduleSessionCompleteNotification(taskId: Id, deadline: string | number | Date): Promise<void> {
   try {
     await Notifications.scheduleNotificationAsync({
       identifier: `${SESSION_PREFIX}${taskId}`,
@@ -63,7 +64,7 @@ export async function scheduleSessionCompleteNotification(taskId, deadline) {
   }
 }
 
-export async function cancelSessionCompleteNotification(taskId) {
+export async function cancelSessionCompleteNotification(taskId: Id): Promise<void> {
   try {
     await Notifications.cancelScheduledNotificationAsync(`${SESSION_PREFIX}${taskId}`);
   } catch {
@@ -71,7 +72,7 @@ export async function cancelSessionCompleteNotification(taskId) {
   }
 }
 
-export async function scheduleNotifications() {
+export async function scheduleNotifications(): Promise<void> {
   // Clear old reminders so they don't stack up, but never a running session's notification.
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   await Promise.all(scheduled

@@ -1,9 +1,11 @@
+import type { DeepFocusNativeModule, SelectionCounts } from "./deepFocusTypes";
+
 // Stands in for the native module inside Expo Go, which does not contain it, so the screens
 // can be looked at there. Nothing is really blocked.
 
-export function createPreviewModule() {
-  let status = "notDetermined";
-  let counts = { apps: 0, categories: 0, websites: 0 };
+export function createPreviewModule(): DeepFocusNativeModule {
+  let status: ReturnType<DeepFocusNativeModule["authorizationStatus"]> = "notDetermined";
+  let counts: SelectionCounts = { apps: 0, categories: 0, websites: 0 };
 
   return {
     authorizationStatus: () => status,
@@ -24,6 +26,5 @@ export function createPreviewModule() {
       counts = { apps: 0, categories: 0, websites: 0 };
     },
     isBlocking: () => false,
-    monitorLog: () => [],
   };
 }
