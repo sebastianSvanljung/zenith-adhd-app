@@ -37,6 +37,13 @@ export default function PrivacyPage() {
 
             <hr className="legal-divider" />
 
+            <h2>Deep Focus Mode</h2>
+            <p>If you turn on Deep Focus Mode, Tamiro asks for Apple's Screen Time permission so it can close the apps you choose during a session.</p>
+            <p>You pick them in Apple's own list. Tamiro never learns which apps or websites you picked, only how many, and it doesn't see how you use your phone.</p>
+            <p>Your choice stays on your iPhone and is never sent to us. Signing out or deleting your account removes it, and you can take the permission back at any time in your iPhone's Settings.</p>
+
+            <hr className="legal-divider" />
+
             <h2>How we use your data</h2>
             <ul>
               <li>To run Tamiro and give you your XP, loot, and skill progress.</li>
@@ -84,7 +91,7 @@ export default function PrivacyPage() {
             <hr className="legal-divider" />
 
             <h2>Data retention</h2>
-            <p>We keep your data for as long as your account is active. Deleting your account removes your account, login, progress, task history and session reflections from our database and our sign-in service. It does not remove analytics events, or purchase records held by RevenueCat and Apple, and it does not cancel a subscription: cancel that in iOS Settings first.</p>
+            <p>We keep your data for as long as your account is active. Deleting your account removes your account, login, progress, task history and session reflections from our database and our sign-in service. It also asks PostHog to delete your analytics events, which can take a while to finish. It does not remove purchase records held by RevenueCat and Apple, and it does not cancel a subscription: cancel that in iOS Settings first.</p>
             <p>Encrypted database backups may hold deleted data for up to 30 days before they roll over. Analytics events are retained for 12 months.</p>
 
             <hr className="legal-divider" />

@@ -20,6 +20,12 @@ export default function PrivacyScreen({ navigation }) {
           <Text style={styles.body}>We don't collect your location, contact list, or anything unrelated to the app.</Text>
         </Section>
 
+        <Section title="Deep Focus Mode">
+          <Text style={styles.body}>If you turn on Deep Focus Mode, Tamiro asks for Apple's Screen Time permission so it can close the apps you choose during a session.</Text>
+          <Text style={styles.body}>You pick them in Apple's own list. Tamiro never learns which apps or websites you picked, only how many, and it doesn't see how you use your phone.</Text>
+          <Text style={styles.body}>Your choice stays on your iPhone and is never sent to us. Signing out or deleting your account removes it, and you can take the permission back at any time in your iPhone's Settings.</Text>
+        </Section>
+
         <Section title="How we use your data">
           <BulletItem text="To run Tamiro and give you your XP, loot, and skill progress." />
           <BulletItem text="To send session reminders and Focus Together invites if you have notifications turned on." />
@@ -45,7 +51,7 @@ export default function PrivacyScreen({ navigation }) {
         </Section>
 
         <Section title="Data retention">
-          <Text style={styles.body}>Your account data is kept for as long as your account exists. Deleting your account removes your account, login, progress, credits, session history and reflections from our database and our sign-in service. It does not remove analytics events, or purchase records held by RevenueCat and Apple, and it does not cancel a subscription: cancel that in iOS Settings first.</Text>
+          <Text style={styles.body}>Your account data is kept for as long as your account exists. Deleting your account removes your account, login, progress, credits, session history and reflections from our database and our sign-in service. It also asks PostHog to delete your analytics events, which can take a while to finish. It does not remove purchase records held by RevenueCat and Apple, and it does not cancel a subscription: cancel that in iOS Settings first.</Text>
           <Text style={styles.body}>Encrypted database backups may hold deleted data for up to 30 days before they roll over. Analytics events are retained for 12 months.</Text>
         </Section>
 
