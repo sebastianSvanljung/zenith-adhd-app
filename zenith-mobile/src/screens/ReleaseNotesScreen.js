@@ -27,6 +27,7 @@ const CHANGELOG = [
       { tag: "NEW", text: "Deep Focus Mode closes the apps you choose while you focus" },
       { tag: "NEW", text: "Turn it off any time during a session, with no penalty" },
       { tag: "NEW", text: "Free for everyone" },
+      { tag: "CHANGE", text: "Ranks are now numbered and the Dashboard header shows your level. Tamiro stays as the last rank" },
     ],
   },
   {
