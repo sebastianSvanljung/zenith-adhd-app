@@ -171,7 +171,7 @@ function AppTabs() {
         options={{
           // Dot only — a count would imply a to-do list rather than a reward.
           // Lights for anything new inside: unseen achievements, a new version's
-          // release notes, or a friend request or session invite waiting on you.
+          // release notes, or a friend request waiting on you.
           tabBarBadge: (achievementsUnseen || releaseNotesUnseen || hasWaiting) ? "" : undefined,
           tabBarBadgeStyle: { backgroundColor: accentColor, minWidth: 10, maxHeight: 10, borderRadius: 5 },
         }}

@@ -50,7 +50,7 @@ export default function TermsPage() {
               <li>Use bots or scripts to interact with the service.</li>
               <li>Try to access someone else's account or data.</li>
               <li>Use Tamiro for anything illegal.</li>
-              <li>Use friend requests or session invites to spam or harass people.</li>
+              <li>Use friend requests to spam or harass people.</li>
             </ul>
             <p>Break these rules and your account gets suspended or banned. No refund. A suspended or banned account can still delete its own data.</p>
 

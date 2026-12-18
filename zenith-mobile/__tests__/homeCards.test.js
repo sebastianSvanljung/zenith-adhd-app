@@ -21,7 +21,7 @@ jest.mock("@react-navigation/native", () => ({ useNavigation: () => ({ navigate:
 jest.mock("../src/context/ThemeContext", () => ({ useTheme: () => ({ accentColor: "#7fd2cf" }) }));
 jest.mock("../src/context/UserContext", () => ({ useUser: () => ({ user: { account_tier: 0 }, refreshToken: () => new Promise(() => {}) }) }));
 jest.mock("../src/context/SocialContext", () => ({
-  useSocial: () => ({ card: { icon: "people", title: "Add a friend", subtitle: "Focus together", target: "Friends", dot: true } }),
+  useSocial: () => ({ card: { icon: "people", title: "Add a friend", subtitle: "Share your code or search a username", target: "Friends", dot: true } }),
 }));
 jest.mock("../src/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 jest.mock("../src/services/api", () => ({}));

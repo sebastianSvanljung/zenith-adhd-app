@@ -77,7 +77,7 @@ export default function MissionForm({ onStart, accentColor = COLORS.accent, onSc
       // would double up back-to-back with that one, not fill a real gap.
     } catch (error) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      // A refusal (the task limit, a scheduled session about to begin) explains itself.
+      // A refusal (the task limit) explains itself.
       Alert.alert("Couldn't start the session", error.response?.data?.message ?? "Try again in a moment.");
     } finally { setBusy(false); }
   };
