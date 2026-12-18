@@ -25,7 +25,7 @@ const INDICATOR_HEIGHT = 32;
 // flat value flip: the indicator bar springs to the new tick, the colored fill
 // behind it catches up, and the value label gives a small pop — plus a tick of
 // selection haptics, the same Haptics.selectionAsync() this app already uses
-// for stepping through chip choices (see ScheduleFocusSessionScreen.js). The
+// for stepping through chip choices. The
 // three animations are skipped under Reduce Motion, same convention as every
 // other animated component here (see useReducedMotion.js) — the haptic still
 // fires, since Reduce Motion is a visual-motion setting, not a touch one.

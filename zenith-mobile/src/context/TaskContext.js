@@ -109,26 +109,25 @@ export function TaskProvider({ children }) {
     setTimeout(() => dismissNotification(toast.id), toast.duration);
   }, [dismissNotification]);
 
-  const handleCreateTask = useCallback(async ({ taskName, durationMinutes, skillName, focusSessionId, isDeepFocus }) => {
+  const handleCreateTask = useCallback(async ({ taskName, durationMinutes, skillName, isDeepFocus }) => {
     await refreshToken();
     const hadNoActiveSession = contracts.length === 0;
-    const res = await createTask({ taskName, durationMinutes, skillName, focusSessionId });
+    const response = await createTask({ taskName, durationMinutes, skillName });
     await loadContracts();
     // After the list is loaded: Deep Focus ends itself for a session it cannot find in it.
-    if (isDeepFocus && res.data?.id) turnOnDeepFocus(res.data.id);
+    if (isDeepFocus && response.data?.id) turnOnDeepFocus(response.data.id);
     if (hadNoActiveSession) {
-      // A scheduled Focus Together start is named and given its skill by the server,
-      // so the widget shows what the server chose, not what this phone sent.
+      // The widget shows what the server saved, falling back to what this phone sent.
       beginSessionActivity({
-        title:     res.data?.title ?? taskName,
-        skillName: res.data?.skill_name ?? skillName,
+        title:     response.data?.title ?? taskName,
+        skillName: response.data?.skill_name ?? skillName,
         durationMinutes,
       });
     }
-    if (res.data?.deadline) {
-      scheduleSessionCompleteNotification(res.data.id, res.data.deadline);
+    if (response.data?.deadline) {
+      scheduleSessionCompleteNotification(response.data.id, response.data.deadline);
     }
-    return res.data;
+    return response.data;
   }, [refreshToken, loadContracts, contracts, turnOnDeepFocus]);
 
   // Runs once the player is done with the reward screen (Continue), or after a
@@ -158,17 +157,17 @@ export function TaskProvider({ children }) {
       await refreshToken();
       const oldStreak = user?.streak ?? 0;
       const oldLevel  = user?.level ?? null;
-      const res = await completeTask(String(taskId));
+      const response = await completeTask(String(taskId));
       cancelSessionCompleteNotification(taskId);
 
       const {
         reward, leveledUp, newLevel, skillHit99,
         milestone, overlap_minutes, drop, focus_milestones,
-      } = res.data;
+      } = response.data;
       // Where this session started, so a jump over a rank boundary (4 to 6) still
       // shows the new rank. Falls back to one level back when the old level is unknown.
       const levelBefore = Math.min(oldLevel ?? newLevel - 1, newLevel - 1);
-      const newStreak = res.data.user?.streak ?? 0;
+      const newStreak = response.data.user?.streak ?? 0;
 
       // Counts every real completion, independent of the celebration machinery
       // below, so the review-prompt's own "not before session 2" rule always
@@ -179,7 +178,7 @@ export function TaskProvider({ children }) {
       // extras, and any loot drop — and calls finishCompletion when the player
       // taps Continue. Everything below that would pop a modal or toast on top of
       // that reveal is held in celebrationsRef until then.
-      if ((res.data.achievements_unlocked ?? []).length > 0) markAchievementsUnseen();
+      if ((response.data.achievements_unlocked ?? []).length > 0) markAchievementsUnseen();
 
       const celebrate = () => {
         prestigeWanted.current = false;
@@ -203,13 +202,13 @@ export function TaskProvider({ children }) {
 
         // Finishing a session never changes a skill's prestige count, so the copy already
         // held is right. Null means the skill isn't loaded, and the card then states no perks.
-        const masteredSkill = user?.mastery?.find(skill => skill.skill_name === res.data.skill_name);
+        const masteredSkill = user?.mastery?.find(skill => skill.skill_name === response.data.skill_name);
 
         const levelModal = plan.levelModal === "skill99"
           ? {
               type:                "skill99",
-              skillName:           res.data.skill_name || null,
-              previousLevel:       res.data.skill_progress?.level_before ?? 98,
+              skillName:           response.data.skill_name || null,
+              previousLevel:       response.data.skill_progress?.level_before ?? 98,
               rankLevel:           leveledUp ? newLevel : null,
               prestigeLevelBefore: masteredSkill ? masteredSkill.prestige_level ?? 0 : null,
             }
@@ -259,7 +258,7 @@ export function TaskProvider({ children }) {
       // held celebrations and the Live Activity must still get cleaned up.
       setTimeout(() => finishCompletion(taskId), FINISH_FALLBACK_MS);
 
-      return res.data;
+      return response.data;
     } catch (err) {
       // No notification here: the reward screen explains every failure itself, with a message
       // and a button.

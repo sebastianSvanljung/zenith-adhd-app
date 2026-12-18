@@ -15,7 +15,6 @@ import DurationSlider from "./DurationSlider";
 import DeepFocusRow from "./DeepFocusRow";
 import SavedTasks from "./SavedTasks";
 import { useUser } from "../context/UserContext";
-import { useScheduledSessions } from "../context/ScheduledSessionContext";
 import { useDeepFocusSwitch } from "../hooks/useDeepFocusSwitch";
 import { isDeepFocusAvailable } from "../services/deepFocus";
 import { fetchTaskTemplates, createTaskTemplate, deleteTaskTemplate } from "../services/api";
@@ -27,7 +26,6 @@ const DEFAULT_DURATION  = 30;
 
 export default function MissionForm({ onStart, accentColor = COLORS.accent, onScrubbingChange }) {
   const { user, refreshToken } = useUser();
-  const { startLock } = useScheduledSessions();
   const accountTier = user?.account_tier ?? 0;
   const cardStyle = useHomeCardStyle();
 
@@ -58,9 +56,7 @@ export default function MissionForm({ onStart, accentColor = COLORS.accent, onSc
   }, [accountTier, refreshToken]);
 
   const hasName = taskName.trim().length > 0;
-  // While a scheduled Focus Together session is about to begin, starting a different
-  // one is refused by the server too; saying so here beats a failed tap.
-  const canStart = hasName && !startLock;
+  const canStart = hasName;
   const buttonColor   = skill ? SKILL_COLORS[skill.toUpperCase()] : accentColor;
   const durationLabel = DURATIONS.find(option => option.mins === duration)?.label ?? `${duration} Min`;
 
@@ -81,7 +77,7 @@ export default function MissionForm({ onStart, accentColor = COLORS.accent, onSc
       // would double up back-to-back with that one, not fill a real gap.
     } catch (error) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      // A refusal (the task limit, a scheduled session about to begin) explains itself.
+      // A refusal (the task limit) explains itself.
       Alert.alert("Couldn't start the session", error.response?.data?.message ?? "Try again in a moment.");
     } finally { setBusy(false); }
   };
@@ -220,13 +216,13 @@ export default function MissionForm({ onStart, accentColor = COLORS.accent, onSc
         disabled={!canStart || busy}
         activeOpacity={0.8}
         accessibilityRole="button"
-        accessibilityLabel={startLock ? "A Focus Together session is about to start" : canStart ? `Begin ${durationLabel} ${skill} ${deepFocus.isOn ? "Deep Focus " : ""}session` : "Type a task above to begin"}
+        accessibilityLabel={canStart ? `Begin ${durationLabel} ${skill} ${deepFocus.isOn ? "Deep Focus " : ""}session` : "Type a task above to begin"}
         accessibilityState={{ disabled: !canStart || busy }}
       >
         {busy
           ? <ActivityIndicator color={canStart ? "#030712" : accentColor} />
           : <Text style={[styles.startText, { color: canStart ? COLORS.onAccent : COLORS.textSoft }]}>
-              {startLock ? "Focus Together starts soon" : canStart ? beginLabel : "Type a task above to begin"}
+              {canStart ? beginLabel : "Type a task above to begin"}
             </Text>
         }
       </TouchableOpacity>

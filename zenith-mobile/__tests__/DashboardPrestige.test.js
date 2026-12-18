@@ -22,7 +22,6 @@ jest.mock("../src/components/StatHUD", () => ({ __esModule: true, default: () =>
 jest.mock("../src/components/MissionForm", () => ({ __esModule: true, default: () => null }));
 jest.mock("../src/components/ContractCard", () => ({ __esModule: true, default: () => null }));
 jest.mock("../src/components/DailyChallenge", () => ({ __esModule: true, default: () => null }));
-jest.mock("../src/components/ScheduledSessionCard", () => ({ __esModule: true, default: () => null }));
 jest.mock("../src/components/StreakStrip", () => ({ __esModule: true, default: () => null }));
 jest.mock("../src/components/SkillCard", () => {
   const { TouchableOpacity: Button } = require("react-native");

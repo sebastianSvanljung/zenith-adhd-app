@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { View, StyleSheet } from "react-native";
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { useAuth } from "@clerk/clerk-expo";
-import * as Notifications from "expo-notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { FONTS } from "../constants/fonts";
 import { Ionicons } from "@expo/vector-icons";
@@ -19,8 +18,6 @@ import AchievementsScreen   from "../screens/AchievementsScreen";
 import MoreScreen           from "../screens/MoreScreen";
 import LeaderboardScreen    from "../screens/LeaderboardScreen";
 import FriendsScreen        from "../screens/FriendsScreen";
-import FocusTogetherScreen  from "../screens/FocusTogetherScreen";
-import ScheduleFocusSessionScreen from "../screens/ScheduleFocusSessionScreen";
 import InsightsScreen       from "../screens/InsightsScreen";
 import PlanScreen           from "../screens/PlanScreen";
 import NeuralClockScreen    from "../screens/NeuralClockScreen";
@@ -43,7 +40,6 @@ import { useTheme }         from "../context/ThemeContext";
 import { COLORS }           from "../constants/colors";
 import { useTasks }         from "../context/TaskContext";
 import { useUser }          from "../context/UserContext";
-import { ScheduledSessionProvider } from "../context/ScheduledSessionContext";
 import { SocialProvider, useSocial } from "../context/SocialContext";
 
 // Lets OnboardingModal navigate without needing a navigation prop — it's mounted at the root, above every
@@ -125,8 +121,6 @@ function MoreStack() {
       <Stack.Screen name="Friends"      component={FriendsScreen} />
       <Stack.Screen name="Awards"       component={AchievementsScreen} />
       <Stack.Screen name="History"      component={ArchivesScreen} />
-      <Stack.Screen name="FocusTogether" component={FocusTogetherScreen} />
-      <Stack.Screen name="ScheduleFocusSession" component={ScheduleFocusSessionScreen} />
       <Stack.Screen name="Insights"     component={InsightsScreen} />
       <Stack.Screen name="WeeklyRecap"  component={WeeklyRecapScreen} />
       <Stack.Screen name="Settings"     component={SettingsScreen} />
@@ -177,7 +171,7 @@ function AppTabs() {
         options={{
           // Dot only — a count would imply a to-do list rather than a reward.
           // Lights for anything new inside: unseen achievements, a new version's
-          // release notes, or a friend request or session invite waiting on you.
+          // release notes, or a friend request waiting on you.
           tabBarBadge: (achievementsUnseen || releaseNotesUnseen || hasWaiting) ? "" : undefined,
           tabBarBadgeStyle: { backgroundColor: accentColor, minWidth: 10, maxHeight: 10, borderRadius: 5 },
         }}
@@ -255,15 +249,11 @@ function RootStack() {
 
   return (
     <>
-      {/* Held back while onboarding or What's New is on screen: a session that starts
-          by itself opens full screen and could get stuck behind them. */}
-      <ScheduledSessionProvider paused={showOnboarding || showWhatsNew}>
-        <SocialProvider>
-          <Stack.Navigator id={undefined} screenOptions={stackOpts}>
-            <Stack.Screen name="Tabs"           component={AppTabs} />
-          </Stack.Navigator>
-        </SocialProvider>
-      </ScheduledSessionProvider>
+      <SocialProvider>
+        <Stack.Navigator id={undefined} screenOptions={stackOpts}>
+          <Stack.Screen name="Tabs"           component={AppTabs} />
+        </Stack.Navigator>
+      </SocialProvider>
 
       <NotificationToast notifications={notifications} onDismiss={dismissNotification} />
 
@@ -327,57 +317,12 @@ function RootStack() {
   );
 }
 
-// The reminders and the "it's time" ping are about starting, and the session's card
-// is on the Dashboard. An invite or an acceptance is about the schedule, which lives
-// on the Focus Together screen.
-const DASHBOARD_NOTIFICATIONS = new Set([
-  "focus_together_reminder", "focus_together_start", "focus_together_rerolled",
-]);
 const HOME_TAB = { name: "Tabs", params: { screen: "Home" } };
-const FOCUS_TOGETHER_SCREEN = { name: "More", params: { screen: "FocusTogether", initial: false } };
 const RELEASE_NOTES_SCREEN = { name: "More", params: { screen: "ReleaseNotes", initial: false } };
 
 export default function AppNavigator() {
   const { isSignedIn, isLoaded, signOut } = useAuth();
   const { authChecked, user, loadError, retryLoadUser } = useUser() || {};
-
-  // Tapping a Focus Together notification opens the Dashboard (reminders, "it's time")
-  // or the Focus Together screen (invites); the Sunday weekly-summary notification opens
-  // the Weekly Recap screen instead of just dismissing into whatever the app happened to
-  // already be showing. On a cold launch the tap arrives before the app is signed in and
-  // its navigator exists, so the destination waits until both are ready.
-  const lastNotificationResponse = Notifications.useLastNotificationResponse();
-  const handledNotificationId = useRef(null);
-  const pendingScreen = useRef(null);
-  const canNavigate = Boolean(isSignedIn && authChecked && user);
-  const canNavigateRef = useRef(false);
-  canNavigateRef.current = canNavigate;
-
-  const openPendingScreen = useCallback(() => {
-    const destination = pendingScreen.current;
-    if (!destination || !canNavigateRef.current || !navigationRef.isReady()) return;
-    navigationRef.navigate(destination.name, destination.params);
-    pendingScreen.current = null;
-  }, []);
-
-  useEffect(() => {
-    const request = lastNotificationResponse?.notification?.request;
-    const type = request?.content?.data?.type;
-    if (typeof type !== "string") return;
-    if (handledNotificationId.current === request.identifier) return;
-
-    if (type.startsWith("focus_together_")) {
-      handledNotificationId.current = request.identifier;
-      pendingScreen.current = DASHBOARD_NOTIFICATIONS.has(type) ? HOME_TAB : FOCUS_TOGETHER_SCREEN;
-    } else {
-      return;
-    }
-    openPendingScreen();
-  }, [lastNotificationResponse, openPendingScreen]);
-
-  useEffect(() => {
-    if (canNavigate) openPendingScreen();
-  }, [canNavigate, openPendingScreen]);
 
   // Clerk resolving its cached token isn't proof the session still holds: wait for UserContext
   // to confirm it against the server before showing the app. Without this, a stale-but-locally-
@@ -398,7 +343,7 @@ export default function AppNavigator() {
     <View style={{ flex: 1 }}>
       {appReady && (
         <SolarBackdrop>
-          <NavigationContainer ref={navigationRef} theme={ZenithTheme} onReady={openPendingScreen}>
+          <NavigationContainer ref={navigationRef} theme={ZenithTheme}>
             {isSignedIn ? <RootStack /> : <AuthStack />}
           </NavigationContainer>
         </SolarBackdrop>

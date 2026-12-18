@@ -30,11 +30,6 @@ const {
   VALID_DURATIONS,
   parseReflectionInput,
 } = require("../lib/validation.js");
-const {
-  EARLY_START_MINUTES,
-  LINK_TOLERANCE_MINUTES,
-  START_LOCK_MINUTES,
-} = require("../lib/focusTogetherRules.js");
 const { CREDIT_BY_RARITY, rollRarity } = require("../LootData.js");
 const { evaluateAchievements } = require("../achievementService.js");
 const {
@@ -99,97 +94,15 @@ async function attachEstimatedXp(db, userId, tasks) {
   }
 }
 
-async function lockScheduledSession(client, focusSessionId, userId) {
-  const reject = (status, error, message) => ({
-    rejection: { status, body: { error, message } },
-  });
-
-  if (!Number.isInteger(focusSessionId) || focusSessionId <= 0) {
-    return reject(
-      400,
-      "INVALID_FOCUS_SESSION",
-      "That scheduled session isn't valid.",
-    );
-  }
-
-  const sessionRes = await client.query(
-    `SELECT creator_id, creator_task_id, invitee_task_id, skill_name, task_title,
-            (scheduled_at <= NOW() + make_interval(mins => $3)) AS is_open
-     FROM focus_together_sessions
-     WHERE id = $1 AND status IN ('ACCEPTED', 'COMPLETED') AND (creator_id = $2 OR invitee_id = $2)
-     FOR UPDATE`,
-    [focusSessionId, userId, EARLY_START_MINUTES + LINK_TOLERANCE_MINUTES],
-  );
-  const session = sessionRes.rows[0];
-  if (!session) {
-    return reject(
-      404,
-      "FOCUS_SESSION_NOT_FOUND",
-      "That scheduled session is no longer available.",
-    );
-  }
-
-  const ownTaskId =
-    session.creator_id === userId
-      ? session.creator_task_id
-      : session.invitee_task_id;
-  if (ownTaskId) {
-    return reject(
-      409,
-      "FOCUS_SESSION_ALREADY_STARTED",
-      "You've already started this session.",
-    );
-  }
-  if (!session.is_open) {
-    return reject(
-      409,
-      "FOCUS_SESSION_NOT_OPEN",
-      "This session hasn't opened yet.",
-    );
-  }
-
-  const running = await client.query(
-    "SELECT 1 FROM tasks WHERE user_id = $1 AND status = 'ACTIVE' LIMIT 1",
-    [userId],
-  );
-  if (running.rows.length > 0) {
-    return reject(
-      409,
-      "ANOTHER_SESSION_RUNNING",
-      "Finish or end your current session before joining this one.",
-    );
-  }
-
-  return { session };
-}
-
-async function hasScheduledSessionStartingSoon(client, userId) {
-  const result = await client.query(
-    `SELECT 1 FROM focus_together_sessions
-     WHERE status = 'ACCEPTED'
-       AND ((creator_id = $1 AND creator_task_id IS NULL)
-         OR (invitee_id = $1 AND invitee_task_id IS NULL))
-       AND scheduled_at >  NOW()
-       AND scheduled_at <= NOW() + make_interval(mins => $2::int)
-     LIMIT 1`,
-    [userId, START_LOCK_MINUTES],
-  );
-  return result.rows.length > 0;
-}
-
 router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
-  const { taskName, durationMinutes, stakeAmount, skillName, focusSessionId } =
-    req.body;
+  const { taskName, durationMinutes, stakeAmount, skillName } = req.body;
   const externalId = req.auth.userId;
 
-  const isScheduledStart =
-    focusSessionId !== undefined && focusSessionId !== null;
   if (
-    !isScheduledStart &&
-    (!taskName ||
-      typeof taskName !== "string" ||
-      taskName.trim().length === 0 ||
-      taskName.length > 200)
+    !taskName ||
+    typeof taskName !== "string" ||
+    taskName.trim().length === 0 ||
+    taskName.length > 200
   )
     return res
       .status(400)
@@ -217,39 +130,6 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
       return res.status(404).json({ error: "USER_NOT_FOUND" });
     }
     const internalUserId = taskUserRes.rows[0].id;
-
-    let scheduledSession = null;
-    if (isScheduledStart) {
-      const { session, rejection } = await lockScheduledSession(
-        taskClient,
-        focusSessionId,
-        internalUserId,
-      );
-      if (rejection) {
-        await taskClient.query("ROLLBACK");
-        return res.status(rejection.status).json(rejection.body);
-      }
-      scheduledSession = session;
-    }
-
-    if (
-      !isScheduledStart &&
-      (await hasScheduledSessionStartingSoon(taskClient, internalUserId))
-    ) {
-      await taskClient.query("ROLLBACK");
-      return res.status(409).json({
-        error: "SCHEDULED_SESSION_STARTING",
-        message:
-          "You have a Focus Together session about to start. Wait for it, or cancel it to start something else.",
-      });
-    }
-
-    const startTitle = scheduledSession
-      ? (scheduledSession.task_title ?? "Focus Together")
-      : taskName;
-    const startSkillName = scheduledSession
-      ? scheduledSession.skill_name
-      : skillName;
 
     const taskTierRow = await taskClient.query(
       "SELECT COALESCE(account_tier,0) AS account_tier, COALESCE(role,'FREE') AS role, COALESCE(timezone,'UTC') AS timezone FROM users WHERE id = $1",
@@ -284,10 +164,10 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
     let resolvedSkillName = null;
 
     // Skill lookup with fallback to "Resolve" if not found
-    if (startSkillName) {
+    if (skillName) {
       const targetSkillRes = await taskClient.query(
         "SELECT id, name FROM skills WHERE LOWER(name) = LOWER($1)",
-        [startSkillName],
+        [skillName],
       );
       if (targetSkillRes.rows[0]?.id) {
         targetSkillId = targetSkillRes.rows[0].id;
@@ -325,7 +205,7 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
         RETURNING *, NOW() AS server_now`,
       [
         internalUserId,
-        startTitle,
+        taskName,
         durationMinutes,
         serverStake,
         String(parseFloat(durationMinutes)),
@@ -333,22 +213,6 @@ router.post("/api/tasks", requireAuth, mutationLimiter, async (req, res) => {
         neuralMult,
       ],
     );
-
-    if (scheduledSession) {
-      const column =
-        scheduledSession.creator_id === internalUserId
-          ? "creator_task_id"
-          : "invitee_task_id";
-      await taskClient.query(
-        `UPDATE focus_together_sessions SET ${column} = $1 WHERE id = $2`,
-        [newTask.rows[0].id, focusSessionId],
-      );
-      await taskClient.query(
-        `UPDATE focus_together_sessions SET status = 'COMPLETED'
-         WHERE id = $1 AND creator_task_id IS NOT NULL AND invitee_task_id IS NOT NULL`,
-        [focusSessionId],
-      );
-    }
 
     await taskClient.query("COMMIT");
     pushUserPatch(externalId).catch(() => {});

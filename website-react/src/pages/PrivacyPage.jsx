@@ -30,7 +30,6 @@ export default function PrivacyPage() {
               <li><strong>Task data.</strong> Task names, durations, timestamps, and completion status. This is what drives your XP and skill progression.</li>
               <li><strong>Session reflections.</strong> How a session felt, and a short note if you choose to add one. Only you can see them, and your note is never sent as analytics.</li>
               <li><strong>Progress data.</strong> XP, skill levels, streak count, credits and achievements.</li>
-              <li><strong>Scheduled sessions.</strong> Who you invite to a Focus Together session, the time and length you pick, and whether it's accepted.</li>
               <li><strong>Notification data.</strong> Your push token and time zone, only stored if you opt in to push notifications.</li>
             </ul>
             <p>We don't collect your location, your contact list, or anything unrelated to the app.</p>
@@ -47,9 +46,9 @@ export default function PrivacyPage() {
             <h2>How we use your data</h2>
             <ul>
               <li>To run Tamiro and give you your XP, loot, and skill progress.</li>
-              <li>To send session reminders and Focus Together invites if you have notifications turned on.</li>
+              <li>To send session reminders if you have notifications turned on.</li>
               <li>To improve the app. We look at how people use Tamiro in aggregate, never at what you personally typed into your tasks or notes.</li>
-              <li>With friends — if you add someone, they can see your weekly leaderboard ranking and active-days count, when you're currently focusing and which skill and for how long, and any Focus Together sessions you schedule with them, including whether you've started. You can see the same about them.</li>
+              <li>With friends — if you add someone, they can see your weekly leaderboard ranking and active-days count. You can see the same about them.</li>
             </ul>
             <p>We don't sell your data. We don't use it for ads, and we don't track you across other apps or websites.</p>
 

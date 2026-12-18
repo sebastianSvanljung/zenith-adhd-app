@@ -35,7 +35,7 @@ export default function TermsScreen({ navigation }) {
           <Bullet text="Use bots or scripts to interact with the service." />
           <Bullet text="Try to access someone else's account or data." />
           <Bullet text="Use Tamiro for anything illegal." />
-          <Bullet text="Use friend requests or session invites to spam or harass people." />
+          <Bullet text="Use friend requests to spam or harass people." />
           <Text style={styles.body}>Break these rules and your account gets suspended or banned. No refund. A suspended or banned account can still delete its own data.</Text>
         </Section>
 

@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useUser } from "./UserContext";
-import { useScheduledSessions } from "./ScheduledSessionContext";
 import { fetchFriends, fetchWeeklyLeaderboard } from "../services/api";
 import { describeSocialCard, standingFrom } from "../utils/socialCard";
 
@@ -18,11 +17,9 @@ const SocialContext = createContext(null);
 
 // One place that knows how much is going on socially — friends, requests waiting,
 // where you stand this week — so the Dashboard card and the dot on the More tab always
-// agree and share a single fetch. Invites to a scheduled session come from the
-// ScheduledSessionContext, which already keeps them fresh.
+// agree and share a single fetch.
 export function SocialProvider({ children }) {
   const { userId, refreshToken } = useUser() || {};
-  const { sessions = [] } = useScheduledSessions() || {};
 
   const [summary, setSummary]     = useState(NOT_LOADED);
   const [dismissed, setDismissed] = useState(false);
@@ -89,14 +86,12 @@ export function SocialProvider({ children }) {
     AsyncStorage.setItem(DISMISSED_KEY, "1").catch(() => {});
   }, []);
 
-  const pendingInvites = sessions.filter(session => session.status === "PENDING" && !session.isCreator).length;
-
   const value = useMemo(() => ({
-    card:       describeSocialCard({ summary: { ...summary, pendingInvites }, dismissed }),
-    hasWaiting: summary.incomingRequests + pendingInvites > 0,
+    card:       describeSocialCard({ summary, dismissed }),
+    hasWaiting: summary.incomingRequests > 0,
     refresh,
     dismissInvite,
-  }), [summary, pendingInvites, dismissed, refresh, dismissInvite]);
+  }), [summary, dismissed, refresh, dismissInvite]);
 
   return <SocialContext.Provider value={value}>{children}</SocialContext.Provider>;
 }

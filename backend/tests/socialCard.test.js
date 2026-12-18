@@ -2,7 +2,7 @@ const { describeSocialCard, standingFrom, describeLeaderboardStanding, LEADERBOA
 
 function summary(overrides = {}) {
   return {
-    loaded: true, friendCount: 0, incomingRequests: 0, pendingInvites: 0,
+    loaded: true, friendCount: 0, incomingRequests: 0,
     rank: null, total: 0, activeDays: null,
     ...overrides,
   };
@@ -27,14 +27,6 @@ describe("describeSocialCard — what shows first", () => {
     expect(card({ incomingRequests: 1 }).title).toBe("1 friend request");
   });
 
-  it("opens Focus Together for a session invite", () => {
-    expect(card({ pendingInvites: 2 })).toMatchObject({ title: "2 session invites", target: "FocusTogether", dot: true });
-    expect(card({ pendingInvites: 1 }).title).toBe("1 session invite");
-  });
-
-  it("combines requests and invites into one line and opens Friends", () => {
-    expect(card({ incomingRequests: 1, pendingInvites: 2 })).toMatchObject({ title: "3 waiting for you", target: "Friends" });
-  });
 
   it("never shows a dot on the ordinary states", () => {
     expect(card({}).dot).toBe(false);
@@ -44,7 +36,7 @@ describe("describeSocialCard — what shows first", () => {
 
 describe("describeSocialCard — no friends yet", () => {
   it("offers a way in that goes straight to Friends and can be dismissed", () => {
-    expect(card({})).toMatchObject({ kind: "invite", title: "Focus with a friend", target: "Friends", dismissible: true });
+    expect(card({})).toMatchObject({ kind: "invite", title: "Add a friend", target: "Friends", dismissible: true });
   });
 
   it("stays hidden once dismissed", () => {

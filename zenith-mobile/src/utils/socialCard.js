@@ -1,12 +1,11 @@
 // What the Dashboard's social card should say, worked out from plain numbers.
 //
 // A function of its inputs with no React or app imports, on purpose: every state can
-// be tested with made-up numbers. It is CommonJS for the same reason as
-// utils/scheduledSession.js: the backend's Jest setup is the only test runner in the
-// repo, and it can load this file as it is (see backend/tests/socialCard.test.js).
+// be tested with made-up numbers. It is CommonJS so the backend's Jest setup can load
+// this file as it is (see backend/tests/socialCard.test.js).
 //
 // The card is a way in to the social side of the app, never a nag and never a scoreboard
-// that makes anyone feel bad. Someone's own request or invite always comes first, the
+// that makes anyone feel bad. Someone's own friend request always comes first, the
 // "add a friend" nudge can be dismissed for good, and a rank is only ever shown when it
 // is in the top half.
 
@@ -17,9 +16,9 @@ function plural(count, word) {
 // Hidden for now, not removed — see MoreScreen.js and backend/cron/index.js
 // for the matching Leaderboard menu row and reward cron, both paused for the
 // same reason: the real user count is too small for a leaderboard to mean
-// anything yet. A friend request or a session invite someone already sent is
-// a real thing regardless of user count, so those branches below are untouched
-// — only the two branches that point at the leaderboard itself are gated.
+// anything yet. A friend request someone already sent is a real thing regardless
+// of user count, so that branch below is untouched — only the two branches that
+// point at the leaderboard itself are gated.
 const LEADERBOARD_ENABLED = false;
 
 // Where someone stands on the weekly leaderboard, from the rows the server returns
@@ -40,26 +39,22 @@ function waitingCard(title, target) {
   };
 }
 
-// summary: { loaded, friendCount, incomingRequests, pendingInvites, rank, total, activeDays }
+// summary: { loaded, friendCount, incomingRequests, rank, total, activeDays }
 // (rank, total and activeDays are null when they couldn't be loaded, or there are no friends)
 // Returns null when there is nothing worth showing.
 function describeSocialCard({ summary, dismissed }) {
-  const { loaded, friendCount, incomingRequests, pendingInvites, rank, total, activeDays } = summary;
+  const { loaded, friendCount, incomingRequests, rank, total, activeDays } = summary;
   if (!loaded) return null;
 
   // 1. Something a real person is waiting on comes first.
-  if (incomingRequests > 0 && pendingInvites > 0) {
-    return waitingCard(`${incomingRequests + pendingInvites} waiting for you`, "Friends");
-  }
   if (incomingRequests > 0) return waitingCard(plural(incomingRequests, "friend request"), "Friends");
-  if (pendingInvites > 0)   return waitingCard(plural(pendingInvites, "session invite"), "FocusTogether");
 
   // 2. No friends yet: one gentle way in, which the person can turn off for good.
   if (friendCount === 0) {
     if (dismissed) return null;
     return {
       kind: "invite", icon: "people-outline", rankText: null,
-      title: "Focus with a friend", subtitle: "Schedule sessions, focus side by side",
+      title: "Add a friend", subtitle: "Share your code or search a username",
       target: "Friends", dot: false, dismissible: true,
     };
   }

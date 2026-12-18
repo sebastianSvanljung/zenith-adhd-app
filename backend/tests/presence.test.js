@@ -42,34 +42,3 @@ describe("setPresencePaused", () => {
     expect(presenceMap.get("user_2").paused).toBeUndefined();
   });
 });
-
-describe("GET /api/presence/friends filtering", () => {
-  // Mirrors the exact filter/map in routes/presence.js: only presence entries
-  // belonging to an accepted friend are ever returned, paused sessions are
-  // excluded, and a username is attached from the friend lookup — a stranger's
-  // active session must never leak through just because presenceMap has it.
-  it("only returns entries for known friends, excludes paused ones, and attaches usernames", () => {
-    presenceMap.set("friend_1", { sessionId: "a", skillName: "Resolve", duration: 30, startedAt: "t1", tier: 0 });
-    presenceMap.set("friend_2", { sessionId: "b", skillName: "Vitality", duration: 15, startedAt: "t2", tier: 1, paused: true });
-    presenceMap.set("stranger", { sessionId: "c", skillName: "Learning", duration: 60, startedAt: "t3", tier: 2 });
-
-    const usernameByExternalId = new Map([
-      ["friend_1", "alex"],
-      ["friend_2", "sam"],
-    ]);
-
-    const sessions = [...presenceMap.entries()]
-      .filter(([friendExternalId, entry]) => !entry.paused && usernameByExternalId.has(friendExternalId))
-      .map(([friendExternalId, entry]) => ({
-        username:  usernameByExternalId.get(friendExternalId),
-        skillName: entry.skillName,
-        duration:  entry.duration,
-        startedAt: entry.startedAt,
-        tier:      entry.tier,
-      }));
-
-    expect(sessions).toEqual([
-      { username: "alex", skillName: "Resolve", duration: 30, startedAt: "t1", tier: 0 },
-    ]);
-  });
-});

@@ -4,7 +4,6 @@ import { render, screen } from "@testing-library/react-native";
 import StreakStrip from "../src/components/StreakStrip";
 import DailyChallenge from "../src/components/DailyChallenge";
 import SocialEntryCard from "../src/components/SocialEntryCard";
-import ScheduledSessionCard from "../src/components/ScheduledSessionCard";
 import ContractCard from "../src/components/ContractCard";
 import MissionForm from "../src/components/MissionForm";
 import { homeSurface } from "../src/utils/homeSurface";
@@ -22,13 +21,7 @@ jest.mock("@react-navigation/native", () => ({ useNavigation: () => ({ navigate:
 jest.mock("../src/context/ThemeContext", () => ({ useTheme: () => ({ accentColor: "#7fd2cf" }) }));
 jest.mock("../src/context/UserContext", () => ({ useUser: () => ({ user: { account_tier: 0 }, refreshToken: () => new Promise(() => {}) }) }));
 jest.mock("../src/context/SocialContext", () => ({
-  useSocial: () => ({ card: { icon: "people", title: "Add a friend", subtitle: "Focus together", target: "Friends", dot: true } }),
-}));
-jest.mock("../src/context/ScheduledSessionContext", () => ({
-  useScheduledSessions: () => ({
-    dashboardSession: { id: 1, partnerUsername: "Sam", skillName: "Learning", taskTitle: "Read", durationMinutes: 30, rerollsLeft: 1, scheduledFor: new Date(Date.now() + 120000).toISOString() },
-    nowMs: Date.now(), autoStartEnabled: true, hasActiveTask: false, skippedIds: [],
-  }),
+  useSocial: () => ({ card: { icon: "people", title: "Add a friend", subtitle: "Share your code or search a username", target: "Friends", dot: true } }),
 }));
 jest.mock("../src/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 jest.mock("../src/services/api", () => ({}));
@@ -53,7 +46,6 @@ const CARDS = [
   ["streak strip", <StreakStrip key="streak" last7Days={[{ day: "2026-11-27", completed: true }]} today="2026-11-27" />],
   ["daily challenge", <DailyChallenge key="challenge" today="2026-11-27" challengeIndex={0} rewardCredits={50} onClaim={() => {}} />],
   ["friends row", <SocialEntryCard key="social" />],
-  ["Focus Together card", <ScheduledSessionCard key="scheduled" />],
   ["active task", <ContractCard key="contract" contract={{ id: 7, title: "Read", skill_name: "Learning", duration_minutes: 30 }} onAbort={() => {}} />],
   ["mission form", <MissionForm key="form" onStart={() => {}} accentColor={ACCENT} />],
 ];

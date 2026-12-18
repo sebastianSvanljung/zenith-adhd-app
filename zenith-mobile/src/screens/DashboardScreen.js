@@ -14,7 +14,6 @@ import StatHUD          from "../components/StatHUD";
 import MissionForm      from "../components/MissionForm";
 import ContractCard     from "../components/ContractCard";
 import DailyChallenge   from "../components/DailyChallenge";
-import ScheduledSessionCard from "../components/ScheduledSessionCard";
 import StreakStrip      from "../components/StreakStrip";
 import onboardingRefs   from "../utils/onboardingRefs";
 import { COLORS, WINDOW_COLORS } from "../constants/colors";
@@ -204,9 +203,6 @@ export default function DashboardScreen() {
             ]}>{hint.text}</Text>
           </View>
         )}
-
-        {/* A scheduled Focus Together session, only when it is almost time */}
-        <ScheduledSessionCard />
 
         {/* Running sessions take the slot the mission form uses when idle, so the
             one thing that matters right now is always first under the HUD, not

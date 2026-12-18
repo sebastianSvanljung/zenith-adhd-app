@@ -207,53 +207,6 @@ pool.query(`
     UNIQUE (user_id, week_start)
   )
 `).catch(() => {});
-
-// Focus Together scheduling — two friends agree on a time to each run their
-// own session in parallel. Free for every tier; deliberately not a live-synced
-// timer — each side starts a task through the existing
-// POST /api/tasks flow, and creator_task_id/invitee_task_id record which real
-// `tasks` row each side linked once the invite was accepted. skill_name and
-// task_title are the shared assignment both sides start on; duration_minutes is
-// the session length carried into that flow.
-pool.query(`
-  CREATE TABLE IF NOT EXISTS focus_together_sessions (
-    id                 SERIAL PRIMARY KEY,
-    creator_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    invitee_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    scheduled_at       TIMESTAMPTZ NOT NULL,
-    duration_minutes   INTEGER NOT NULL,
-    status             TEXT NOT NULL DEFAULT 'PENDING',
-    creator_task_id    INTEGER REFERENCES tasks(id) ON DELETE SET NULL,
-    invitee_task_id    INTEGER REFERENCES tasks(id) ON DELETE SET NULL,
-    reminder_sent_at   TIMESTAMPTZ,
-    start_ping_sent_at TIMESTAMPTZ,
-    responded_at       TIMESTAMPTZ,
-    created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    skill_name         TEXT,
-    task_title         TEXT,
-    reroll_count       INTEGER NOT NULL DEFAULT 0
-  )
-`).catch(() => {});
-
-// The assignment (skill + task) is picked when the invite is accepted and is the
-// same for both people. The columns are declared above for a fresh database and
-// added here for one that already has the table. The queries aren't awaited in
-// order, so either one may run first; IF NOT EXISTS makes both safe.
-pool.query(`ALTER TABLE focus_together_sessions ADD COLUMN IF NOT EXISTS skill_name TEXT`).catch(() => {});
-pool.query(`ALTER TABLE focus_together_sessions ADD COLUMN IF NOT EXISTS task_title TEXT`).catch(() => {});
-pool.query(`ALTER TABLE focus_together_sessions ADD COLUMN IF NOT EXISTS reroll_count INTEGER NOT NULL DEFAULT 0`).catch(() => {});
-
-// Drives the reminder/expiry cron's scan (status+time range) and the
-// "list upcoming" queries (which pair, which status) without a table scan.
-pool.query(`
-  CREATE INDEX IF NOT EXISTS focus_together_sessions_cron_idx
-  ON focus_together_sessions (status, scheduled_at)
-`).catch(() => {});
-
-pool.query(`
-  CREATE INDEX IF NOT EXISTS focus_together_sessions_participants_idx
-  ON focus_together_sessions (creator_id, invitee_id, status)
-`).catch(() => {});
 }
 
 module.exports = { runMigrations };
