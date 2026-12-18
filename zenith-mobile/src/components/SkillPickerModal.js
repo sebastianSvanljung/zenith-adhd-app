@@ -70,9 +70,7 @@ function SkillTile({ skillName, selected, width, cardColor, reduceMotion, onSele
 }
 
 // The "Choose a skill" grid, shared by the mission form and the one-tap start of a
-// scheduled Focus Together session, so picking a skill looks the same in both. Every tile
-// wears its skill's glyph and colour all the time; the current skill adds a border, a glow
-// and a check, so selection is never colour alone.
+
 /** @param {{ visible: boolean, selected: string, onSelect: (skillName: string) => void, onClose: () => void }} props */
 export default function SkillPickerModal({ visible, selected, onSelect, onClose }) {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();

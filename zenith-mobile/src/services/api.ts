@@ -32,7 +32,6 @@ export type CreateTaskPayload = {
   taskName: string;
   durationMinutes: number;
   skillName?: string | null;
-  focusSessionId?: Id | null;
 };
 
 export type TaskTemplatePayload = {
@@ -46,11 +45,7 @@ export type ReflectionPayload = {
   note?: string;
 };
 
-export type ScheduleFocusSessionPayload = {
-  friendUserId: Id;
-  scheduledAt: string;
-  durationMinutes: number;
-};
+
 
 export type ClientErrorPayload = {
   message: string;
@@ -97,15 +92,8 @@ export const fetchInsights      = ()      => api.get("/api/stats/insights");
 export const fetchWeeklyRecap   = ()      => api.get("/api/stats/weekly-recap");
 
 // ── Presence ──────────────────────────────────────────────────────────────────
-export const fetchFriendsPresence = () => api.get("/api/presence/friends");
 
-// ── Focus Together scheduling ───────────────────────────────────────────────
-export const scheduleFocusSession       = (data: ScheduleFocusSessionPayload) => api.post("/api/focus-together/sessions", data);
-export const fetchUpcomingFocusSessions = ()       => api.get("/api/focus-together/sessions");
-export const acceptFocusSession         = (id: Id) => api.post(`/api/focus-together/sessions/${id}/accept`);
-export const declineFocusSession        = (id: Id) => api.post(`/api/focus-together/sessions/${id}/decline`);
-export const cancelFocusSession         = (id: Id) => api.delete(`/api/focus-together/sessions/${id}`);
-export const rerollFocusSession         = (id: Id) => api.post(`/api/focus-together/sessions/${id}/reroll`);
+
 
 // ── Skills ────────────────────────────────────────────────────────────────────
 export const prestigeSkill = (skillName: string) => api.post("/skills/prestige", { skillName });

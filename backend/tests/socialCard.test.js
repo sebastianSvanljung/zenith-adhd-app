@@ -27,10 +27,6 @@ describe("describeSocialCard — what shows first", () => {
     expect(card({ incomingRequests: 1 }).title).toBe("1 friend request");
   });
 
-  it("opens Focus Together for a session invite", () => {
-    expect(card({ pendingInvites: 2 })).toMatchObject({ title: "2 session invites", target: "FocusTogether", dot: true });
-    expect(card({ pendingInvites: 1 }).title).toBe("1 session invite");
-  });
 
   it("combines requests and invites into one line and opens Friends", () => {
     expect(card({ incomingRequests: 1, pendingInvites: 2 })).toMatchObject({ title: "3 waiting for you", target: "Friends" });

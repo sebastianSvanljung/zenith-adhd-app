@@ -22,7 +22,7 @@ describe("links into the More tab", () => {
   const links = sourceFiles(SOURCE_ROOT).flatMap(file => fs.readFileSync(file, "utf8").match(LINK_INTO_MORE) ?? []);
 
   it("are found, so this check is really looking at something", () => {
-    expect(links.length).toBeGreaterThanOrEqual(3);
+    expect(links.length).toBeGreaterThanOrEqual(2);
   });
 
   it("all keep the More menu underneath", () => {

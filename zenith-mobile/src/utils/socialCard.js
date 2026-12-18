@@ -1,9 +1,8 @@
 // What the Dashboard's social card should say, worked out from plain numbers.
 //
 // A function of its inputs with no React or app imports, on purpose: every state can
-// be tested with made-up numbers. It is CommonJS for the same reason as
-// utils/scheduledSession.js: the backend's Jest setup is the only test runner in the
-// repo, and it can load this file as it is (see backend/tests/socialCard.test.js).
+// be tested with made-up numbers. It is CommonJS so the backend's Jest setup can load
+// this file as it is (see backend/tests/socialCard.test.js).
 //
 // The card is a way in to the social side of the app, never a nag and never a scoreboard
 // that makes anyone feel bad. Someone's own request or invite always comes first, the
@@ -52,7 +51,6 @@ function describeSocialCard({ summary, dismissed }) {
     return waitingCard(`${incomingRequests + pendingInvites} waiting for you`, "Friends");
   }
   if (incomingRequests > 0) return waitingCard(plural(incomingRequests, "friend request"), "Friends");
-  if (pendingInvites > 0)   return waitingCard(plural(pendingInvites, "session invite"), "FocusTogether");
 
   // 2. No friends yet: one gentle way in, which the person can turn off for good.
   if (friendCount === 0) {

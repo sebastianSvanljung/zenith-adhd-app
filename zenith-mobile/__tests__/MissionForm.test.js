@@ -17,7 +17,6 @@ jest.mock("../src/context/UserContext", () => {
   const context = { user: { account_tier: 0 }, refreshToken: () => Promise.resolve() };
   return { useUser: () => context };
 });
-jest.mock("../src/context/ScheduledSessionContext", () => ({ useScheduledSessions: () => ({ startLock: false }) }));
 jest.mock("../src/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 jest.mock("../src/services/api", () => ({
   fetchTaskTemplates: jest.fn(() => Promise.resolve({
